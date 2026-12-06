@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:animal/core/config/env.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/mal_user.dart';
+import 'package:animal/data/models/my_list_status.dart';
+import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/profile/domain/entities/profile_insights.dart';
 import 'package:animal/features/profile/presentation/screens/anime_profile_page.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_header.dart';
@@ -60,6 +63,7 @@ void main() {
     String version = '2.9.0',
     Map<String, Object> prefs = const {},
     ProfileInsights insights = _noInsights,
+    List<Anime> lists = const [],
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
     PackageInfo.setMockInitialValues(
@@ -85,6 +89,7 @@ void main() {
                 ))(),
       ),
       profileInsightsProvider.overrideWith((ref) async => insights),
+      profileListsProvider.overrideWith((ref) async => lists),
       if (release != null) latestReleaseProvider.overrideWithValue(release),
     ];
     final router = GoRouter(
@@ -297,6 +302,56 @@ void main() {
       expect(find.text('Top genres'), findsOneWidget);
       expect(find.text('Formats'), findsOneWidget);
       expect(find.text('Activity'), findsOneWidget);
+    });
+
+    testWidgets('the year in review sits between Activity and API Status', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        insights: ProfileInsights(
+          totalCount: 1,
+          scoreCounts: const [0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          genres: const [CountEntry('Action', 1)],
+          formats: const [CountEntry('TV', 1)],
+          activity: [MonthActivity(month: DateTime(2026, 10), count: 1)],
+        ),
+        lists: [
+          Anime(
+            id: 1,
+            title: 'Frieren',
+            myListStatus: MyListStatus(
+              status: WatchStatus.completed,
+              score: 8,
+              updatedAt: DateTime(2026, 10, 3, 12).toIso8601String(),
+            ),
+          ),
+        ],
+      );
+
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(find.text('Year in review'), findsOneWidget);
+      expect(top('Year in review'), greaterThan(top('Activity')));
+      expect(top('Year in review'), lessThan(top('API Status')));
+    });
+
+    testWidgets('no year in review for a library without update dates', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        insights: const ProfileInsights(
+          totalCount: 1,
+          scoreCounts: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          genres: [CountEntry('Action', 1)],
+          formats: [CountEntry('TV', 1)],
+          activity: [],
+        ),
+        lists: const [Anime(id: 1, title: 'Frieren')],
+      );
+
+      expect(find.text('Score distribution'), findsOneWidget);
+      expect(find.text('Year in review'), findsNothing);
     });
 
     testWidgets('are replaced by a login prompt when signed out', (

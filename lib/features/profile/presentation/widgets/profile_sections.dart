@@ -5,6 +5,7 @@ import 'package:animal/data/models/mal_user.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/profile/domain/entities/profile_insights.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_charts.dart';
+import 'package:animal/features/profile/presentation/widgets/year_recap_card.dart';
 import 'package:animal/features/profile/providers/profile_providers.dart';
 import 'package:animal/shared/providers/anime_list_providers.dart';
 import 'package:animal/shared/widgets/section_card.dart';
@@ -256,6 +257,10 @@ class InsightsSection extends ConsumerWidget {
                 if (data.activityTotal > 0) ...[
                   const SizedBox(height: AppSpacing.md),
                   _ActivityCard(insights: data),
+                ],
+                if (ref.watch(recapYearsProvider).isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const YearRecapCard(),
                 ],
               ],
             );

@@ -240,14 +240,38 @@ void main() {
       expect(find.text('Score distribution'), findsOneWidget);
       expect(find.text('3 rated'), findsOneWidget);
       expect(find.text('Most given score: 8 (2 titles)'), findsOneWidget);
-      expect(find.text('Top genres'), findsOneWidget);
+      expect(find.text('Top genres'), findsNWidgets(2));
       expect(find.text('3 genres'), findsOneWidget);
-      expect(find.text('Action'), findsOneWidget);
+      expect(find.text('Action'), findsNWidgets(2));
       expect(find.text('Formats'), findsOneWidget);
       expect(find.text('3 types'), findsOneWidget);
       expect(find.text('Movie'), findsOneWidget);
       expect(find.text('Activity'), findsOneWidget);
       expect(find.textContaining('Titles by last update'), findsOneWidget);
+    });
+
+    testWidgets('the year in review follows the activity card', (tester) async {
+      final recent = DateTime.now().subtract(const Duration(days: 1));
+      repo.lists[WatchStatus.completed] = [
+        _anime(1, score: 8, genres: ['Action'], updated: recent),
+      ];
+
+      await open(tester);
+
+      expect(find.text('Year in review'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Year in review')).dy,
+        greaterThan(tester.getTopLeft(find.text('Activity')).dy),
+      );
+    });
+
+    testWidgets('no year in review without any update date', (tester) async {
+      repo.lists[WatchStatus.completed] = [_anime(1, score: 8)];
+
+      await open(tester);
+
+      expect(find.text('Score distribution'), findsOneWidget);
+      expect(find.text('Year in review'), findsNothing);
     });
 
     testWidgets('without any score it says how to get a distribution', (

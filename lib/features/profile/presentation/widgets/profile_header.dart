@@ -89,21 +89,21 @@ class ProfileHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: _StatTile(
+                    child: ProfileStatTile(
                       value: stats.numDaysWatched?.toStringAsFixed(1) ?? '0',
                       label: 'Days watched',
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _StatTile(
+                    child: ProfileStatTile(
                       value: formatCount(stats.numEpisodes ?? 0),
                       label: 'Episodes',
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _StatTile(
+                    child: ProfileStatTile(
                       value: stats.meanScore?.toStringAsFixed(2) ?? '-',
                       label: 'Mean score',
                     ),
@@ -118,8 +118,8 @@ class ProfileHeader extends StatelessWidget {
   }
 }
 
-class _StatTile extends StatelessWidget {
-  const new({required this.value, required this.label});
+class ProfileStatTile extends StatelessWidget {
+  const new({required this.value, required this.label, super.key});
 
   final String value;
   final String label;
