@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/shared/providers/anime_providers.dart'
     show animeListVersionProvider, animeRepositoryProvider;
@@ -12,7 +13,7 @@ final animeSearchProvider = FutureProvider.family<List<Anime>, String>((
   query,
 ) async {
   ref.watch(animeListVersionProvider);
-  if (query.trim().isEmpty) return [];
+  if (query.trim().length < ApiConstants.malSearchMinLength) return [];
 
   final completer = Completer<List<Anime>>();
   final timer = Timer(const Duration(milliseconds: 300), () async {

@@ -1,3 +1,5 @@
+import 'package:animal/core/constants/mal_endpoints.dart';
+import 'package:animal/core/network/load_error_message.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/features/search/providers/search_providers.dart';
@@ -35,7 +37,12 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final asyncAnime = _query.isEmpty
+    final typed = _query.trim();
+    final tooShort =
+        typed.isNotEmpty && typed.length < ApiConstants.malSearchMinLength;
+    final asyncAnime = tooShort
+        ? null
+        : _query.isEmpty
         ? ref.watch(animeRankingProvider)
         : ref.watch(animeSearchProvider(_query));
 
@@ -92,20 +99,31 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
               ),
             ),
             Expanded(
-              child: asyncAnime.when(
-                skipLoadingOnReload: true,
-                data: (list) =>
-                    _AnimeListView(anime: list, showRanking: _query.isEmpty),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => ErrorView(
-                  message: 'Failed to load results',
-                  onRetry: () => ref.invalidate(
-                    _query.isEmpty
-                        ? animeRankingProvider
-                        : animeSearchProvider(_query),
-                  ),
-                ),
-              ),
+              child: asyncAnime == null
+                  ? const EmptyView(
+                      icon: Icons.search,
+                      message:
+                          'Type at least ${ApiConstants.malSearchMinLength} '
+                          'characters',
+                      hint: 'MyAnimeList cannot search for fewer letters.',
+                    )
+                  : asyncAnime.when(
+                      skipLoadingOnReload: true,
+                      data: (list) => _AnimeListView(
+                        anime: list,
+                        showRanking: _query.isEmpty,
+                      ),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => ErrorView(
+                        message: loadErrorMessage(err),
+                        onRetry: () => ref.invalidate(
+                          _query.isEmpty
+                              ? animeRankingProvider
+                              : animeSearchProvider(_query),
+                        ),
+                      ),
+                    ),
             ),
           ],
         ),

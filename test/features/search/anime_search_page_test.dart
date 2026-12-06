@@ -6,6 +6,7 @@ import 'package:animal/data/models/anime.dart';
 import 'package:animal/features/search/presentation/screens/anime_search_page.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +125,106 @@ void main() {
     await search(tester, 'zzzz');
 
     expect(find.text('No results'), findsOneWidget);
+  });
+
+  group('a short query', () {
+    testWidgets('is explained instead of sent to MyAnimeList', (tester) async {
+      await open(tester);
+
+      await search(tester, 'fx');
+
+      expect(find.text('Type at least 3 characters'), findsOneWidget);
+      expect(find.text('Failed to load results'), findsNothing);
+      expect(find.text('Top Ranked'), findsNothing);
+      expect(repo.searches, isEmpty);
+    });
+
+    testWidgets('counts letters, not spaces around them', (tester) async {
+      await open(tester);
+
+      await search(tester, '  fx ');
+
+      expect(find.text('Type at least 3 characters'), findsOneWidget);
+      expect(repo.searches, isEmpty);
+    });
+
+    testWidgets('searches once it is long enough', (tester) async {
+      repo.results['fx s'] = [
+        const Anime(id: 1, title: 'FX Senshi Kurumi-chan'),
+      ];
+      await open(tester);
+      await search(tester, 'fx');
+
+      await search(tester, 'fx s');
+
+      expect(find.text('Type at least 3 characters'), findsNothing);
+      expect(repo.searches, ['fx s']);
+      expect(find.text('FX Senshi Kurumi-chan'), findsOneWidget);
+    });
+
+    testWidgets('the clear button still brings back the ranking', (
+      tester,
+    ) async {
+      await open(tester);
+      await search(tester, 'fx');
+
+      await tester.tap(find.byIcon(Icons.clear));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Type at least 3 characters'), findsNothing);
+      expect(find.text('Top Ranked'), findsOneWidget);
+    });
+  });
+
+  group('a failed search says why', () {
+    DioException dio(DioExceptionType type, {int? status}) => DioException(
+      requestOptions: RequestOptions(),
+      type: type,
+      response: status == null
+          ? null
+          : Response<void>(
+              requestOptions: RequestOptions(),
+              statusCode: status,
+            ),
+    );
+
+    testWidgets('offline', (tester) async {
+      repo.searchFailure = dio(DioExceptionType.connectionError);
+      await open(tester);
+
+      await search(tester, 'frieren');
+
+      expect(
+        find.text('No connection. Check your internet and try again.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('rejected by MyAnimeList', (tester) async {
+      repo.searchFailure = dio(DioExceptionType.badResponse, status: 400);
+      await open(tester);
+
+      await search(tester, 'frieren');
+
+      expect(
+        find.text('MyAnimeList did not accept that request.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('MyAnimeList having trouble', (tester) async {
+      repo.searchFailure = dio(DioExceptionType.badResponse, status: 503);
+      await open(tester);
+
+      await search(tester, 'frieren');
+
+      expect(
+        find.text(
+          'MyAnimeList is having trouble right now. Try again in a bit.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('shows a spinner while searching', (tester) async {
