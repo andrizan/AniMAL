@@ -2,11 +2,28 @@ String cleanAniListDescription(String desc) {
   return desc
       .replaceAll(RegExp(r'\[/?[a-zA-Z]+\](?!\(https?://)'), '')
       .replaceAll(RegExp('~!.*?!~'), '[Spoiler]')
+      .replaceAll(RegExp(r'\b(?:img\d*|webm|youtube)\(https?://[^)\s]+\)'), '')
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</?(?:b|strong)>', caseSensitive: false), '**')
+      .replaceAll(RegExp(r'</?(?:i|em)>', caseSensitive: false), '*')
+      .replaceAllMapped(
+        RegExp(r'^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$', multiLine: true),
+        (m) => '**${m[1]}**',
+      )
+      .replaceAll(
+        RegExp(r'^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$', multiLine: true),
+        '',
+      )
+      .replaceAllMapped(
+        RegExp(r'^([ \t]*)[-*+][ \t]+', multiLine: true),
+        (m) => '${m[1]}\u2022 ',
+      )
       .replaceAll('&#039;', "'")
       .replaceAll('&quot;', '"')
-      .replaceAll('&amp;', '&')
-      .replaceAll('<br>', '\n')
-      .replaceAll('<br/>', '\n');
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&amp;', '&');
 }
 
 class AnimeLabels {

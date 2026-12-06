@@ -243,6 +243,7 @@ class _PersonScaffold extends StatelessWidget {
                       title: 'About',
                       child: LinkedText(
                         cleanAniListDescription(description!),
+                        markdown: true,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           height: 1.6,
                         ),

@@ -4,12 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _show(WidgetTester tester, String text, {int? maxLines}) =>
-    tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: LinkedText(text, maxLines: maxLines)),
-      ),
-    );
+Future<void> _show(
+  WidgetTester tester,
+  String text, {
+  int? maxLines,
+  bool markdown = false,
+}) => tester.pumpWidget(
+  MaterialApp(
+    home: Scaffold(
+      body: LinkedText(text, maxLines: maxLines, markdown: markdown),
+    ),
+  ),
+);
 
 List<TextSpan> _spans(WidgetTester tester) {
   final root = tester.widget<RichText>(find.byType(RichText).first).text;
@@ -98,5 +104,53 @@ void main() {
 
     expect(_spans(tester).single.text, 'plain now');
     expect(_spans(tester).single.recognizer, isNull);
+  });
+
+  group('markdown', () {
+    testWidgets('draws bold, italic and struck runs', (tester) async {
+      await _show(tester, '__Height:__ 164 *cm* ~~old~~', markdown: true);
+
+      final spans = _spans(tester);
+      expect(spans.map((s) => s.text), ['Height:', ' 164 ', 'cm', ' ', 'old']);
+      expect(spans[0].style?.fontWeight, FontWeight.w700);
+      expect(spans[1].style, isNull);
+      expect(spans[2].style?.fontStyle, FontStyle.italic);
+      expect(spans[4].style?.decoration, TextDecoration.lineThrough);
+    });
+
+    testWidgets('a bold link is bold, underlined and tappable', (tester) async {
+      await _show(tester, '**[Gon](https://x.test/g)**', markdown: true);
+      final scheme = Theme.of(tester.element(find.byType(LinkedText)))
+          .colorScheme;
+
+      final link = _spans(tester).single;
+      expect(link.text, 'Gon');
+      expect(link.recognizer, isA<TapGestureRecognizer>());
+      expect(link.style?.fontWeight, FontWeight.w700);
+      expect(link.style?.color, scheme.primary);
+      expect(link.style?.decoration, TextDecoration.underline);
+    });
+
+    testWidgets('a struck link keeps both decorations', (tester) async {
+      await _show(tester, '~~[Gon](https://x.test/g)~~', markdown: true);
+
+      final decoration = _spans(tester).single.style?.decoration;
+      expect(decoration?.contains(TextDecoration.underline), isTrue);
+      expect(decoration?.contains(TextDecoration.lineThrough), isTrue);
+    });
+
+    testWidgets('without markdown the markers stay as written', (tester) async {
+      await _show(tester, '__Height:__ 164 cm');
+
+      expect(_spans(tester).single.text, '__Height:__ 164 cm');
+    });
+
+    testWidgets('follows a switch to markdown', (tester) async {
+      await _show(tester, '__a__');
+      await _show(tester, '__a__', markdown: true);
+
+      expect(_spans(tester).single.text, 'a');
+      expect(_spans(tester).single.style?.fontWeight, FontWeight.w700);
+    });
   });
 }

@@ -116,6 +116,33 @@ void main() {
       expect(find.text('Edward Elric'), findsWidgets);
     });
 
+    testWidgets('draws markdown in the description instead of showing it', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        const CharacterProfilePage(characterId: 7),
+        character(
+          () => const AniListCharacterDetail(
+            id: 7,
+            name: 'Edward Elric',
+            description:
+                '__Height:__ 164 cm\n__Alias:__ **Fullmetal**\n- Quick\n* Loud '
+                'and [Al](https://anilist.co/character/8/Al)',
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'Height: 164 cm\nAlias: Fullmetal\n\u2022 Quick\n\u2022 Loud and Al',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('__'), findsNothing);
+      expect(find.textContaining('**'), findsNothing);
+    });
+
     testWidgets('shows names, chips and the cleaned description', (
       tester,
     ) async {

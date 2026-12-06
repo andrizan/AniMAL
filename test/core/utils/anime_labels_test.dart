@@ -145,6 +145,47 @@ void main() {
       expect(cleanAniListDescription('Just text.'), 'Just text.');
     });
 
+    test('turns list markers into bullets', () {
+      expect(
+        cleanAniListDescription('Skills:\n- Speed\n* Strength\n  + Luck'),
+        'Skills:\n\u2022 Speed\n\u2022 Strength\n  \u2022 Luck',
+      );
+    });
+
+    test('leaves a bold or italic word at the start of a line alone', () {
+      expect(
+        cleanAniListDescription('**Name:** Ed\n*sigh*'),
+        '**Name:** Ed\n*sigh*',
+      );
+    });
+
+    test('turns headings into bold lines and drops rules', () {
+      expect(
+        cleanAniListDescription('# Biography\n\n---\n\n## Trivia ##'),
+        '**Biography**\n\n\n\n**Trivia**',
+      );
+    });
+
+    test('drops embedded images and videos', () {
+      expect(
+        cleanAniListDescription(
+          'a img220(https://x.test/p.png) b webm(https://x.test/v.webm) c',
+        ),
+        'a  b  c',
+      );
+    });
+
+    test('reads html bold, italic and line breaks', () {
+      expect(
+        cleanAniListDescription('<b>Bold</b> <i>it</i>A<br />B<BR>C'),
+        '**Bold** *it*A\nB\nC',
+      );
+    });
+
+    test('decodes the other common entities', () {
+      expect(cleanAniListDescription('a&nbsp;b &lt;i&gt;'), 'a b <i>');
+    });
+
     test('keeps a markdown link while stripping tags', () {
       expect(
         cleanAniListDescription('[b]See[/b] [Wiki](https://example.com/w)'),
