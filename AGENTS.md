@@ -117,7 +117,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - **Loading**: a full-area load is a centred `CircularProgressIndicator`; inside a card use a skeleton or `LinearProgressIndicator`.
 - **Chips**: `InfoChip` is the only pill (tonal by default, `dense` for cards). Status is never colour alone: `ListStatusChip` / `AiringStatusChip` in `shared/widgets/status_chip.dart` pair a tonal `StatusColors` container with an icon and a word; `CountdownBadge` switches to the alert icon and the dropped tint under six hours.
 - **Tabs**: `PillTabBar` takes `labels` (and `icons`) and builds the `Tab`s itself: the selected tab is the primary pill from `tabBarTheme`, the others get their own tonal pill; `segmented` swaps that for a tonal track with a raised card pill. Tests find tabs with `find.widgetWithText(Tab, label)`.
-- **Search**: no app bar; a tonal back button and the pill field share one row. Ranking cards carry `AnimeCard.rank` as a badge on the cover.
+- **Search**: no app bar; a tonal back button and the pill field share one row. Ranking cards carry `AnimeCard.rank` as a badge on the cover. MAL refuses a query under `ApiConstants.malSearchMinLength` (3) characters, so a shorter one shows a hint and is never sent; a failed search names its cause through `loadErrorMessage` (`core/network/load_error_message.dart`).
 - **Focus**: keyboard focus draws a 3px ring (`_focusRing` in `app_theme.dart`) on buttons, chips and segments and a primary tint on tabs and ink surfaces. Primary-filled buttons ring in `primaryContainer`; `TonalButton` (not `FilledButton.tonal`) is the tonal variant with its own primary ring.
 - **Motion**: every route is a 200 ms fade (`fadePage` in `core/router/app_router.dart`), zero when `MediaQuery.disableAnimations` is set; chart animations follow the same flag.
 - **Buttons**: primary `FilledButton` 52px, `TonalButton` for secondary actions, `TextButton` for inline ones; sort and filter are tonal menu pills (`Title ↑`, `All airing ▾`).
@@ -175,7 +175,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
   7. Characters & voice actors, then staff (AniList).
   8. Related anime, alternative titles, external links.
 - Broadcast is stored in JST by MAL; show it converted to the device zone (day included) via `convertJstBroadcastToLocal`.
-- Characters & staff from **AniList** (not MAL).
+- Characters & staff from **AniList** (not MAL). Their descriptions are markdown: `cleanAniListDescription` tidies them and `LinkedText(markdown: true)` draws bold, italic, strike-through and links; MAL text stays plain.
 - 4 items default, "See All" button to expand.
 - Cards that have nothing to show are left out, never rendered empty.
 
@@ -183,6 +183,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - Real data from MAL `/users/@me`.
 - Header: avatar, name, one caption (`Member since March 2019 · Indonesia`), plus days watched, episodes and mean score. The connection state lives in Settings (the `Active` chip), not in the header.
 - Library donut centred over 44px legend rows (dot, label, count, share); time invested as one bar per status sorted by days; then insight charts: score distribution and activity label only their highlighted bar, top genres, formats. Insights are computed from the cached user lists by `GetProfileInsights` (`profileInsightsProvider`), never from extra API calls.
+- API status rows stay on one line whatever the error. An error or rate limit says `Error (400) · tap for details` and the tap opens a dialog with the code, the full message, the counts and a Copy button; never put the raw message in the row.
 - Settings: the theme is a `SegmentedButton<ThemeMode>` (Light | Dark), styled by `segmentedButtonTheme`.
 - Charts are custom-painted widgets in `profile_charts.dart` (no chart dependency, to keep the APK small). Chart colours come from `AppColors` (`chartPalette`, status colours).
 
