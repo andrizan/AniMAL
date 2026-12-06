@@ -15,7 +15,7 @@ Future<ByteData> _render(WidgetTester tester, AppMarkPainter painter) async {
     final recorder = ui.PictureRecorder();
     painter.paint(ui.Canvas(recorder), const Size(256, 256));
     final image = await recorder.endRecording().toImage(_px, _px);
-    return image.toByteData();
+    return await image.toByteData();
   });
   return data!;
 }
@@ -101,7 +101,7 @@ void main() {
         final recorder = ui.PictureRecorder();
         const AppMarkPainter().paint(ui.Canvas(recorder), const Size(512, 256));
         final image = await recorder.endRecording().toImage(512, 256);
-        return image.toByteData();
+        return await image.toByteData();
       });
 
       int alphaAt(int x, int y) => data!.getUint8((y * 512 + x) * 4 + 3);

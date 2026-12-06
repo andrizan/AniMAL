@@ -163,12 +163,12 @@ void main() {
     });
 
     test('works across a year boundary', () {
-      final january = GetProfileInsights()([
+      final january = const GetProfileInsights()([
         _anime(1, updatedAt: DateTime(2025, 12, 5, 12).toIso8601String()),
       ], now: DateTime(2026, 1, 20));
 
       expect(january.activity.first.month, DateTime(2025, 2));
-      expect(january.activity.last.month, DateTime(2026, 1));
+      expect(january.activity.last.month, DateTime(2026));
       expect(january.activity[10].count, 1);
     });
   });

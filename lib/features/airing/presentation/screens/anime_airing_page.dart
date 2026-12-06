@@ -9,6 +9,7 @@ import 'package:animal/shared/widgets/anime_card.dart';
 import 'package:animal/shared/widgets/countdown_badge.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
+import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/pill_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,7 @@ import 'package:material_ui/material_ui.dart';
 /// The explicit refresh button lives in the home shell's header; it and the
 /// pull-to-refresh here share [airingRefreshProvider].
 class AnimeAiringPage extends ConsumerStatefulWidget {
-  const AnimeAiringPage({super.key});
+  const new({super.key});
 
   @override
   ConsumerState<AnimeAiringPage> createState() => _AnimeAiringPageState();
@@ -86,8 +87,8 @@ class _AnimeAiringPageState extends ConsumerState<AnimeAiringPage>
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.xs,
+                AppSpacing.page - AppSpacing.xs,
+                AppSpacing.sm,
                 AppSpacing.page,
                 AppSpacing.xs,
               ),
@@ -166,7 +167,7 @@ class _AnimeAiringPageState extends ConsumerState<AnimeAiringPage>
 
 /// Airing card: airing time and episode above the title, countdown below.
 class _AiringCard extends StatefulWidget {
-  const _AiringCard({required this.entry, super.key});
+  const new({required this.entry, super.key});
 
   final AiringEntry entry;
 
@@ -240,7 +241,7 @@ class _AiringCardState extends State<_AiringCard> {
 }
 
 class _AiringHeader extends StatelessWidget {
-  const _AiringHeader({required this.airingAt, required this.episode});
+  const new({required this.airingAt, required this.episode});
 
   final DateTime airingAt;
   final int episode;
@@ -248,32 +249,19 @@ class _AiringHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final time = resolveAirSlot(nextAiringAt: airingAt)!.time;
 
     return Row(
       children: [
-        Icon(Icons.schedule_rounded, size: 14, color: scheme.primary),
-        const SizedBox(width: AppSpacing.xs),
         Text(
           time,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: scheme.primary,
-            fontWeight: FontWeight.w700,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            'Episode $episode',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
+        Flexible(child: InfoChip(label: 'Episode $episode', dense: true)),
       ],
     );
   }

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 class _FakeState extends Fake implements GoRouterState {
-  _FakeState(this.matchedLocation);
+  new(this.matchedLocation);
 
   @override
   final String matchedLocation;

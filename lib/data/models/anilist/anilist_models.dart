@@ -1,13 +1,13 @@
 // ── Models ──────────────────────────────────────────────────────
 
 class AniListAnimePeople {
-  const AniListAnimePeople({this.characters = const [], this.staff = const []});
+  const new({this.characters = const [], this.staff = const []});
   final List<AniListCharacter> characters;
   final List<AniListStaff> staff;
 }
 
 class AniListCharacter {
-  const AniListCharacter({
+  const new({
     required this.id,
     required this.name,
     this.nativeName,
@@ -24,7 +24,7 @@ class AniListCharacter {
 }
 
 class AniListVoiceActor {
-  const AniListVoiceActor({
+  const new({
     required this.id,
     required this.name,
     this.nativeName,
@@ -39,7 +39,7 @@ class AniListVoiceActor {
 }
 
 class AniListStaff {
-  const AniListStaff({
+  const new({
     required this.id,
     required this.name,
     this.nativeName,
@@ -56,13 +56,13 @@ class AniListStaff {
 /// Where a works list stopped: the next 1-based page to request and whether
 /// AniList reported more after the pages stored so far.
 class AniListWorksCursor {
-  const AniListWorksCursor({this.nextPage = 2, this.hasMore = false});
+  const new({this.nextPage = 2, this.hasMore = false});
   final int nextPage;
   final bool hasMore;
 }
 
 class AniListCharacterDetail {
-  const AniListCharacterDetail({
+  const new({
     required this.id,
     required this.name,
     this.nativeName,
@@ -91,7 +91,7 @@ class AniListCharacterDetail {
 }
 
 class AniListStaffDetail {
-  const AniListStaffDetail({
+  const new({
     required this.id,
     required this.name,
     this.nativeName,
@@ -132,7 +132,7 @@ class AniListStaffDetail {
 }
 
 class AniListMediaAppearance {
-  const AniListMediaAppearance({
+  const new({
     required this.anilistId,
     required this.title,
     this.malId,
@@ -170,18 +170,14 @@ enum AniListWorksSource { character, staff, studio }
 /// One page of a character's appearances, a staff member's works or a
 /// studio's productions, in popularity order.
 class AniListWorksPage {
-  const AniListWorksPage({
-    required this.items,
-    required this.hasNextPage,
-    this.total,
-  });
+  const new({required this.items, required this.hasNextPage, this.total});
   final List<AniListMediaAppearance> items;
   final bool hasNextPage;
   final int? total;
 }
 
 class AniListScheduleEntry {
-  const AniListScheduleEntry({
+  const new({
     required this.anilistId,
     required this.title,
     required this.airingAt,
@@ -225,7 +221,7 @@ class AniListScheduleEntry {
 
 /// An anime found by an AniList search, with the MAL id it maps to.
 class AniListSearchHit {
-  const AniListSearchHit({
+  const new({
     required this.malId,
     required this.title,
     this.titleEnglish,
@@ -250,7 +246,7 @@ class AniListSearchHit {
 }
 
 class AniListNextAiring {
-  const AniListNextAiring({
+  const new({
     required this.airingAt,
     required this.episode,
     required this.timeUntilAiring,
@@ -281,7 +277,7 @@ class AniListNextAiring {
 }
 
 class AniListExternalLink {
-  const AniListExternalLink({
+  const new({
     required this.id,
     required this.url,
     this.site,
@@ -307,7 +303,7 @@ class AniListExternalLink {
 }
 
 class AniListAnimeExtra {
-  const AniListAnimeExtra({
+  const new({
     this.people = const AniListAnimePeople(),
     this.nextAiring,
     this.externalLinks = const [],
@@ -320,7 +316,7 @@ class AniListAnimeExtra {
 }
 
 class AniListStudio {
-  const AniListStudio({
+  const new({
     required this.id,
     required this.name,
     this.isAnimationStudio = false,
@@ -335,7 +331,7 @@ class AniListStudio {
 }
 
 class AniListStudioDetail {
-  const AniListStudioDetail({
+  const new({
     required this.id,
     required this.name,
     this.isAnimationStudio = false,

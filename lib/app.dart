@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class App extends ConsumerStatefulWidget {
-  const App({super.key});
+  const new({super.key});
 
   @override
   ConsumerState<App> createState() => _AppState();

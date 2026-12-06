@@ -1,17 +1,16 @@
-import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/anilist/anilist_client.dart'
     show AniListWorksSource;
+import 'package:animal/features/detail/presentation/widgets/profile_hero.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/widgets/error_view.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
-import 'package:animal/shared/widgets/scrim_icon_button.dart';
 import 'package:animal/shared/widgets/works_sliver.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StudioProfilePage extends ConsumerWidget {
-  const StudioProfilePage({required this.studioId, super.key});
+  const new({required this.studioId, super.key});
 
   final int studioId;
 
@@ -35,55 +34,40 @@ class StudioProfilePage extends ConsumerWidget {
         return Scaffold(
           body: CustomScrollView(
             slivers: [
-              SliverAppBar(
+              ProfileSliverAppBar(
+                name: studio.name,
                 expandedHeight: 240,
-                pinned: true,
-                foregroundColor: AppColors.iconLight,
-                backgroundColor: scheme.surface,
-                leading: ScrimIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.pop(context),
-                ),
-                flexibleSpace: FlexibleSpaceBar(
-                  title: SelectableText(
-                    studio.name,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  titlePadding: const EdgeInsets.only(
-                    left: AppSpacing.page,
-                    bottom: AppSpacing.lg,
-                  ),
-                  background: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [scheme.primaryContainer, scheme.surface],
-                      ),
+                fade: false,
+                visual: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [scheme.primaryContainer, scheme.surface],
                     ),
-                    child: Center(
-                      child: Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(
-                            AppRadius.sheet + AppSpacing.xs,
+                  ),
+                  child: Align(
+                    alignment: const Alignment(0, -0.18),
+                    child: Container(
+                      width: 104,
+                      height: 104,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(
+                          AppRadius.sheet + AppSpacing.xs,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: scheme.shadow.withValues(alpha: 0.12),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: scheme.shadow.withValues(alpha: 0.12),
-                              blurRadius: 24,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.business_rounded,
-                          size: 48,
-                          color: scheme.primary,
-                        ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.business_rounded,
+                        size: 48,
+                        color: scheme.primary,
                       ),
                     ),
                   ),

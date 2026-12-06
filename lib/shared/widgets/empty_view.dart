@@ -1,8 +1,9 @@
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/shared/widgets/state_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({
+  const new({
     required this.icon,
     required this.message,
     super.key,
@@ -25,15 +26,17 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: muted),
-            const SizedBox(height: 16),
+            StateTile(icon: icon),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
             if (hint != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.xs + 2),
               Text(
                 hint!,
                 textAlign: TextAlign.center,
@@ -41,7 +44,7 @@ class EmptyView extends StatelessWidget {
               ),
             ],
             if (onRetry != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),

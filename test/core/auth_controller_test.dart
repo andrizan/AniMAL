@@ -14,7 +14,7 @@ void main() {
       overrides: [malAuthRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
-    container.listen(authControllerProvider, (_, __) {});
+    container.listen(authControllerProvider, (_, _) {});
     return container;
   }
 

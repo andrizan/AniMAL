@@ -3,16 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 const _chartAnimation = Duration(milliseconds: 650);
+const _donutGap = 3.0;
 
 Duration _animationFor(BuildContext context) =>
     MediaQuery.disableAnimationsOf(context) ? Duration.zero : _chartAnimation;
 
 class ChartSegment {
-  const ChartSegment({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
+  const new({required this.label, required this.value, required this.color});
 
   final String label;
   final double value;
@@ -20,19 +17,25 @@ class ChartSegment {
 }
 
 class BarDatum {
-  const BarDatum({
+  const new({
     required this.label,
     required this.value,
     this.highlight = false,
+    this.color,
+    this.valueLabel,
+    this.semanticsLabel,
   });
 
   final String label;
-  final int value;
+  final num value;
   final bool highlight;
+  final Color? color;
+  final String? valueLabel;
+  final String? semanticsLabel;
 }
 
 class DonutChart extends StatelessWidget {
-  const DonutChart({
+  const new({
     required this.segments,
     required this.size,
     super.key,
@@ -49,7 +52,7 @@ class DonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final track = Theme.of(context).colorScheme.surfaceContainerHigh;
+    final track = Theme.of(context).colorScheme.surfaceContainer;
     return Semantics(
       label: semanticsLabel,
       child: SizedBox(
@@ -76,7 +79,7 @@ class DonutChart extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter({
+  new({
     required this.segments,
     required this.progress,
     required this.strokeWidth,
@@ -102,7 +105,7 @@ class _DonutPainter extends CustomPainter {
     final total = visible.fold<double>(0, (sum, s) => sum + s.value);
     if (total <= 0) return;
 
-    final gap = visible.length > 1 ? 0.07 : 0.0;
+    final gap = visible.length > 1 ? _donutGap / (arc.width / 2) : 0.0;
     var start = -math.pi / 2;
     for (final segment in visible) {
       final sweep = segment.value / total * math.pi * 2;
@@ -127,14 +130,20 @@ class _DonutPainter extends CustomPainter {
 }
 
 class SegmentedBar extends StatelessWidget {
-  const SegmentedBar({required this.segments, super.key, this.height = 12});
+  const new({
+    required this.segments,
+    super.key,
+    this.height = 16,
+    this.gap = 3,
+  });
 
   final List<ChartSegment> segments;
   final double height;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
-    final track = Theme.of(context).colorScheme.surfaceContainerHigh;
+    final track = Theme.of(context).colorScheme.surfaceContainer;
     final visible = segments.where((s) => s.value > 0).toList();
     final total = visible.fold<double>(0, (sum, s) => sum + s.value);
 
@@ -148,7 +157,7 @@ class SegmentedBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = 0; i < visible.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 2),
+                    if (i > 0) SizedBox(width: gap),
                     Expanded(
                       flex: math.max(
                         1,
@@ -165,7 +174,7 @@ class SegmentedBar extends StatelessWidget {
 }
 
 class ChartLegendItem extends StatelessWidget {
-  const ChartLegendItem({
+  const new({
     required this.color,
     required this.label,
     required this.value,
@@ -183,22 +192,17 @@ class ChartLegendItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: 10,
+          height: 10,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: 6),
+        Text(label, style: theme.textTheme.labelMedium),
+        const SizedBox(width: 4),
         Text(
           value,
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.w700,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -207,13 +211,13 @@ class ChartLegendItem extends StatelessWidget {
 }
 
 class BarChart extends StatelessWidget {
-  const BarChart({
+  const new({
     required this.bars,
     required this.color,
     required this.highlightColor,
     super.key,
-    this.height = 140,
-    this.labelHighlightOnly = false,
+    this.height = 126,
+    this.showCounts = true,
   });
 
   final List<BarDatum> bars;
@@ -221,20 +225,27 @@ class BarChart extends StatelessWidget {
   final Color highlightColor;
   final double height;
 
-  /// Print the count above the highlighted bars only, instead of every bar.
-  final bool labelHighlightOnly;
+  /// Print the count above each bar. The profile charts leave it out and
+  /// name the highlighted count in a caption instead.
+  final bool showCounts;
 
+  static const _labelHeight = 16.0;
+  static const _labelGap = 6.0;
   static const _countHeight = 16.0;
-  static const _labelHeight = 18.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final track = theme.colorScheme.surfaceContainerHigh;
-    final peak = bars.fold<int>(0, (m, b) => math.max(m, b.value));
-    final maxBar = height - _countHeight - _labelHeight;
+    final track = theme.colorScheme.surfaceContainer;
+    final peak = bars.fold<num>(0, (m, b) => math.max(m, b.value));
+    final maxBar =
+        height - _labelHeight - _labelGap - (showCounts ? _countHeight : 0);
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
+    );
+    TextStyle? emphasis(BarDatum bar) => labelStyle?.copyWith(
+      fontWeight: bar.highlight ? FontWeight.w800 : FontWeight.w600,
+      color: bar.highlight ? theme.colorScheme.onSurface : null,
     );
 
     return TweenAnimationBuilder<double>(
@@ -246,73 +257,52 @@ class BarChart extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            for (final bar in bars)
+            for (final (i, bar) in bars.indexed) ...[
+              if (i > 0) const SizedBox(width: 4),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    SizedBox(
-                      height: _countHeight,
-                      child:
-                          bar.value > 0 &&
-                              (bar.highlight || !labelHighlightOnly)
-                          ? FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                '${bar.value}',
-                                style: labelStyle?.copyWith(
-                                  fontWeight: bar.highlight
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: bar.highlight
-                                      ? theme.colorScheme.onSurface
-                                      : null,
+                    if (showCounts)
+                      SizedBox(
+                        height: _countHeight,
+                        child: bar.value > 0
+                            ? FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '${bar.value}',
+                                  style: emphasis(bar),
                                 ),
-                              ),
-                            )
-                          : null,
-                    ),
-                    FractionallySizedBox(
-                      widthFactor: 0.6,
-                      child: Container(
-                        height: bar.value > 0 && peak > 0
-                            ? math.max(4, maxBar * bar.value / peak * t)
-                            : 3,
-                        decoration: BoxDecoration(
-                          color: bar.value == 0
-                              ? track
-                              : bar.highlight
-                              ? highlightColor
-                              : color,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(6),
-                            bottom: Radius.circular(2),
-                          ),
-                        ),
+                              )
+                            : null,
+                      ),
+                    Container(
+                      height: bar.value > 0 && peak > 0
+                          ? math.max(6, maxBar * bar.value / peak * t)
+                          : 3,
+                      decoration: BoxDecoration(
+                        color: bar.value == 0
+                            ? track
+                            : bar.highlight
+                            ? highlightColor
+                            : color,
+                        borderRadius: BorderRadius.circular(7),
                       ),
                     ),
+                    const SizedBox(height: _labelGap),
                     SizedBox(
                       height: _labelHeight,
                       child: Center(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(
-                            bar.label,
-                            style: labelStyle?.copyWith(
-                              fontWeight: bar.highlight
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
-                              color: bar.highlight
-                                  ? theme.colorScheme.onSurface
-                                  : null,
-                            ),
-                          ),
+                          child: Text(bar.label, style: emphasis(bar)),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -321,28 +311,41 @@ class BarChart extends StatelessWidget {
 }
 
 class HorizontalBars extends StatelessWidget {
-  const HorizontalBars({
+  const new({
     required this.bars,
     required this.color,
     super.key,
+    this.highlightColor,
     this.labelWidth = 96,
+    this.valueWidth = 44,
+    this.rowGap = 4,
   });
 
   final List<BarDatum> bars;
   final Color color;
+  final Color? highlightColor;
   final double labelWidth;
+  final double valueWidth;
+  final double rowGap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final track = theme.colorScheme.surfaceContainerHigh;
-    final peak = bars.fold<int>(0, (m, b) => math.max(m, b.value));
+    final track = theme.colorScheme.surfaceContainer;
+    final peak = bars.fold<num>(0, (m, b) => math.max(m, b.value));
+    final rowStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+
+    Color colorOf(BarDatum bar) =>
+        bar.color ?? (bar.highlight ? highlightColor ?? color : color);
 
     return Column(
+      spacing: rowGap,
       children: [
         for (final bar in bars)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
             child: Row(
               children: [
                 SizedBox(
@@ -351,28 +354,34 @@ class HorizontalBars extends StatelessWidget {
                     bar.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
+                    style: rowStyle,
                   ),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      height: 10,
-                      color: track,
-                      alignment: Alignment.centerLeft,
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          begin: 0,
-                          end: peak > 0 ? bar.value / peak : 0,
-                        ),
-                        duration: _animationFor(context),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, factor, _) => FractionallySizedBox(
-                          widthFactor: factor,
-                          child: ColoredBox(
-                            color: color,
-                            child: const SizedBox.expand(),
+                  child: Semantics(
+                    label: bar.semanticsLabel,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: Container(
+                        height: 10,
+                        color: track,
+                        alignment: Alignment.centerLeft,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            begin: 0,
+                            end: peak > 0 && bar.value > 0
+                                ? math.max(0.02, bar.value / peak)
+                                : 0,
+                          ),
+                          duration: _animationFor(context),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, factor, _) => FractionallySizedBox(
+                            widthFactor: factor,
+                            child: ColoredBox(
+                              color: colorOf(bar),
+                              child: const SizedBox.expand(),
+                            ),
                           ),
                         ),
                       ),
@@ -380,13 +389,13 @@ class HorizontalBars extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                SizedBox(
-                  width: 28,
+                ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: valueWidth),
                   child: Text(
-                    '${bar.value}',
+                    bar.valueLabel ?? '${bar.value}',
                     textAlign: TextAlign.end,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    style: rowStyle?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),

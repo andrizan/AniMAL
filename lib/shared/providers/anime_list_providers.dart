@@ -6,6 +6,7 @@ import 'package:animal/shared/providers/airing_entry.dart';
 import 'package:animal/shared/providers/anime_providers.dart'
     show animeListVersionProvider, animeRepositoryProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 
 /// Sort options for the anime list.
 enum ListSort {
@@ -14,7 +15,7 @@ enum ListSort {
   episodes('Episodes'),
   airing('Airing');
 
-  const ListSort(this.label);
+  new(this.label);
   final String label;
 }
 
@@ -25,7 +26,7 @@ enum AiringFilter {
   finished('Finished'),
   upcoming('Upcoming');
 
-  const AiringFilter(this.label);
+  new(this.label);
   final String label;
 }
 
@@ -99,15 +100,12 @@ List<Anime> _filterAnimeList(List<Anime> list, AiringFilter airingFilter) {
 }
 
 /// Fetches the current user's anime list filtered by [WatchStatus].
-// ignore: specify_nonobvious_property_types
-final userAnimeListProvider = FutureProvider.family<List<Anime>, WatchStatus>((
-  ref,
-  status,
-) async {
-  ref.watch(animeListVersionProvider);
-  final repo = ref.watch(animeRepositoryProvider);
-  return repo.getUserAnimeList(status: status);
-});
+final FutureProviderFamily<List<Anime>, WatchStatus> userAnimeListProvider =
+    FutureProvider.family<List<Anime>, WatchStatus>((ref, status) {
+      ref.watch(animeListVersionProvider);
+      final repo = ref.watch(animeRepositoryProvider);
+      return repo.getUserAnimeList(status: status);
+    });
 
 /// Force-refreshes the user list of a status from MAL, then copies the
 /// statuses it brought into the stored airing week so the Airing tab agrees.
@@ -136,8 +134,8 @@ Future<void> _refreshUserList(Ref ref, WatchStatus status) async {
 }
 
 /// Memoized, sorted and filtered user anime list together with the airing map.
-// ignore: specify_nonobvious_property_types
-final sortedUserAnimeListProvider = FutureProvider.autoDispose
+final FutureProviderFamily<SortedUserAnimeList, AnimeListParams>
+sortedUserAnimeListProvider = FutureProvider.autoDispose
     .family<SortedUserAnimeList, AnimeListParams>((ref, params) async {
       // SQLite first: no clock watch here. Live countdowns are rendered
       // purely in UI (`CountdownBadge` watches `clockProvider`), so the

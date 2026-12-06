@@ -1,5 +1,6 @@
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/utils/date_utils.dart';
 import 'package:animal/data/models/anime.dart';
@@ -18,7 +19,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Notifications extends Fake implements AnimeNotificationService {
-  _Notifications(this.ids);
+  new(this.ids);
 
   final Set<int> ids;
 
@@ -207,6 +208,32 @@ void main() {
       expect(bar.semanticsLabel, '12 of 28 episodes watched');
     });
 
+    testWidgets('the bar is 10px, in the colour of the list status', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        anime(
+          episodes: 12,
+          list: const MyListStatus(
+            status: WatchStatus.onHold,
+            numEpisodesWatched: 4,
+          ),
+        ),
+      );
+
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      final context = tester.element(find.byType(LinearProgressIndicator));
+      expect(bar.minHeight, 10);
+      expect(bar.color, StatusColors.of(context).listOnHold);
+      expect(
+        bar.backgroundColor,
+        Theme.of(context).colorScheme.surfaceContainer,
+      );
+    });
+
     testWidgets('shows only the episode count when not in the list', (
       tester,
     ) async {
@@ -222,6 +249,30 @@ void main() {
       await pumpCard(tester, anime());
 
       expect(find.textContaining('ep'), findsNothing);
+    });
+
+    testWidgets('the personal score is a pill on the primary container', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        anime(list: const MyListStatus(status: WatchStatus.watching, score: 9)),
+      );
+
+      final scheme = Theme.of(tester.element(find.text('You 9'))).colorScheme;
+      final pill = tester.widget<Container>(
+        find
+            .ancestor(of: find.text('You 9'), matching: find.byType(Container))
+            .first,
+      );
+      expect(
+        (pill.decoration! as BoxDecoration).color,
+        scheme.primaryContainer,
+      );
+      expect(
+        tester.widget<Text>(find.text('You 9')).style!.color,
+        scheme.onPrimaryContainer,
+      );
     });
 
     testWidgets('shows the personal list status chip', (tester) async {
@@ -434,6 +485,43 @@ void main() {
       await pumpCard(tester, anime(), rank: 3);
 
       expect(find.text('#3'), findsOneWidget);
+    });
+
+    testWidgets(
+      'the rank badge is at least 30px square, on the primary container',
+      (tester) async {
+        await pumpCard(tester, anime(), rank: 3);
+
+        final badge = find.ancestor(
+          of: find.text('#3'),
+          matching: find.byType(Container),
+        );
+        final scheme = Theme.of(tester.element(badge.first)).colorScheme;
+        expect(tester.getSize(badge.first).height, 30);
+        expect(tester.getSize(badge.first).width, greaterThanOrEqualTo(30));
+        expect(
+          (tester.widget<Container>(badge.first).decoration! as BoxDecoration)
+              .color,
+          scheme.primaryContainer,
+        );
+        expect(find.bySemanticsLabel(RegExp('Rank 3')), findsOneWidget);
+      },
+    );
+
+    testWidgets('the cover is 84x120 with a soft shadow', (tester) async {
+      await pumpCard(tester, anime());
+
+      final cover = find
+          .ancestor(
+            of: find.byType(ClipRRect),
+            matching: find.byType(DecoratedBox),
+          )
+          .first;
+      expect(tester.getSize(cover), const Size(84, 120));
+      final decoration =
+          tester.widget<DecoratedBox>(cover).decoration as BoxDecoration;
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.cover));
+      expect(decoration.boxShadow, hasLength(1));
     });
 
     for (final (ratio, width) in [(1.5, 126), (2.0, 168), (3.0, 252)]) {

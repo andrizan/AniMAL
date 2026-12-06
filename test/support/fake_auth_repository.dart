@@ -10,7 +10,7 @@ const fakeToken = AuthToken(
 
 class FakeAuthRepository extends Fake implements MalAuthRepository {
   bool authenticated = false;
-  Object? exchangeError;
+  Exception? exchangeError;
   AuthToken? refreshResult;
   final exchanged = <String>[];
   int logouts = 0;

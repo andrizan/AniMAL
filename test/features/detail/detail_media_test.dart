@@ -42,7 +42,7 @@ void main() {
         .setMockMethodCallHandler(_launcher, null);
   });
 
-  group('VideosCard', () {
+  group('MediaCard videos', () {
     const videos = [
       AnimeVideo(
         id: 1,
@@ -54,7 +54,7 @@ void main() {
     ];
 
     testWidgets('is titled Videos with how many there are', (tester) async {
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       expect(find.text('Videos'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
@@ -63,7 +63,7 @@ void main() {
     });
 
     testWidgets('draws each thumbnail with a play mark', (tester) async {
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       final images = tester.widgetList<AppCachedImage>(
         find.byType(AppCachedImage),
@@ -73,7 +73,7 @@ void main() {
     });
 
     testWidgets('a tap opens the video outside the app', (tester) async {
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       await tester.tap(find.text('PV 2'));
       await tester.pump();
@@ -85,7 +85,7 @@ void main() {
 
     testWidgets('says so when the video cannot be opened', (tester) async {
       launchResult = false;
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       await tester.tap(find.text('PV 1'));
       await tester.pump();
@@ -95,7 +95,7 @@ void main() {
 
     testWidgets('says so when the platform fails to open it', (tester) async {
       launchResult = PlatformException(code: 'ACTIVITY_NOT_FOUND');
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       await tester.tap(find.text('PV 1'));
       await tester.pump();
@@ -113,9 +113,9 @@ void main() {
         AnimeVideo(id: 4, url: 'http://example.test/v', title: 'Plain'),
         AnimeVideo(id: 5, url: 'https://youtu.be/ok', title: 'Safe'),
       ];
-      await tester.pumpWidget(_host(const VideosCard(videos: mixed)));
+      await tester.pumpWidget(_host(const MediaCard(videos: mixed)));
 
-      expect(VideosCard.hasContent(mixed), isTrue);
+      expect(MediaCard.hasVideos(mixed), isTrue);
       expect(find.text('Script'), findsNothing);
       expect(find.text('Intent'), findsNothing);
       expect(find.text('Broken'), findsNothing);
@@ -125,9 +125,9 @@ void main() {
     });
 
     test('has no content without a playable video', () {
-      expect(VideosCard.hasContent(const []), isFalse);
+      expect(MediaCard.hasVideos(const []), isFalse);
       expect(
-        VideosCard.hasContent(const [AnimeVideo(id: 1, url: 'ftp://x/v')]),
+        MediaCard.hasVideos(const [AnimeVideo(id: 1, url: 'ftp://x/v')]),
         isFalse,
       );
     });
@@ -138,7 +138,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
         _host(
-          const VideosCard(
+          const MediaCard(
             videos: [AnimeVideo(id: 1, url: 'https://youtu.be/a')],
           ),
         ),
@@ -150,14 +150,14 @@ void main() {
 
     testWidgets('a titled video is announced by its title', (tester) async {
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       expect(find.bySemanticsLabel('Play PV 1'), findsOneWidget);
       semantics.dispose();
     });
 
     testWidgets('a tile is far larger than the 48px target', (tester) async {
-      await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+      await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
       expect(
         tester.getSize(find.byType(InkWell).first).shortestSide,
@@ -171,7 +171,7 @@ void main() {
       ) async {
         tester.view.devicePixelRatio = ratio;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(_host(const VideosCard(videos: videos)));
+        await tester.pumpWidget(_host(const MediaCard(videos: videos)));
 
         final image = tester.widget<AppCachedImage>(
           find.byType(AppCachedImage).first,
@@ -181,7 +181,47 @@ void main() {
     }
   });
 
-  group('GalleryCard', () {
+  group('MediaCard', () {
+    const video = AnimeVideo(id: 1, url: 'https://youtu.be/one', title: 'PV 1');
+    const picture = MainPicture(medium: 'https://img.test/1m.jpg');
+
+    testWidgets('holds both rows under one Media title', (tester) async {
+      await tester.pumpWidget(
+        _host(const MediaCard(videos: [video], pictures: [picture])),
+      );
+
+      expect(find.text('Media'), findsOneWidget);
+      expect(find.text('Videos'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
+    });
+
+    testWidgets('leaves out the row that has nothing to show', (tester) async {
+      await tester.pumpWidget(_host(const MediaCard(videos: [video])));
+
+      expect(find.text('Videos'), findsOneWidget);
+      expect(find.text('Gallery'), findsNothing);
+
+      await tester.pumpWidget(_host(const MediaCard(pictures: [picture])));
+
+      expect(find.text('Videos'), findsNothing);
+      expect(find.text('Gallery'), findsOneWidget);
+    });
+
+    test('has content when either row has something', () {
+      expect(MediaCard.hasContent(const [], const []), isFalse);
+      expect(MediaCard.hasContent(const [video], const []), isTrue);
+      expect(MediaCard.hasContent(const [], const [picture]), isTrue);
+      expect(
+        MediaCard.hasContent(
+          const [AnimeVideo(id: 2, url: 'ftp://x/v')],
+          const [MainPicture()],
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('MediaCard gallery', () {
     const pictures = [
       MainPicture(
         medium: 'https://img.test/1m.jpg',
@@ -198,14 +238,14 @@ void main() {
     ];
 
     testWidgets('is titled Gallery with how many there are', (tester) async {
-      await tester.pumpWidget(_host(const GalleryCard(pictures: pictures)));
+      await tester.pumpWidget(_host(const MediaCard(pictures: pictures)));
 
       expect(find.text('Gallery'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
     });
 
     testWidgets('draws the small size of each picture', (tester) async {
-      await tester.pumpWidget(_host(const GalleryCard(pictures: pictures)));
+      await tester.pumpWidget(_host(const MediaCard(pictures: pictures)));
 
       final urls = tester
           .widgetList<AppCachedImage>(find.byType(AppCachedImage))
@@ -219,7 +259,7 @@ void main() {
     testWidgets('a tap opens the viewer on that picture, in the large size', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(const GalleryCard(pictures: pictures)));
+      await tester.pumpWidget(_host(const MediaCard(pictures: pictures)));
 
       await tester.tap(find.byType(InkWell).at(1));
       await _settle(tester);
@@ -247,7 +287,7 @@ void main() {
         MainPicture(),
         MainPicture(medium: 'https://img.test/c.jpg'),
       ];
-      await tester.pumpWidget(_host(const GalleryCard(pictures: sparse)));
+      await tester.pumpWidget(_host(const MediaCard(pictures: sparse)));
 
       expect(find.text('2'), findsOneWidget, reason: 'two have an address');
       await tester.tap(find.byType(InkWell).at(1));
@@ -268,7 +308,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _host(
-          const GalleryCard(
+          const MediaCard(
             pictures: [MainPicture(large: 'https://img.test/only-large.jpg')],
           ),
         ),
@@ -281,14 +321,14 @@ void main() {
     });
 
     test('has no content without a picture that has an address', () {
-      expect(GalleryCard.hasContent(const []), isFalse);
-      expect(GalleryCard.hasContent(const [MainPicture()]), isFalse);
-      expect(GalleryCard.hasContent(const [MainPicture(large: 'l')]), isTrue);
+      expect(MediaCard.hasPictures(const []), isFalse);
+      expect(MediaCard.hasPictures(const [MainPicture()]), isFalse);
+      expect(MediaCard.hasPictures(const [MainPicture(large: 'l')]), isTrue);
     });
 
     testWidgets('each thumbnail is named for screen readers', (tester) async {
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(_host(const GalleryCard(pictures: pictures)));
+      await tester.pumpWidget(_host(const MediaCard(pictures: pictures)));
 
       expect(find.bySemanticsLabel('Open picture 1 of 3'), findsOneWidget);
       expect(find.bySemanticsLabel('Open picture 2 of 3'), findsOneWidget);
@@ -301,7 +341,7 @@ void main() {
       ) async {
         tester.view.devicePixelRatio = ratio;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(_host(const GalleryCard(pictures: pictures)));
+        await tester.pumpWidget(_host(const MediaCard(pictures: pictures)));
 
         final image = tester.widget<AppCachedImage>(
           find.byType(AppCachedImage).first,

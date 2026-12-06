@@ -64,7 +64,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    return container.read(
+    return await container.read(
       sortedUserAnimeListProvider((
         status: WatchStatus.watching,
         sortBy: sortBy,

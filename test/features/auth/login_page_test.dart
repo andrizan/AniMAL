@@ -56,6 +56,22 @@ void main() {
     expect(find.text('Enter code manually'), findsOneWidget);
   });
 
+  testWidgets('is calm: the mark at 112px, MAL in the accent, no blur', (
+    tester,
+  ) async {
+    await open(tester);
+
+    expect(tester.getSize(find.byType(AppMark)), const Size.square(112));
+    expect(find.byType(ImageFiltered), findsNothing);
+    final wordmark = tester.widget<Text>(find.text('AniMAL'));
+    final spans = (wordmark.textSpan! as TextSpan).children!.cast<TextSpan>();
+    expect(spans.single.text, 'MAL');
+    expect(
+      spans.single.style?.color,
+      Theme.of(tester.element(find.text('AniMAL'))).colorScheme.primary,
+    );
+  });
+
   testWidgets('shows the app mark, not a TV', (tester) async {
     await open(tester);
 

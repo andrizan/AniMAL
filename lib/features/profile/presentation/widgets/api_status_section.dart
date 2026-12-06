@@ -5,48 +5,43 @@ import 'package:animal/core/network/api_health_tracker.dart';
 import 'package:animal/core/network/load_error_message.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/theme/app_colors.dart';
+import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/widgets/section_card.dart';
-import 'package:animal/shared/widgets/section_header.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ApiStatusSection extends ConsumerWidget {
-  const ApiStatusSection({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final healthMap = ref.watch(apiHealthTrackerProvider);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeader('API Status'),
-        SectionCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var i = 0; i < ApiSource.values.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
-                _ApiStatusRow(health: healthMap[ApiSource.values[i]]!),
-              ],
-            ],
+    return SectionCard(
+      title: 'API Status',
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
+      child: Column(
+        children: [
+          for (var i = 0; i < ApiSource.values.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 52),
+            _ApiStatusRow(health: healthMap[ApiSource.values[i]]!),
+          ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.network_check, size: 18),
+              label: const Text('Test All'),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: () async {
+                await _pingAll(ref);
+              },
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            icon: const Icon(Icons.network_check, size: 18),
-            label: const Text('Test All'),
-            onPressed: () async {
-              await _pingAll(ref);
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -78,7 +73,7 @@ class ApiStatusSection extends ConsumerWidget {
 }
 
 class _ApiStatusRow extends ConsumerWidget {
-  const _ApiStatusRow({required this.health});
+  const new({required this.health});
 
   final ApiHealth health;
 
@@ -88,15 +83,28 @@ class _ApiStatusRow extends ConsumerWidget {
     final status = _resolveStatus(health);
     final hasDetails =
         status == ApiStatus.error || status == ApiStatus.rateLimited;
+    final tile = _tileColorsFor(status, context);
     return ListTile(
-      leading: Icon(_iconFor(status), color: _colorFor(status, context)),
-      title: Text(apiSourceLabel(health.source)),
+      contentPadding: EdgeInsets.zero,
+      horizontalTitleGap: 12,
+      minTileHeight: 64,
+      leading: ProfileIconTile(
+        icon: _iconFor(status),
+        background: tile.$1,
+        foreground: tile.$2,
+      ),
+      title: Text(
+        apiSourceLabel(health.source),
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
       subtitle: Text(
         _subtitleFor(health),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: _colorFor(status, context),
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
       onTap: hasDetails ? () => _showDetails(context, health, status) : null,
@@ -182,14 +190,17 @@ class _ApiStatusRow extends ConsumerWidget {
     };
   }
 
-  Color _colorFor(ApiStatus status, BuildContext context) {
-    final theme = Theme.of(context);
+  (Color, Color) _tileColorsFor(ApiStatus status, BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final colors = StatusColors.of(context);
     return switch (status) {
-      ApiStatus.healthy => colors.listWatching,
-      ApiStatus.error => theme.colorScheme.error,
-      ApiStatus.rateLimited => colors.listOnHold,
-      ApiStatus.unknown => theme.colorScheme.onSurfaceVariant,
+      ApiStatus.healthy => (colors.airingContainer, colors.onAiringContainer),
+      ApiStatus.error => (colors.droppedContainer, colors.onDroppedContainer),
+      ApiStatus.rateLimited => (
+        colors.upcomingContainer,
+        colors.onUpcomingContainer,
+      ),
+      ApiStatus.unknown => (scheme.surfaceContainer, scheme.onSurfaceVariant),
     };
   }
 
@@ -231,38 +242,37 @@ String _formatRelative(DateTime time) {
 void _showDetails(BuildContext context, ApiHealth health, ApiStatus status) {
   final messenger = ScaffoldMessenger.of(context);
   final report = _report(health, status);
-  unawaited(
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          status == ApiStatus.error ? Icons.error : Icons.hourglass_top,
-          color: status == ApiStatus.error
-              ? Theme.of(ctx).colorScheme.error
-              : StatusColors.of(ctx).listOnHold,
-        ),
-        title: Text(
-          '${apiSourceLabel(health.source)} '
-          '${status == ApiStatus.error ? 'error' : 'rate limit'}',
-        ),
-        content: SingleChildScrollView(child: SelectableText(report)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: report));
-              if (ctx.mounted) Navigator.pop(ctx);
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Details copied')),
-              );
-            },
-            child: const Text('Copy'),
-          ),
-        ],
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: Icon(
+        status == ApiStatus.error ? Icons.error : Icons.hourglass_top,
+        color: status == ApiStatus.error
+            ? Theme.of(ctx).colorScheme.error
+            : StatusColors.of(ctx).listOnHold,
       ),
+      title: Text(
+        '${apiSourceLabel(health.source)} '
+        '${status == ApiStatus.error ? 'error' : 'rate limit'}',
+      ),
+      content: SingleChildScrollView(child: SelectableText(report)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Close'),
+        ),
+        TextButton(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: report));
+            if (ctx.mounted) Navigator.pop(ctx);
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Details copied')),
+            );
+          },
+          child: const Text('Copy'),
+        ),
+      ],
     ),
   );
 }

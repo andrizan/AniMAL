@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 
 /// The pixel width to decode an image that is drawn [logicalWidth] wide, for
@@ -9,7 +8,7 @@ int decodeWidthFor(BuildContext context, double logicalWidth) =>
 
 /// Shared cached image widget with consistent placeholder/error handling.
 class AppCachedImage extends StatelessWidget {
-  const AppCachedImage({
+  const new({
     required this.imageUrl,
     super.key,
     this.width,
@@ -59,7 +58,7 @@ class AppCachedImage extends StatelessWidget {
     );
 
     final debugProvider = debugImageProvider;
-    Widget image = debugProvider != null
+    var image = debugProvider != null
         ? Image(
             image: debugProvider(imageUrl),
             width: width,

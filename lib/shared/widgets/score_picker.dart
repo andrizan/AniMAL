@@ -1,12 +1,15 @@
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Ten score pills in two rows. Tapping the selected score clears it (0).
+const double _keyRadius = 14;
+
+/// Ten score keys in two rows of five. Tapping the selected score clears it
+/// (0). The chosen key is the only filled block.
 ///
-/// With a [label] the hint sits beside it above the pills instead of under
+/// With a [label] the hint sits beside it above the keys instead of under
 /// them, which saves a line.
 class ScorePicker extends StatelessWidget {
-  const ScorePicker({
+  const new({
     required this.value,
     required this.onChanged,
     super.key,
@@ -72,7 +75,7 @@ class ScorePicker extends StatelessWidget {
 }
 
 class _ScorePill extends StatelessWidget {
-  const _ScorePill({required this.score, required this.picker});
+  const new({required this.score, required this.picker});
 
   final int score;
   final ScorePicker picker;
@@ -82,29 +85,45 @@ class _ScorePill extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final selected = score == picker.value;
-    final radius = BorderRadius.circular(AppRadius.pill);
+    final radius = BorderRadius.circular(_keyRadius);
 
     return Semantics(
       button: true,
       selected: selected,
       label: 'Score $score',
       excludeSemantics: true,
-      child: Material(
-        color: selected ? scheme.primary : scheme.surfaceContainer,
-        borderRadius: radius,
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: radius,
-          onTap: picker.enabled
-              ? () => picker.onChanged(selected ? 0 : score)
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: scheme.primary.withValues(alpha: 0.32),
+                    blurRadius: 18,
+                    spreadRadius: -8,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
               : null,
-          child: SizedBox(
-            height: 44,
-            child: Center(
-              child: Text(
-                '$score',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: selected ? scheme.onPrimary : scheme.onSurface,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+        ),
+        child: Material(
+          color: selected ? scheme.primary : scheme.surfaceContainer,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: picker.enabled
+                ? () => picker.onChanged(selected ? 0 : score)
+                : null,
+            child: SizedBox(
+              height: 48,
+              child: Center(
+                child: Text(
+                  '$score',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: selected ? scheme.onPrimary : scheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),

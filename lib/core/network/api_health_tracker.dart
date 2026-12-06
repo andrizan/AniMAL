@@ -7,7 +7,7 @@ enum ApiStatus { healthy, error, rateLimited, unknown }
 const _keep = Object();
 
 class ApiHealth {
-  const ApiHealth({
+  const new({
     required this.source,
     required this.status,
     required this.totalHits,
@@ -71,14 +71,14 @@ class ApiHealthTracker extends Notifier<Map<ApiSource, ApiHealth>> {
   @override
   Map<ApiSource, ApiHealth> build() {
     return {
-      ApiSource.mal: ApiHealth(
+      ApiSource.mal: const ApiHealth(
         source: ApiSource.mal,
         status: ApiStatus.unknown,
         totalHits: 0,
         totalErrors: 0,
         totalRateLimited: 0,
       ),
-      ApiSource.anilist: ApiHealth(
+      ApiSource.anilist: const ApiHealth(
         source: ApiSource.anilist,
         status: ApiStatus.unknown,
         totalHits: 0,
@@ -133,8 +133,8 @@ class ApiHealthTracker extends Notifier<Map<ApiSource, ApiHealth>> {
   ) {
     if (headers == null) return;
     final current = state[source]!;
-    int? remaining = current.rateLimitRemaining;
-    DateTime? reset = current.rateLimitReset;
+    var remaining = current.rateLimitRemaining;
+    var reset = current.rateLimitReset;
     final remValues =
         headers['x-ratelimit-remaining'] ?? headers['X-RateLimit-Remaining'];
     if (remValues != null && remValues.isNotEmpty) {

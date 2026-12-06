@@ -14,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 /// Supports sorting by [sortBy] and [ascending].
 /// Supports filtering by [airingFilter].
 class AnimeListTab extends ConsumerWidget {
-  const AnimeListTab({
+  const new({
     required this.status,
     super.key,
     this.sortBy = ListSort.name,

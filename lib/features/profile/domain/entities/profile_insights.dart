@@ -1,19 +1,19 @@
 class CountEntry {
-  const CountEntry(this.label, this.count);
+  const new(this.label, this.count);
 
   final String label;
   final int count;
 }
 
 class MonthActivity {
-  const MonthActivity({required this.month, required this.count});
+  const new({required this.month, required this.count});
 
   final DateTime month;
   final int count;
 }
 
 class ProfileInsights {
-  const ProfileInsights({
+  const new({
     required this.totalCount,
     required this.scoreCounts,
     required this.genres,

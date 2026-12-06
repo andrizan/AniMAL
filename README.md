@@ -31,7 +31,7 @@ AniMAL is an unofficial app and is not affiliated with or endorsed by MyAnimeLis
 - **Auth** — MAL OAuth2 PKCE with a manual-code fallback, secure token storage, token refresh on 401 (retried once), `animal://` deep links.
 - **MyAnimeList links** — On Android, `myanimelist.net/anime/<id>` links from the browser (or any app) can open that anime's page here. Android 12+ does not hand links of a site you do not own to an app by itself: tap *Profile → Settings → MyAnimeList links* and, on the page that opens, turn on *Open supported links* (or *Add link → myanimelist.net*). Browsers then offer *Open in app*.
 - **Offline** — Persistent SQLite cache survives cold start; cached screens work offline.
-- **Theme** — Material 3 with a lavender and indigo palette that meets WCAG 2.2 AA, dark by default, switchable and remembered.
+- **Theme** — Material 3 with warm cream and midnight neutrals and a Sky accent that meets WCAG 2.2 AA, dark by default, switchable and remembered.
 
 ---
 
@@ -80,7 +80,7 @@ All three share one `versionCode`, so you can move between them without Android 
 | Auth | `flutter_secure_storage` |
 | Prefs | `shared_preferences` |
 | UI | `material_ui`, `cached_network_image`, custom-painted charts (no chart package) |
-| Fonts | `google_fonts` with Figtree 400/500/600/700 bundled in `assets/google_fonts/` (runtime fetching disabled) |
+| Fonts | `google_fonts` with Plus Jakarta Sans 400 to 800 bundled in `assets/google_fonts/` (runtime fetching disabled) |
 | Notifications | `flutter_local_notifications` + `timezone` |
 | Misc | `url_launcher`, `share_plus`, `package_info_plus`, `logger` |
 | Tests | `flutter_test`, `sqflite_common_ffi` (host SQLite) |
@@ -160,7 +160,7 @@ test/                                  # mirrors lib/; test/support has fake Dio
 One look across every screen, enforced by `test/core/theme/design_rules_test.dart`:
 
 - **Colors** only from `core/theme/app_colors.dart` (`AppColors`, `StatusColors.of(context)`, `chartPalette`) — never `Colors.*`. Every text pair meets WCAG 2.2 AA (4.5:1), icons and chart marks 3:1, and the chart palette is validated for colour-vision deficiency.
-- **Typography** only from the theme text styles (Figtree); no raw `fontSize`. `labelSmall` (12) is the micro size.
+- **Typography** only from the theme text styles (Plus Jakarta Sans); no raw `fontSize`. `labelSmall` (12) is the micro size.
 - **Spacing and radius** from `AppSpacing` (`page` is the page gutter) and `AppRadius` in `core/theme/app_spacing.dart`.
 - **Cards** are plain, borderless `Card`s styled once in `cardTheme`; use `SectionCard` (28px corners) for a titled block and `HeroPanel` for a highlighted one.
 - **Motion**: 200 ms fades between routes, none under reduced motion; keyboard focus shows a 3px ring.

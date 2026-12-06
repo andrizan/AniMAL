@@ -272,7 +272,7 @@ class _RecordingHandler extends ResponseInterceptorHandler {
 }
 
 class _RecordingErrorHandler extends ErrorInterceptorHandler {
-  _RecordingErrorHandler(this._owner);
+  new(this._owner);
 
   final _RecordingHandler _owner;
 

@@ -11,7 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 enum ScheduleResult { scheduled, permissionDenied, tooLate, failed }
 
 class AnimeNotificationService {
-  AnimeNotificationService({Logger? logger}) : _logger = logger ?? appLogger;
+  new({Logger? logger}) : _logger = logger ?? appLogger;
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   final Logger _logger;
@@ -61,11 +61,7 @@ class AnimeNotificationService {
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
-    const darwinSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
-    );
+    const darwinSettings = DarwinInitializationSettings();
     const initSettings = InitializationSettings(
       android: androidSettings,
       iOS: darwinSettings,
@@ -200,9 +196,10 @@ class AnimeNotificationService {
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    if (android != null)
+    if (android != null) {
       return _permissionGranted =
           (await android.areNotificationsEnabled()) ?? false;
+    }
     return _permissionGranted;
   }
 
@@ -219,7 +216,7 @@ class AnimeNotificationService {
     }
     final scheduledDate = tz.TZDateTime.from(
       airingAt.subtract(
-        Duration(minutes: ApiConstants.notificationLeadMinutes),
+        const Duration(minutes: ApiConstants.notificationLeadMinutes),
       ),
       tz.local,
     );
@@ -240,7 +237,7 @@ class AnimeNotificationService {
         title: 'Episode $episode Airing Soon',
         body: '$title - Episode $episode starts in 15 minutes!',
         scheduledDate: scheduledDate,
-        notificationDetails: NotificationDetails(
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'anime_airing',
             'Anime Airing',
@@ -248,12 +245,12 @@ class AnimeNotificationService {
             importance: Importance.high,
             priority: Priority.high,
           ),
-          iOS: const DarwinNotificationDetails(
+          iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
           ),
-          macOS: const DarwinNotificationDetails(
+          macOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
@@ -342,6 +339,6 @@ class AnimeNotificationService {
   }
 
   void dispose() {
-    _notificationTapController.close();
+    unawaited(_notificationTapController.close());
   }
 }

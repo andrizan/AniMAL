@@ -16,7 +16,7 @@ class _Airing extends Fake implements AiringRepository {
     refreshes++;
     await gate?.future;
     final error = failure;
-    if (error != null) throw error;
+    if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
     return result;
   }
 }
@@ -130,10 +130,11 @@ void main() {
 
       expect(container.read(airingRefreshProvider), isFalse);
 
-      airing.failure = null;
-      airing.result = {
-        'monday': [_entry()],
-      };
+      airing
+        ..failure = null
+        ..result = {
+          'monday': [_entry()],
+        };
       expect(await notifier().refresh(), AiringRefreshResult.refreshed);
     });
 

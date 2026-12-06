@@ -18,9 +18,9 @@ double _contrast(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-const _focused = {WidgetState.focused};
-const _selected = {WidgetState.selected};
-const _disabled = {WidgetState.disabled};
+const Set<WidgetState> _focused = {WidgetState.focused};
+const Set<WidgetState> _selected = {WidgetState.selected};
+const Set<WidgetState> _disabled = {WidgetState.disabled};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -77,7 +77,10 @@ void main() {
           expect(ring(theme.filledButtonTheme.style, const {}), isNull);
           expect(ring(theme.textButtonTheme.style, _selected), isNull);
           expect(ring(theme.iconButtonTheme.style, const {}), isNull);
-          expect(ring(theme.segmentedButtonTheme.style, _selected), isNull);
+          expect(
+            ring(theme.segmentedButtonTheme.style, _selected),
+            BorderSide.none,
+          );
         });
 
         test('outlined buttons keep a visible outline at rest', () {
@@ -99,20 +102,20 @@ void main() {
           expect(side.resolve(const {}), BorderSide.none);
         });
 
-        test('inputs thicken and recolour their border on focus', () {
+        test('inputs have no outline at rest and a 3px ring on focus', () {
           final decoration = theme.inputDecorationTheme;
 
           expect(
             (decoration.focusedBorder! as OutlineInputBorder).borderSide.width,
-            2,
+            3,
           );
           expect(
             (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
             scheme.primary,
           );
           expect(
-            (decoration.enabledBorder! as OutlineInputBorder).borderSide.color,
-            scheme.outline,
+            (decoration.enabledBorder! as OutlineInputBorder).borderSide,
+            BorderSide.none,
           );
           expect(
             (decoration.errorBorder! as OutlineInputBorder).borderSide.color,
@@ -124,6 +127,17 @@ void main() {
                 .color,
             scheme.error,
           );
+        });
+
+        test('the input ring clears 3:1 on every surface a field sits on', () {
+          for (final surface in [
+            scheme.surface,
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+          ]) {
+            expect(_contrast(scheme.primary, surface), greaterThanOrEqualTo(3));
+            expect(_contrast(scheme.error, surface), greaterThanOrEqualTo(3));
+          }
         });
 
         test('focus tint is a translucent primary', () {
@@ -154,14 +168,42 @@ void main() {
           );
         });
 
-        test('buttons are pills', () {
+        test('buttons round to 18px, segments are pills', () {
           for (final style in [
             theme.filledButtonTheme.style,
             theme.outlinedButtonTheme.style,
             theme.textButtonTheme.style,
-            theme.segmentedButtonTheme.style,
           ]) {
-            expect(style!.shape!.resolve(const {}), isA<StadiumBorder>());
+            final shape = style!.shape!.resolve(const {})!;
+
+            expect(shape, isA<RoundedRectangleBorder>());
+            expect(
+              (shape as RoundedRectangleBorder).borderRadius,
+              BorderRadius.circular(AppRadius.button),
+            );
+          }
+          expect(
+            theme.segmentedButtonTheme.style!.shape!.resolve(const {}),
+            isA<StadiumBorder>(),
+          );
+        });
+
+        test('icon buttons keep a 48px box', () {
+          expect(
+            theme.iconButtonTheme.style!.minimumSize!.resolve(const {}),
+            const Size(48, 48),
+          );
+        });
+
+        test('button labels are 16px at weight 700', () {
+          for (final style in [
+            theme.filledButtonTheme.style,
+            theme.textButtonTheme.style,
+          ]) {
+            final text = style!.textStyle!.resolve(const {})!;
+
+            expect(text.fontSize, 16);
+            expect(text.fontWeight, FontWeight.w700);
           }
         });
       });
@@ -169,18 +211,17 @@ void main() {
       group('segmented buttons', () {
         final style = theme.segmentedButtonTheme.style!;
 
-        test('the selected segment is a container pill', () {
+        test('the selected segment is a raised card pill', () {
           expect(
             style.backgroundColor!.resolve(_selected),
-            scheme.primaryContainer,
+            scheme.surfaceContainerLow,
           );
-          expect(
-            style.foregroundColor!.resolve(_selected),
-            scheme.onPrimaryContainer,
-          );
+          expect(style.foregroundColor!.resolve(_selected), scheme.onSurface);
+          expect(style.elevation!.resolve(_selected), greaterThan(0));
+          expect(style.elevation!.resolve(const {}), 0);
         });
 
-        test('the others rest on a quiet surface', () {
+        test('the others rest on the tonal track', () {
           expect(
             style.backgroundColor!.resolve(const {}),
             scheme.surfaceContainer,
@@ -234,7 +275,8 @@ void main() {
           );
           expect(bar.indicatorShape, isA<StadiumBorder>());
           expect(bar.indicatorColor, scheme.primaryContainer);
-          expect(bar.height, 76);
+          expect(bar.backgroundColor, scheme.surfaceContainerLow);
+          expect(bar.height, 72);
         });
 
         test('the selected destination is darker and bolder', () {
@@ -301,11 +343,9 @@ void main() {
           expect(tabs.labelStyle!.fontSize, greaterThanOrEqualTo(12));
         });
 
-        test('the selected label is bolder than the rest', () {
-          expect(
-            tabs.labelStyle!.fontWeight!.value,
-            greaterThan(tabs.unselectedLabelStyle!.fontWeight!.value),
-          );
+        test('labels are weight 600 whether selected or not', () {
+          expect(tabs.labelStyle!.fontWeight, FontWeight.w600);
+          expect(tabs.unselectedLabelStyle!.fontWeight, FontWeight.w600);
         });
 
         test('focus is stronger than hover', () {
@@ -378,13 +418,39 @@ void main() {
           expect(
             (theme.popupMenuTheme.shape! as RoundedRectangleBorder)
                 .borderRadius,
-            BorderRadius.circular(AppRadius.lg),
+            BorderRadius.circular(AppRadius.menu),
           );
           expect(
             (theme.snackBarTheme.shape! as RoundedRectangleBorder).borderRadius,
-            BorderRadius.circular(AppRadius.lg),
+            BorderRadius.circular(AppRadius.button),
           );
           expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
+        });
+
+        test('menus and dialogs are raised cards with a soft shadow', () {
+          expect(theme.popupMenuTheme.color, scheme.surfaceContainerLow);
+          expect(theme.dialogTheme.backgroundColor, scheme.surfaceContainerLow);
+          expect(theme.popupMenuTheme.elevation, greaterThan(0));
+          expect(theme.dialogTheme.elevation, greaterThan(0));
+          expect(theme.popupMenuTheme.shadowColor!.a, lessThan(1));
+          expect(theme.dialogTheme.shadowColor!.a, lessThan(1));
+        });
+
+        test('snack bars invert the page colours and read at AA', () {
+          final bar = theme.snackBarTheme;
+
+          expect(bar.backgroundColor, scheme.inverseSurface);
+          expect(bar.contentTextStyle!.color, scheme.onInverseSurface);
+          expect(bar.actionTextColor, scheme.inversePrimary);
+          expect(bar.contentTextStyle!.fontSize, greaterThanOrEqualTo(12));
+          expect(
+            _contrast(bar.contentTextStyle!.color!, bar.backgroundColor!),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            _contrast(bar.actionTextColor!, bar.backgroundColor!),
+            greaterThanOrEqualTo(4.5),
+          );
         });
 
         test('nothing is tinted by surface elevation', () {
@@ -394,24 +460,30 @@ void main() {
           expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
         });
 
-        test('inputs are filled with rounded borders', () {
+        test('inputs are 52px tonal pills with no outline', () {
           final input = theme.inputDecorationTheme;
 
           expect(input.filled, isTrue);
-          expect(input.fillColor, scheme.surfaceContainerLow);
+          expect(input.fillColor, scheme.surfaceContainer);
+          expect(input.constraints!.minHeight, 52);
           expect(
             (input.border! as OutlineInputBorder).borderRadius,
-            BorderRadius.circular(AppRadius.md),
+            BorderRadius.circular(AppRadius.pill),
+          );
+          expect(
+            (input.border! as OutlineInputBorder).borderSide,
+            BorderSide.none,
           );
         });
 
-        test('input borders are visible against the page', () {
-          final border =
-              (theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder)
-                  .borderSide
-                  .color;
+        test('input text and hints read on the field', () {
+          final fill = theme.inputDecorationTheme.fillColor!;
 
-          expect(_contrast(border, scheme.surface), greaterThanOrEqualTo(3));
+          expect(_contrast(scheme.onSurface, fill), greaterThanOrEqualTo(7));
+          expect(
+            _contrast(theme.inputDecorationTheme.hintStyle!.color!, fill),
+            greaterThanOrEqualTo(4.5),
+          );
         });
       });
 
@@ -428,12 +500,64 @@ void main() {
           expect(bar.titleTextStyle!.fontWeight, FontWeight.w700);
         });
 
-        test('progress bars are 8px on a quiet track', () {
+        test('progress bars are 10px, fully rounded, on a tonal track', () {
           final progress = theme.progressIndicatorTheme;
 
           expect(progress.color, scheme.primary);
-          expect(progress.linearMinHeight, 8);
-          expect(progress.linearTrackColor, scheme.surfaceContainerHigh);
+          expect(progress.linearMinHeight, 10);
+          expect(progress.linearTrackColor, scheme.surfaceContainer);
+          expect(progress.borderRadius, BorderRadius.circular(AppRadius.pill));
+          expect(progress.stopIndicatorRadius, 0);
+        });
+
+        test('the progress fill clears 3:1 on the track and on the card', () {
+          final progress = theme.progressIndicatorTheme;
+
+          expect(
+            _contrast(progress.color!, progress.linearTrackColor!),
+            greaterThanOrEqualTo(3),
+          );
+          expect(
+            _contrast(progress.color!, scheme.surfaceContainerLow),
+            greaterThanOrEqualTo(3),
+          );
+        });
+
+        test('switches are accent when on and keep a 3:1 edge when off', () {
+          final toggle = theme.switchTheme;
+
+          expect(toggle.trackColor!.resolve(_selected), scheme.primary);
+          expect(
+            toggle.trackColor!.resolve(const {}),
+            scheme.surfaceContainerHigh,
+          );
+          expect(toggle.trackOutlineColor!.resolve(const {}), scheme.outline);
+          expect(
+            _contrast(
+              toggle.trackOutlineColor!.resolve(const {})!,
+              scheme.surfaceContainerLow,
+            ),
+            greaterThanOrEqualTo(3),
+          );
+          expect(
+            toggle.trackOutlineColor!.resolve(_selected),
+            Colors.transparent,
+          );
+          expect(
+            _contrast(scheme.primary, scheme.surfaceContainerLow),
+            greaterThanOrEqualTo(3),
+          );
+        });
+
+        test('primary buttons glow in the accent, flat when disabled', () {
+          final style = theme.filledButtonTheme.style!;
+
+          expect(style.elevation!.resolve(const {}), greaterThan(0));
+          expect(style.elevation!.resolve(_disabled), 0);
+          expect(
+            style.shadowColor!.resolve(const {})!.toARGB32() & 0xFFFFFF,
+            scheme.primary.toARGB32() & 0xFFFFFF,
+          );
         });
 
         test('the page and dividers use the scheme', () {
@@ -444,7 +568,10 @@ void main() {
 
         test('is a Material 3 theme in the brand font', () {
           expect(theme.useMaterial3, isTrue);
-          expect(theme.textTheme.bodyMedium!.fontFamily, contains('Figtree'));
+          expect(
+            theme.textTheme.bodyMedium!.fontFamily,
+            contains('PlusJakartaSans'),
+          );
         });
       });
     });

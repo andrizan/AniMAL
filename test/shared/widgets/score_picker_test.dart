@@ -52,6 +52,51 @@ void main() {
       );
     });
 
+    testWidgets('every key is 48px tall with 14px corners', (tester) async {
+      await _show(tester, onChanged: (_) {});
+
+      for (var n = 1; n <= 10; n++) {
+        final key = find
+            .ancestor(of: find.text('$n'), matching: find.byType(InkWell))
+            .first;
+        expect(tester.getSize(key).height, 48, reason: '$n');
+        expect(
+          tester
+              .widget<Material>(
+                find
+                    .ancestor(
+                      of: find.text('$n'),
+                      matching: find.byType(Material),
+                    )
+                    .first,
+              )
+              .borderRadius,
+          BorderRadius.circular(14),
+        );
+      }
+    });
+
+    testWidgets('only the chosen key carries a glow', (tester) async {
+      await _show(tester, value: 7, onChanged: (_) {});
+
+      List<BoxShadow>? glow(int n) =>
+          (tester
+                      .widget<DecoratedBox>(
+                        find
+                            .ancestor(
+                              of: find.text('$n'),
+                              matching: find.byType(DecoratedBox),
+                            )
+                            .first,
+                      )
+                      .decoration
+                  as BoxDecoration)
+              .boxShadow;
+      expect(glow(7), hasLength(1));
+      expect(glow(6), isNull);
+      expect(glow(8), isNull);
+    });
+
     testWidgets('every pill is at least 44px tall', (tester) async {
       await _show(tester, onChanged: (_) {});
 

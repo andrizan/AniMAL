@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Secure wrapper around [FlutterSecureStorage] for persisting OAuth tokens
 /// and PKCE code verifier.
 class SecureTokenStorage {
-  const SecureTokenStorage([FlutterSecureStorage? storage])
+  const new([FlutterSecureStorage? storage])
     : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;

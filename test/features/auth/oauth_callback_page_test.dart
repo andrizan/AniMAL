@@ -19,7 +19,7 @@ void main() {
     String? storedState,
   }) async {
     FlutterSecureStorage.setMockInitialValues({
-      if (storedState != null) 'mal_oauth_state': storedState,
+      'mal_oauth_state': ?storedState,
     });
     repo = FakeAuthRepository();
     final router = GoRouter(

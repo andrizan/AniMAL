@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
@@ -10,11 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// pinch to zoom. Swiping is off while a picture is zoomed so that dragging
 /// pans the picture instead of turning the page.
 class FullScreenGalleryViewer extends StatefulWidget {
-  const FullScreenGalleryViewer({
-    required this.imageUrls,
-    super.key,
-    this.initialIndex = 0,
-  });
+  const new({required this.imageUrls, super.key, this.initialIndex = 0});
 
   final List<String> imageUrls;
   final int initialIndex;
@@ -24,20 +18,18 @@ class FullScreenGalleryViewer extends StatefulWidget {
     required List<String> imageUrls,
     int initialIndex = 0,
   }) {
-    unawaited(
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          opaque: false,
-          barrierDismissible: true,
-          barrierColor: AppColors.barrier,
-          pageBuilder: (_, _, _) => FullScreenGalleryViewer(
-            imageUrls: imageUrls,
-            initialIndex: initialIndex,
-          ),
-          transitionsBuilder: (_, animation, _, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: AppColors.barrier,
+        pageBuilder: (_, _, _) => FullScreenGalleryViewer(
+          imageUrls: imageUrls,
+          initialIndex: initialIndex,
         ),
+        transitionsBuilder: (_, animation, _, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
       ),
     );
   }
@@ -124,7 +116,7 @@ class _FullScreenGalleryViewerState extends State<FullScreenGalleryViewer> {
 }
 
 class _GalleryPage extends StatefulWidget {
-  const _GalleryPage({required this.imageUrl, required this.onZoomChanged});
+  const new({required this.imageUrl, required this.onZoomChanged});
 
   final String imageUrl;
   final void Function({required bool zoomed}) onZoomChanged;

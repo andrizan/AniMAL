@@ -18,6 +18,7 @@ import 'package:animal/shared/providers/anilist_providers.dart'
     show anilistApiProvider;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 import 'package:logger/logger.dart';
 
 /// Bumped whenever the user mutates their anime list. Providers that show
@@ -46,13 +47,7 @@ final malAnimeApiProvider = Provider<MalApiClient>((ref) {
 /// High-level repository that wraps [MalApiClient] with error handling,
 /// persistent caching, stale-while-revalidate, and in-flight deduplication.
 class AnimeRepository {
-  AnimeRepository(
-    this._ref,
-    this._api,
-    this._cache, [
-    this._logger,
-    this._anilistApi,
-  ]);
+  new(this._ref, this._api, this._cache, [this._logger, this._anilistApi]);
 
   final Ref _ref;
   final MalApiClient _api;
@@ -89,11 +84,11 @@ class AnimeRepository {
   /// already stored for is shown from that, personal status included, so an
   /// anime on the list never looks as if it were not. The results live in
   /// memory only: stored, AniList's thinner data would replace MAL's.
-  Future<List<Anime>> _searchShort(String query, int limit) async {
+  Future<List<Anime>> _searchShort(String query, int limit) {
     final key = 'search_short:${query.toLowerCase()}:$limit';
     final cached = _shortSearches[key];
     if (cached != null && DateTime.now().difference(cached.at) < _ttlShort) {
-      return cached.results;
+      return Future.syncValue(cached.results);
     }
     return _deduped<List<Anime>>(key, () async {
       final anilist = _anilistApi;
@@ -283,8 +278,8 @@ class AnimeRepository {
     return _swrNullable<MalUser>(
       key: _userInfoKey,
       ttl: _ttlMedium,
-      readFresh: () => _cache.getUserInfo(),
-      networkFetch: () => _api.getUserInfo(),
+      readFresh: _cache.getUserInfo,
+      networkFetch: _api.getUserInfo,
       writeCache: (u) async {
         if (u != null) await _cache.saveUserInfo(u);
       },
@@ -356,7 +351,7 @@ class AnimeRepository {
         0,
       );
       await _ref.read(airingCacheProvider).updateMyListStatus(animeId, updated);
-    } catch (e, st) {
+    } on Object catch (e, st) {
       _logger?.e(
         'Failed to apply list mutation to cache',
         error: e,
@@ -500,9 +495,7 @@ class AnimeRepository {
     // which is what we want for cleanup. The resulting future propagates
     // any rejection from `fut`; we suppress it here since the original
     // caller already sees it through `fut`.
-    fut.whenComplete(() {
-      _inFlight.remove(key);
-    }).ignore();
+    fut.whenComplete(() => _inFlight.remove(key)).ignore();
     _inFlight[key] = fut;
     return fut;
   }
@@ -540,9 +533,8 @@ final animeRepositoryProvider = Provider<AnimeRepository>((ref) {
 /// [animeListVersionProvider] so list mutations (edit score/episodes,
 /// add/remove) propagate to open pages. Background cache refreshes do NOT
 /// bump the version, so they never fan out to the airing schedule.
-// ignore: specify_nonobvious_property_types
-final animeDetailProvider = FutureProvider.autoDispose
-    .family<AnimeDetail?, int>((ref, animeId) async {
+final FutureProviderFamily<AnimeDetail?, int> animeDetailProvider =
+    FutureProvider.autoDispose.family<AnimeDetail?, int>((ref, animeId) {
       ref.watch(animeListVersionProvider);
       final repo = ref.watch(animeRepositoryProvider);
       return repo.getAnimeDetail(animeId);
@@ -550,11 +542,9 @@ final animeDetailProvider = FutureProvider.autoDispose
 
 /// The MAL data already stored for an anime, if any, read with no request.
 /// Listens to [animeListVersionProvider] so a list edit reaches the card.
-// ignore: specify_nonobvious_property_types
-final cachedAnimeProvider = FutureProvider.autoDispose.family<Anime?, int>((
-  ref,
-  malId,
-) {
-  ref.watch(animeListVersionProvider);
-  return ref.watch(animeRepositoryProvider).getCachedAnime(malId);
-});
+final FutureProviderFamily<Anime?, int> cachedAnimeProvider = FutureProvider
+    .autoDispose
+    .family<Anime?, int>((ref, malId) {
+      ref.watch(animeListVersionProvider);
+      return ref.watch(animeRepositoryProvider).getCachedAnime(malId);
+    });

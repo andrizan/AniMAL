@@ -10,12 +10,7 @@ import 'package:material_ui/material_ui.dart';
 /// The geometry lives on a 1024 grid so the in-app mark and every launcher
 /// icon size come from the same numbers (see `tool/render_app_icon.dart`).
 class AppMarkPainter extends CustomPainter {
-  const AppMarkPainter({
-    this.scale = 1,
-    this.glyph,
-    this.accent,
-    this.monochrome = false,
-  });
+  const new({this.scale = 1, this.glyph, this.accent, this.monochrome = false});
 
   /// How much of the canvas the glyph fills. Launcher icons that get masked
   /// by the system draw it smaller to stay inside the safe zone.
@@ -115,7 +110,7 @@ class AppMarkPainter extends CustomPainter {
 
 /// The mark on the brand gradient, as a rounded square.
 class AppMark extends StatelessWidget {
-  const AppMark({super.key, this.size = 104});
+  const new({super.key, this.size = 104});
 
   final double size;
 

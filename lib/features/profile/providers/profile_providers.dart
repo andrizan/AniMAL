@@ -7,18 +7,9 @@ import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Fetches the current user's MAL profile info.
-final userInfoProvider = FutureProvider<MalUser?>((ref) async {
+final userInfoProvider = FutureProvider<MalUser?>((ref) {
   final repo = ref.watch(animeRepositoryProvider);
   return repo.getUserInfo();
-});
-
-/// Fetches the profile again from MAL, stores it and re-reads it. Throws
-/// when MAL fails; the stored profile stays as it was.
-final refreshUserInfoProvider = Provider<Future<void> Function()>((ref) {
-  return () async {
-    await ref.read(animeRepositoryProvider).refreshUserInfo();
-    ref.invalidate(userInfoProvider);
-  };
 });
 
 /// Aggregates the whole personal list into the numbers behind the charts.

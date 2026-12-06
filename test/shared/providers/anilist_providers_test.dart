@@ -5,12 +5,12 @@ import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Cache extends Fake implements AniListCache {}
+class _Cache extends Fake implements AniListCache;
 
 class _Client extends Fake implements AniListClient {
   final asked = <String>[];
   final extras = <AniListAnimeExtra>[];
-  Object? failure;
+  Exception? failure;
 
   Future<T> _answer<T>(String what, T value) async {
     asked.add(what);
@@ -112,8 +112,7 @@ void main() {
       final local = ProviderContainer(
         retry: noProviderRetry,
         overrides: [anilistApiProvider.overrideWithValue(client)],
-      );
-      local.listen(anilistAnimeExtraProvider(7), (_, _) {});
+      )..listen(anilistAnimeExtraProvider(7), (_, _) {});
 
       final first = await local.read(anilistAnimeExtraProvider(7).future);
       await tester.pump(const Duration(minutes: 9));

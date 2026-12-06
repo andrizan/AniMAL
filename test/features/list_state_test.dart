@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/data/models/anime.dart';
@@ -20,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeRepo extends Fake implements AnimeRepository {
-  _FakeRepo(this.ref, this.anime);
+  new(this.ref, this.anime);
 
   final Ref ref;
   final List<Anime> anime;

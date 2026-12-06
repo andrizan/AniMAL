@@ -36,7 +36,7 @@ void main() {
       overrides: [weeklyAiringProvider.overrideWith((ref) async => week)],
     );
     addTearDown(container.dispose);
-    return container.read(airingByMalIdProvider.future);
+    return await container.read(airingByMalIdProvider.future);
   }
 
   group('airingByMalIdProvider', () {

@@ -13,6 +13,7 @@ import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/countdown_badge.dart';
+import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/score_picker.dart';
 import 'package:animal/shared/widgets/status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ const _coverHeight = 120.0;
 const _cardInset = 14.0;
 const _titleTopInset = 10.0;
 const double _infoRightInset = _cardInset - AppSpacing.xs;
+const _numerals = [FontFeature.tabularFigures()];
 
 /// Unified anime card used across all pages.
 ///
@@ -31,7 +33,7 @@ const double _infoRightInset = _cardInset - AppSpacing.xs;
 /// so large text never clips. Supports the edit modal via the ⋮ button or a
 /// long press.
 class AnimeCard extends ConsumerWidget {
-  const AnimeCard({
+  const new({
     required this.anime,
     super.key,
     this.header,
@@ -87,7 +89,7 @@ class AnimeCard extends ConsumerWidget {
       anime.title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.titleMedium,
+      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
     );
 
     final stats = <Widget>[
@@ -101,10 +103,22 @@ class AnimeCard extends ConsumerWidget {
               color: StatusColors.of(context).star,
             ),
             const SizedBox(width: 2),
-            Text(mean.toStringAsFixed(1), style: theme.textTheme.labelLarge),
+            Text(
+              mean.toStringAsFixed(1),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: _numerals,
+              ),
+            ),
           ],
         ),
-      if (personalScore > 0) _PersonalScore(score: personalScore),
+      if (personalScore > 0)
+        InfoChip(
+          label: 'You $personalScore',
+          dense: true,
+          color: scheme.onPrimaryContainer,
+          background: scheme.primaryContainer,
+        ),
       if (list != null && showListStatus)
         ListStatusChip(status: list.status, dense: true),
     ];
@@ -128,7 +142,13 @@ class AnimeCard extends ConsumerWidget {
           children: [
             Icon(Icons.access_time, size: 14, color: scheme.onSurfaceVariant),
             const SizedBox(width: AppSpacing.xs),
-            Text(time, style: muted),
+            Text(
+              time,
+              style: muted?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: _numerals,
+              ),
+            ),
           ],
         ),
     ];
@@ -206,7 +226,7 @@ class AnimeCard extends ConsumerWidget {
                               jaTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
@@ -229,6 +249,9 @@ class AnimeCard extends ConsumerWidget {
                                       0.0,
                                       1.0,
                                     ),
+                                    minHeight: 10,
+                                    color: listStatusMark(context, list.status),
+                                    backgroundColor: scheme.surfaceContainer,
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.pill,
                                     ),
@@ -241,7 +264,8 @@ class AnimeCard extends ConsumerWidget {
                                 Text(
                                   '${watched ?? 0} / $total',
                                   style: muted?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: _numerals,
                                   ),
                                 ),
                               ],
@@ -318,52 +342,20 @@ class AnimeCard extends ConsumerWidget {
   }
 
   void _showUpdateModal(BuildContext context) {
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (ctx) {
-          return _UpdateListStatusModal(anime: anime, nextAiring: nextAiring);
-        },
-      ),
-    );
-  }
-}
-
-/// The user's own score as a small primary pill.
-class _PersonalScore extends StatelessWidget {
-  const _PersonalScore({required this.score});
-
-  final int score;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Text(
-        'You $score',
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: scheme.onPrimaryContainer,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) {
+        return _UpdateListStatusModal(anime: anime, nextAiring: nextAiring);
+      },
     );
   }
 }
 
 /// Modal content for updating an anime's list status.
 class _UpdateListStatusModal extends ConsumerStatefulWidget {
-  const _UpdateListStatusModal({required this.anime, required this.nextAiring});
+  const new({required this.anime, required this.nextAiring});
 
   final Anime anime;
   final AiringEntry? nextAiring;
@@ -458,6 +450,15 @@ class _UpdateListStatusModalState
       MediaQuery.viewInsetsOf(context).bottom,
       MediaQuery.viewPaddingOf(context).bottom,
     );
+    final step = IconButton.styleFrom(
+      fixedSize: const Size.square(48),
+      backgroundColor: scheme.surfaceContainer,
+      foregroundColor: scheme.onSurface,
+    );
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderSide: BorderSide.none,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -471,7 +472,9 @@ class _UpdateListStatusModalState
               children: [
                 Text(
                   widget.anime.title,
-                  style: theme.textTheme.titleLarge,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -488,7 +491,6 @@ class _UpdateListStatusModalState
                 const SizedBox(height: AppSpacing.md),
                 Wrap(
                   spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
                   children: WatchStatus.values.map((s) {
                     final isCompleted = s == WatchStatus.completed;
                     final canMarkCompleted =
@@ -500,9 +502,10 @@ class _UpdateListStatusModalState
                               widget.anime.status != 'finished_airing'
                           ? 'Only available for finished anime'
                           : '',
-                      child: ChoiceChip(
-                        label: Text(s.label),
+                      child: _StatusChoice(
+                        status: s,
                         selected: _selectedStatus == s,
+                        refused: !canMarkCompleted,
                         onSelected: _saving || !canMarkCompleted
                             ? null
                             : (_) {
@@ -535,6 +538,7 @@ class _UpdateListStatusModalState
                     const Expanded(child: _SheetLabel('Episodes')),
                     IconButton.filledTonal(
                       tooltip: 'One episode less',
+                      style: step,
                       icon: const Icon(Icons.remove),
                       onPressed: (_saving || _selectedEps <= 0)
                           ? null
@@ -551,9 +555,32 @@ class _UpdateListStatusModalState
                         textAlign: TextAlign.center,
                         keyboardType: TextInputType.number,
                         enabled: !_saving,
-                        style: theme.textTheme.titleMedium,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: _numerals,
+                        ),
                         decoration: InputDecoration(
                           suffixText: totalEps != null ? '/ $totalEps' : null,
+                          suffixStyle: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          filled: true,
+                          fillColor: scheme.surfaceContainer,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm + 2,
+                          ),
+                          border: fieldBorder,
+                          enabledBorder: fieldBorder,
+                          disabledBorder: fieldBorder,
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            borderSide: BorderSide(
+                              color: scheme.primary,
+                              width: 2,
+                            ),
+                          ),
                         ),
                         onChanged: (v) {
                           final parsed = int.tryParse(v);
@@ -566,6 +593,7 @@ class _UpdateListStatusModalState
                     const SizedBox(width: AppSpacing.sm),
                     IconButton.filledTonal(
                       tooltip: 'One episode more',
+                      style: step,
                       icon: const Icon(Icons.add),
                       onPressed:
                           (_saving ||
@@ -591,12 +619,12 @@ class _UpdateListStatusModalState
                   const SizedBox(height: AppSpacing.md),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.sm,
+                      horizontal: AppSpacing.md + 2,
+                      vertical: AppSpacing.sm + 2,
                     ),
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.card - 4),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Row(
                       children: [
@@ -620,7 +648,7 @@ class _UpdateListStatusModalState
                                 'Notify me before Ep '
                                 '${widget.nextAiring!.episode}',
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
@@ -692,7 +720,7 @@ class _UpdateListStatusModalState
 }
 
 class _SheetLabel extends StatelessWidget {
-  const _SheetLabel(this.text);
+  const new(this.text);
 
   final String text;
 
@@ -709,52 +737,131 @@ class _SheetLabel extends StatelessWidget {
   }
 }
 
-/// Inset cover with rounded corners and an optional rank badge.
+/// One status in the edit sheet: a dot in the status colour, and once chosen
+/// the status tint with a check, so the choice never rests on colour alone.
+class _StatusChoice extends StatelessWidget {
+  const new({
+    required this.status,
+    required this.selected,
+    required this.refused,
+    required this.onSelected,
+  });
+
+  final WatchStatus status;
+  final bool selected;
+  final bool refused;
+  final ValueChanged<bool>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tint = listStatusColors(context, status);
+    final ink = selected
+        ? tint.foreground
+        : refused
+        ? scheme.onSurface.withValues(alpha: 0.38)
+        : scheme.onSurface;
+    final mark = listStatusMark(context, status);
+
+    return ChoiceChip(
+      avatar: Center(
+        child: selected
+            ? Icon(Icons.check_rounded, size: 18, color: tint.foreground)
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  color: refused ? mark.withValues(alpha: 0.38) : mark,
+                  shape: BoxShape.circle,
+                ),
+                child: const SizedBox.square(dimension: 8),
+              ),
+      ),
+      avatarBoxConstraints: const BoxConstraints.tightFor(
+        width: 18,
+        height: 18,
+      ),
+      label: Text(status.label),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: tint.background,
+      backgroundColor: scheme.surfaceContainer,
+      disabledColor: scheme.surfaceContainer,
+      labelStyle: theme.textTheme.labelLarge?.copyWith(
+        color: ink,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
+      ),
+      labelPadding: const EdgeInsets.only(left: AppSpacing.xs),
+      onSelected: onSelected,
+    );
+  }
+}
+
+/// Inset cover with rounded corners, a soft shadow and an optional rank badge.
 class _Cover extends StatelessWidget {
-  const _Cover({required this.anime, this.rank});
+  const new({required this.anime, this.rank});
 
   final Anime anime;
   final int? rank;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.cover),
-      child: SizedBox(
-        width: _coverWidth,
-        height: _coverHeight,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AppCachedImage(
-              imageUrl: anime.mainPicture?.medium ?? '',
-              fallbackSize: 20,
-              memCacheWidth: decodeWidthFor(context, _coverWidth),
-            ),
-            if (rank case final rank?)
-              Positioned(
-                top: 6,
-                left: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.overlayDarker,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    '#$rank',
-                    semanticsLabel: 'Rank $rank',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.iconLight,
-                      fontWeight: FontWeight.w700,
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.cover),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.16),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.cover),
+        child: SizedBox(
+          width: _coverWidth,
+          height: _coverHeight,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AppCachedImage(
+                imageUrl: anime.mainPicture?.medium ?? '',
+                fallbackSize: 20,
+                memCacheWidth: decodeWidthFor(context, _coverWidth),
+              ),
+              if (rank case final rank?)
+                Positioned(
+                  top: 6,
+                  left: 6,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 30,
+                      minHeight: 30,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '#$rank',
+                      semanticsLabel: 'Rank $rank',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: _numerals,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

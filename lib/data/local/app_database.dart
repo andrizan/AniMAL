@@ -3,7 +3,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
-  AppDatabase._(this._db);
+  new _(this._db);
 
   final Database _db;
 

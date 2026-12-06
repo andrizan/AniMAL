@@ -4,8 +4,8 @@ String cleanAniListDescription(String desc) {
       .replaceAll(RegExp('~!.*?!~'), '[Spoiler]')
       .replaceAll(RegExp(r'\b(?:img\d*|webm|youtube)\(https?://[^)\s]+\)'), '')
       .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'</?(?:b|strong)>', caseSensitive: false), '**')
-      .replaceAll(RegExp(r'</?(?:i|em)>', caseSensitive: false), '*')
+      .replaceAll(RegExp('</?(?:b|strong)>', caseSensitive: false), '**')
+      .replaceAll(RegExp('</?(?:i|em)>', caseSensitive: false), '*')
       .replaceAllMapped(
         RegExp(r'^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$', multiLine: true),
         (m) => '**${m[1]}**',
@@ -27,7 +27,7 @@ String cleanAniListDescription(String desc) {
 }
 
 class AnimeLabels {
-  const AnimeLabels._();
+  const new _();
 
   static String statusLabel(String? status, {bool compact = false}) =>
       switch (status) {

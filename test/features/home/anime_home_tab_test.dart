@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/data/local/airing_cache.dart';
 import 'package:animal/data/local/anime_cache.dart';
 import 'package:animal/data/models/anime.dart';
@@ -130,6 +131,36 @@ void main() {
     ]) {
       expect(find.widgetWithText(Tab, label), findsOneWidget, reason: label);
     }
+  });
+
+  testWidgets('every tab but the selected one leads with its status dot', (
+    tester,
+  ) async {
+    await open(tester);
+
+    Finder dotOf(String label, Color color) => find.descendant(
+      of: find.widgetWithText(Tab, label),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).shape == BoxShape.circle &&
+            (w.decoration as BoxDecoration).color == color,
+      ),
+    );
+    final colors = StatusColors.of(tester.element(find.byType(AnimeHomeTab)));
+
+    expect(dotOf('Watching', colors.listWatching), findsNothing);
+    expect(dotOf('Plan to Watch', colors.listPlanToWatch), findsOneWidget);
+    expect(dotOf('On Hold', colors.listOnHold), findsOneWidget);
+    expect(dotOf('Completed', colors.listCompleted), findsOneWidget);
+    expect(dotOf('Dropped', colors.listDropped), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(Tab, 'Completed'));
+    await tester.pumpAndSettle();
+
+    expect(dotOf('Watching', colors.listWatching), findsOneWidget);
+    expect(dotOf('Completed', colors.listCompleted), findsNothing);
   });
 
   testWidgets('starts on Watching sorted by name, ascending', (tester) async {

@@ -16,6 +16,19 @@ IconData listStatusIcon(WatchStatus status) => switch (status) {
   WatchStatus.planToWatch => Icons.bookmark_rounded,
 };
 
+/// The solid mark of a list status, for dots and progress bars. It always
+/// travels with the status word, never alone.
+Color listStatusMark(BuildContext context, WatchStatus status) {
+  final colors = StatusColors.of(context);
+  return switch (status) {
+    WatchStatus.watching => colors.listWatching,
+    WatchStatus.completed => colors.listCompleted,
+    WatchStatus.onHold => colors.listOnHold,
+    WatchStatus.dropped => colors.listDropped,
+    WatchStatus.planToWatch => colors.listPlanToWatch,
+  };
+}
+
 ChipColors listStatusColors(BuildContext context, WatchStatus status) {
   final colors = StatusColors.of(context);
   return switch (status) {
@@ -69,7 +82,7 @@ ChipColors airingStatusColors(BuildContext context, String? status) {
 }
 
 class ListStatusChip extends StatelessWidget {
-  const ListStatusChip({required this.status, super.key, this.dense = false});
+  const new({required this.status, super.key, this.dense = false});
 
   final WatchStatus status;
   final bool dense;
@@ -88,7 +101,7 @@ class ListStatusChip extends StatelessWidget {
 }
 
 class AiringStatusChip extends StatelessWidget {
-  const AiringStatusChip({required this.status, super.key, this.dense = false});
+  const new({required this.status, super.key, this.dense = false});
 
   final String? status;
   final bool dense;

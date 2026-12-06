@@ -1,11 +1,12 @@
 import 'package:animal/core/utils/markup_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<String> _show(String text) => [
-  for (final s in parseMarkup(text))
-    '${s.bold ? 'b' : ''}${s.italic ? 'i' : ''}${s.strike ? 's' : ''}'
-        '${s.url == null ? '' : '@${s.url}'}:${s.text}',
-];
+List<String> _show(String text) => parseMarkup(text).map((s) {
+  final style =
+      '${s.bold ? 'b' : ''}${s.italic ? 'i' : ''}${s.strike ? 's' : ''}';
+  final url = s.url == null ? '' : '@${s.url}';
+  return '$style$url:${s.text}';
+}).toList();
 
 void main() {
   group('plain text', () {

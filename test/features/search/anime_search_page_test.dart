@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 class _Repo extends Fake implements AnimeRepository {
   final searches = <String>[];
-  Object? searchFailure;
+  Exception? searchFailure;
   List<Anime> ranking = [const Anime(id: 100, title: 'Top Ranked')];
   Map<String, List<Anime>> results = {};
   Completer<List<Anime>>? gate;
@@ -29,7 +29,7 @@ class _Repo extends Fake implements AnimeRepository {
     searches.add(query);
     final error = searchFailure;
     if (error != null) throw error;
-    if (gate != null) return gate!.future;
+    if (gate != null) return await gate!.future;
     return results[query] ?? const <Anime>[];
   }
 }

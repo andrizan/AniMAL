@@ -6,7 +6,7 @@ part 'my_list_status.g.dart';
 
 @freezed
 sealed class MyListStatus with _$MyListStatus {
-  const factory MyListStatus({
+  const factory({
     required WatchStatus status,
     @JsonKey(name: 'num_episodes_watched') int? numEpisodesWatched,
     int? score,
@@ -18,6 +18,5 @@ sealed class MyListStatus with _$MyListStatus {
     String? comments,
   }) = _MyListStatus;
 
-  factory MyListStatus.fromJson(Map<String, dynamic> json) =>
-      _$MyListStatusFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$MyListStatusFromJson(json);
 }

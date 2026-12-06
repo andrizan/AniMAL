@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 
 class _Storage implements SecureTokenStorage {
-  _Storage([this.token]);
+  new([this.token]);
 
   final String? token;
 

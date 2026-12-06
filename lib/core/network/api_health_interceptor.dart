@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ApiHealthInterceptor extends Interceptor {
-  ApiHealthInterceptor(this._ref);
+  new(this._ref);
 
   final Ref _ref;
 

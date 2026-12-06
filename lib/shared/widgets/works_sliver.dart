@@ -28,7 +28,7 @@ String _unsupportedNote(AniListMediaAppearance media) {
 /// the MAL row stored for it on top when there is one, so no card ever asks
 /// MyAnimeList over the network: that happens when the card is opened.
 class WorksSliver extends ConsumerWidget {
-  const WorksSliver({
+  const new({
     required this.title,
     required this.source,
     required this.id,
@@ -104,7 +104,7 @@ class WorksSliver extends ConsumerWidget {
 }
 
 class _WorkTile extends ConsumerWidget {
-  const _WorkTile({required this.media});
+  const new({required this.media});
 
   final AniListMediaAppearance media;
 
@@ -155,7 +155,7 @@ class _WorkTile extends ConsumerWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.error, required this.onRetry});
+  const new({required this.error, required this.onRetry});
 
   final Object? error;
   final VoidCallback onRetry;

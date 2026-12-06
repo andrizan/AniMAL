@@ -6,7 +6,7 @@ bool isNewerVersion(String latest, String current) {
 }
 
 class _Version implements Comparable<_Version> {
-  const _Version(this.core, this.suffix);
+  const new(this.core, this.suffix);
 
   final List<int> core;
   final String suffix;

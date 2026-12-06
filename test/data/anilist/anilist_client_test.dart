@@ -14,7 +14,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../support/fake_adapter.dart';
 
 class _SchedulePages implements HttpClientAdapter {
-  _SchedulePages(this.total, {this.alwaysHasNext = false, this.failPage});
+  new(this.total, {this.alwaysHasNext = false, this.failPage});
 
   final int total;
   final bool alwaysHasNext;

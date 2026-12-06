@@ -1,16 +1,17 @@
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/utils/format_utils.dart';
 import 'package:animal/data/models/mal_user.dart';
-import 'package:animal/shared/widgets/hero_panel.dart';
-import 'package:animal/shared/widgets/stat_highlight.dart';
+import 'package:animal/shared/widgets/section_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _headerPadding = EdgeInsets.all(18);
+
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({required this.user, required this.onRefresh, super.key});
+  const new({required this.user, super.key});
 
   final MalUser user;
-  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -18,31 +19,40 @@ class ProfileHeader extends StatelessWidget {
     final scheme = theme.colorScheme;
     final stats = user.animeStatistics;
     final joined = formatMonthYear(user.joinedAt);
+    final initial = user.name.characters.firstOrNull?.toUpperCase() ?? '';
     final caption = [
       if (joined != null) 'Member since $joined',
       ?user.location,
     ].join(' · ');
 
-    return HeroPanel(
+    return SectionCard(
+      padding: _headerPadding,
       child: Column(
         children: [
           Row(
             children: [
               CircleAvatar(
-                radius: 36,
+                radius: 30,
                 backgroundColor: scheme.primaryContainer,
                 backgroundImage: user.picture != null
                     ? CachedNetworkImageProvider(user.picture!)
                     : null,
                 child: user.picture == null
-                    ? Icon(
-                        Icons.person,
-                        size: 36,
-                        color: scheme.onPrimaryContainer,
-                      )
+                    ? (initial.isEmpty
+                          ? Icon(
+                              Icons.person,
+                              size: 32,
+                              color: scheme.onPrimaryContainer,
+                            )
+                          : Text(
+                              initial,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ))
                     : null,
               ),
-              const SizedBox(width: AppSpacing.lg),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,51 +72,44 @@ class ProfileHeader extends StatelessWidget {
                           caption,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Refresh',
-                icon: const Icon(Icons.refresh),
-                onPressed: onRefresh,
-              ),
             ],
           ),
           if (stats != null) ...[
             const SizedBox(height: AppSpacing.lg),
-            Divider(
-              height: 1,
-              color: scheme.onPrimaryContainer.withValues(alpha: 0.18),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(
-                  child: StatHighlight(
-                    value: stats.numDaysWatched?.toStringAsFixed(1) ?? '0',
-                    label: 'Days watched',
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      value: stats.numDaysWatched?.toStringAsFixed(1) ?? '0',
+                      label: 'Days watched',
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: StatHighlight(
-                    value: formatCount(stats.numEpisodes ?? 0),
-                    label: 'Episodes',
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      value: formatCount(stats.numEpisodes ?? 0),
+                      label: 'Episodes',
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: StatHighlight(
-                    value: stats.meanScore?.toStringAsFixed(2) ?? '-',
-                    label: 'Mean score',
-                    icon: Icons.star_rounded,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      value: stats.meanScore?.toStringAsFixed(2) ?? '-',
+                      label: 'Mean score',
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
@@ -115,8 +118,47 @@ class ProfileHeader extends StatelessWidget {
   }
 }
 
+class _StatTile extends StatelessWidget {
+  const new({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.md,
+        horizontal: 6,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: theme.textTheme.headlineSmall),
+          ),
+          Text(
+            label,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ProfileHeaderPlaceholder extends StatelessWidget {
-  const ProfileHeaderPlaceholder({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -134,13 +176,14 @@ class ProfileHeaderPlaceholder extends StatelessWidget {
 
     return Semantics(
       label: 'Loading profile',
-      child: HeroPanel(
+      child: SectionCard(
+        padding: _headerPadding,
         child: Column(
           children: [
             Row(
               children: [
-                CircleAvatar(radius: 36, backgroundColor: block),
-                const SizedBox(width: AppSpacing.lg),
+                CircleAvatar(radius: 30, backgroundColor: block),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,14 +197,23 @@ class ProfileHeaderPlaceholder extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            Divider(
-              height: 1,
-              color: scheme.onPrimaryContainer.withValues(alpha: 0.18),
-            ),
-            const SizedBox(height: AppSpacing.lg),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [bar(60, 22), bar(60, 22), bar(60, 22)],
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                      alignment: Alignment.center,
+                      child: bar(48, 20),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -171,26 +223,26 @@ class ProfileHeaderPlaceholder extends StatelessWidget {
 }
 
 class ProfileHeaderError extends StatelessWidget {
-  const ProfileHeaderError({required this.onRetry, super.key});
+  const new({required this.onRetry, super.key});
 
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.page),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        color: scheme.errorContainer,
-      ),
+    final colors = StatusColors.of(context);
+    return SectionCard(
+      padding: _headerPadding,
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: scheme.error,
-            child: Icon(Icons.error, color: scheme.onError),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colors.droppedContainer,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Icon(Icons.error, color: colors.onDroppedContainer),
           ),
           const SizedBox(width: AppSpacing.lg),
           Expanded(
@@ -199,15 +251,13 @@ class ProfileHeaderError extends StatelessWidget {
               children: [
                 Text(
                   'Failed to load profile',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onErrorContainer,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'Check your connection',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onErrorContainer,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -215,7 +265,6 @@ class ProfileHeaderError extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Retry',
-            color: scheme.onErrorContainer,
             icon: const Icon(Icons.refresh),
             onPressed: onRetry,
           ),

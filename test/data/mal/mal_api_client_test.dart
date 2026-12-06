@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fake_adapter.dart';
 
 class _PagedAdapter implements HttpClientAdapter {
-  _PagedAdapter(int total, {this.maxLimit = 1000, this.failAtOffset})
+  new(int total, {this.maxLimit = 1000, this.failAtOffset})
     : ids = [for (var i = 1; i <= total; i++) i];
 
   final List<int> ids;
@@ -232,11 +232,7 @@ void main() {
 
   group('MalApiClient.getUndatedUpcomingAnime', () {
     Map<String, Object?> node(int id, {String? startDate}) => {
-      'node': {
-        'id': id,
-        'title': 'T$id',
-        if (startDate != null) 'start_date': startDate,
-      },
+      'node': {'id': id, 'title': 'T$id', 'start_date': ?startDate},
     };
 
     Map<String, Object?> page(List<int> ids, {Set<int> dated = const {}}) => {

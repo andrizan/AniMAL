@@ -147,7 +147,7 @@ class _Notifications extends Fake implements AnimeNotificationService {
 }
 
 class _Repo extends Fake implements AnimeRepository {
-  _Repo(this.lists, this.seasonal);
+  new(this.lists, this.seasonal);
 
   final Map<WatchStatus, List<Anime>> lists;
   final List<Anime> seasonal;
@@ -241,7 +241,7 @@ const _dayNames = [
 ];
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -382,13 +382,16 @@ void main() {
     final icons = File(
       '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     );
-    await (FontLoader(
-          'MaterialIcons',
-        )..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync()))))
+    await (FontLoader('MaterialIcons')..addFont(
+          Future.syncValue(ByteData.sublistView(icons.readAsBytesSync())),
+        ))
         .load();
   });
 
   testWidgets('renders the README screenshots', (tester) async {
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+
     // The hook only exists so these renders can show generated covers.
     // ignore: invalid_use_of_visible_for_testing_member
     AppCachedImage.debugImageProvider = (url) {
@@ -398,6 +401,7 @@ void main() {
       return MemoryImage(posters[id % posters.length]);
     };
     addTearDown(() {
+      // The image override exists for tests and this tool, which runs as one.
       // ignore: invalid_use_of_visible_for_testing_member
       AppCachedImage.debugImageProvider = null;
     });
@@ -416,6 +420,7 @@ void main() {
     // Test-only mocks, used here because this file runs under flutter test.
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
+    // The package info mock is test-only for the same reason.
     // ignore: invalid_use_of_visible_for_testing_member
     PackageInfo.setMockInitialValues(
       appName: 'AniMAL',
@@ -940,9 +945,9 @@ Future<void> _hero(
           backgroundColor: AppColors.brandGradient.last,
           body: Stack(
             children: [
-              Positioned.fill(
+              const Positioned.fill(
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,

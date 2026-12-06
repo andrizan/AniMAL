@@ -8,7 +8,7 @@ import 'package:animal/data/models/watch_status.dart';
 import 'package:dio/dio.dart';
 
 class MalApiClient {
-  const MalApiClient(this._dio);
+  const new(this._dio);
 
   final Dio _dio;
 
@@ -187,8 +187,9 @@ class MalApiClient {
   }) async {
     final data = <String, dynamic>{};
     if (status != null) data['status'] = status.value;
-    if (numWatchedEpisodes != null)
+    if (numWatchedEpisodes != null) {
       data['num_watched_episodes'] = numWatchedEpisodes;
+    }
     if (score != null) data['score'] = score;
     if (isRewatching != null) data['is_rewatching'] = isRewatching;
     if (priority != null) data['priority'] = priority;

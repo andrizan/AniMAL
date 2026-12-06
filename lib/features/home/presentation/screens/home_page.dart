@@ -1,16 +1,18 @@
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/shared/providers/airing_refresh_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shell that hosts the bottom navigation bar with tab state preservation.
+/// Shell that hosts the floating navigation bar with tab state preservation.
 ///
 /// Uses [StatefulShellRoute.indexedStack] to keep all tabs alive. The header
 /// carries the page title, the search button and, on the Airing tab, the
-/// schedule refresh button.
+/// schedule refresh button. The bar floats on a rounded card; the page ends
+/// above it, so no content is ever hidden behind it.
 class HomePage extends ConsumerWidget {
-  const HomePage({required this.navigationShell, super.key});
+  const new({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
@@ -53,17 +55,14 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final index = navigationShell.currentIndex;
     final refreshing = ref.watch(airingRefreshProvider);
-    const topRadius = BorderRadius.vertical(
-      top: Radius.circular(AppRadius.hero),
-    );
 
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[index]),
-        titleTextStyle: theme.textTheme.headlineMedium,
+        titleTextStyle: theme.textTheme.headlineLarge,
+        titleSpacing: AppSpacing.page,
         actions: [
           if (index == _airingIndex)
             IconButton(
@@ -82,7 +81,7 @@ class HomePage extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(
               left: AppSpacing.xs,
-              right: AppSpacing.md,
+              right: AppSpacing.page,
             ),
             child: IconButton.filledTonal(
               tooltip: 'Search',
@@ -95,24 +94,77 @@ class HomePage extends ConsumerWidget {
         ],
       ),
       body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: topRadius,
-          boxShadow: [
-            BoxShadow(
-              color: scheme.shadow.withValues(alpha: 0.10),
-              blurRadius: 30,
-              offset: const Offset(0, -10),
-            ),
-          ],
+      bottomNavigationBar: _FloatingNavBar(
+        selectedIndex: index,
+        onSelected: navigationShell.goBranch,
+        destinations: _destinations,
+      ),
+    );
+  }
+}
+
+/// The navigation bar as a card that floats [AppSpacing.lg] from the screen
+/// edges: card fill, one soft shadow, the selected destination tinted by the
+/// navigation bar theme and every label always visible.
+class _FloatingNavBar extends StatelessWidget {
+  const new({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.destinations,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<NavigationDestination> destinations;
+
+  static const _radius = 30.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    const shape = BorderRadius.all(Radius.circular(_radius));
+
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          0,
         ),
-        child: ClipRRect(
-          borderRadius: topRadius,
-          child: NavigationBar(
-            selectedIndex: index,
-            onDestinationSelected: navigationShell.goBranch,
-            destinations: _destinations,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: shape,
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: dark ? 0.50 : 0.06),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: dark ? 0.50 : 0.13),
+                blurRadius: 44,
+                offset: const Offset(0, 18),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: shape,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: NavigationBar(
+                backgroundColor: AppColors.transparent,
+                elevation: 0,
+                selectedIndex: selectedIndex,
+                onDestinationSelected: onSelected,
+                destinations: destinations,
+              ),
+            ),
           ),
         ),
       ),

@@ -5,6 +5,7 @@ import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/watch_status.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/score_picker.dart';
 import 'package:animal/shared/widgets/section_card.dart';
@@ -13,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MyListCard extends ConsumerStatefulWidget {
-  const MyListCard({
+  const new({
     required this.detail,
     required this.onUpdated,
     required this.onRemoved,
@@ -129,80 +130,76 @@ class _MyListCardState extends ConsumerState<MyListCard> {
   void _showStatusPicker(BuildContext context) {
     final theme = Theme.of(context);
     final isFinished = widget.detail.status == 'finished_airing';
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        builder: (ctx) => SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    0,
-                    AppSpacing.page,
-                    AppSpacing.sm,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Change Status',
-                      style: theme.textTheme.titleLarge,
-                    ),
+
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  0,
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Change Status',
+                    style: theme.textTheme.titleLarge,
                   ),
                 ),
-                for (final s in WatchStatus.values)
-                  Builder(
-                    builder: (context) {
-                      final disabled =
-                          _busy || (s == WatchStatus.completed && !isFinished);
-                      final colors = listStatusColors(context, s);
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.page,
+              ),
+              for (final s in WatchStatus.values)
+                Builder(
+                  builder: (context) {
+                    final disabled =
+                        _busy || (s == WatchStatus.completed && !isFinished);
+                    final colors = listStatusColors(context, s);
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                      ),
+                      leading: CircleAvatar(
+                        radius: 20,
+                        backgroundColor: colors.background,
+                        child: Icon(
+                          listStatusIcon(s),
+                          size: 20,
+                          color: colors.foreground,
                         ),
-                        leading: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: colors.background,
-                          child: Icon(
-                            listStatusIcon(s),
-                            size: 20,
-                            color: colors.foreground,
-                          ),
+                      ),
+                      title: Text(
+                        s.label,
+                        style: TextStyle(
+                          color: disabled
+                              ? theme.colorScheme.onSurfaceVariant
+                              : null,
                         ),
-                        title: Text(
-                          s.label,
-                          style: TextStyle(
-                            color: disabled
-                                ? theme.colorScheme.onSurfaceVariant
-                                : null,
-                          ),
-                        ),
-                        subtitle: disabled && s == WatchStatus.completed
-                            ? Text(
-                                'Only available for finished anime',
-                                style: theme.textTheme.bodySmall,
-                              )
-                            : null,
-                        trailing: s == widget.detail.myListStatus!.status
-                            ? Icon(
-                                Icons.check,
-                                color: theme.colorScheme.primary,
-                              )
-                            : null,
-                        onTap: disabled
-                            ? null
-                            : () {
-                                Navigator.pop(ctx);
-                                unawaited(_changeStatus(s));
-                              },
-                      );
-                    },
-                  ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-            ),
+                      ),
+                      subtitle: disabled && s == WatchStatus.completed
+                          ? Text(
+                              'Only available for finished anime',
+                              style: theme.textTheme.bodySmall,
+                            )
+                          : null,
+                      trailing: s == widget.detail.myListStatus!.status
+                          ? Icon(Icons.check, color: theme.colorScheme.primary)
+                          : null,
+                      onTap: disabled
+                          ? null
+                          : () {
+                              Navigator.pop(ctx);
+                              unawaited(_changeStatus(s));
+                            },
+                    );
+                  },
+                ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
           ),
         ),
       ),
@@ -212,32 +209,31 @@ class _MyListCardState extends ConsumerState<MyListCard> {
   void _showScorePicker(BuildContext context) {
     final theme = Theme.of(context);
     final score = widget.detail.myListStatus!.score ?? 0;
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        builder: (ctx) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              0,
-              AppSpacing.page,
-              AppSpacing.xl,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Your score', style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.lg),
-                ScorePicker(
-                  value: score,
-                  onChanged: (value) {
-                    Navigator.pop(ctx);
-                    unawaited(_updateScore(value));
-                  },
-                ),
-              ],
-            ),
+
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            0,
+            AppSpacing.page,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Your score', style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.lg),
+              ScorePicker(
+                value: score,
+                onChanged: (value) {
+                  Navigator.pop(ctx);
+                  unawaited(_updateScore(value));
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -258,6 +254,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
 
     return SectionCard(
       title: 'Your list',
+      padding: detailCardInsets,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -309,6 +306,8 @@ class _MyListCardState extends ConsumerState<MyListCard> {
             const SizedBox(height: AppSpacing.sm),
             LinearProgressIndicator(
               value: (watched / total).clamp(0.0, 1.0),
+              minHeight: 10,
+              color: listStatusMark(context, status.status),
               borderRadius: BorderRadius.circular(AppRadius.pill),
               semanticsLabel: '$watched of $total episodes watched',
             ),
@@ -334,6 +333,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
+                    textStyle: Theme.of(context).textTheme.titleSmall,
                   ),
                   child: Text(
                     canAdvance
@@ -368,8 +368,9 @@ class _MyListCardState extends ConsumerState<MyListCard> {
                   : const Icon(Icons.delete_outline),
               label: const Text('Remove from List'),
               style: TextButton.styleFrom(
-                foregroundColor: scheme.error,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                foregroundColor: StatusColors.of(context).onDroppedContainer,
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
               ),
             ),
           ),
@@ -381,7 +382,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
 
 /// A pill button that opens a picker sheet: icon, label, optional value.
 class _PickerButton extends StatelessWidget {
-  const _PickerButton({
+  const new({
     required this.tooltip,
     required this.icon,
     required this.label,
@@ -453,7 +454,7 @@ class _PickerButton extends StatelessWidget {
 /// Adds the anime to the list: to Plan to Watch while it has not aired yet,
 /// to Watching otherwise. [airingStatus] is MAL's `status` of the anime.
 class AddToListButton extends ConsumerStatefulWidget {
-  const AddToListButton({
+  const new({
     required this.animeId,
     required this.onAdded,
     super.key,
@@ -500,19 +501,21 @@ class _AddToListButtonState extends ConsumerState<AddToListButton> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton.icon(
-        onPressed: _busy ? null : _add,
-        icon: _busy
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.add),
-        label: Text('Add to ${_target.label}'),
+    return SectionCard(
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: FilledButton.icon(
+          onPressed: _busy ? null : _add,
+          icon: _busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.add),
+          label: Text('Add to ${_target.label}'),
+        ),
       ),
     );
   }

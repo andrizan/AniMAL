@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/home/presentation/widgets/anime_list_tab.dart';
@@ -10,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Home tab with tabbed anime lists and filter bar.
 class AnimeHomeTab extends ConsumerStatefulWidget {
-  const AnimeHomeTab({super.key});
+  const new({super.key});
 
   @override
   ConsumerState<AnimeHomeTab> createState() => _AnimeHomeTabState();
@@ -48,7 +51,7 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
   void initState() {
     super.initState();
     _tabController = TabController(length: _tabLabels.length, vsync: this);
-    _loadPrefs();
+    unawaited(_loadPrefs());
   }
 
   Future<void> _loadPrefs() async {
@@ -107,24 +110,35 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
 
   @override
   Widget build(BuildContext context) {
+    final colors = StatusColors.of(context);
     return Column(
       children: [
         // Tab bar
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.xs,
+            AppSpacing.page - AppSpacing.xs,
+            AppSpacing.sm,
             AppSpacing.page,
             0,
           ),
-          child: PillTabBar(controller: _tabController, labels: _tabLabels),
+          child: PillTabBar(
+            controller: _tabController,
+            labels: _tabLabels,
+            dots: [
+              colors.listWatching,
+              colors.listPlanToWatch,
+              colors.listOnHold,
+              colors.listCompleted,
+              colors.listDropped,
+            ],
+          ),
         ),
 
         // Filter bar
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
-            AppSpacing.sm,
+            AppSpacing.xs,
             AppSpacing.sm,
             AppSpacing.xs,
           ),
@@ -183,9 +197,10 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
   }
 }
 
-/// The pill body shared by the sort and filter menus.
+/// The pill body shared by the sort and filter menus: a card pill (so it
+/// lifts like every card), drawn 40px tall inside a 48px hit area.
 class _PillBody extends StatelessWidget {
-  const _PillBody({required this.label, required this.icon});
+  const new({required this.label, required this.icon});
 
   final String label;
   final IconData icon;
@@ -194,20 +209,26 @@ class _PillBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.fromLTRB(14, 0, 10, 0),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: theme.textTheme.labelLarge),
-          const SizedBox(width: AppSpacing.xs),
-          Icon(icon, size: 18, color: scheme.onSurfaceVariant),
-        ],
+    return SizedBox(
+      height: 48,
+      child: Center(
+        widthFactor: 1,
+        child: Card(
+          margin: EdgeInsets.zero,
+          shape: const StadiumBorder(),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.fromLTRB(14, 0, 10, 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: theme.textTheme.labelLarge),
+                const SizedBox(width: AppSpacing.xs),
+                Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -216,7 +237,7 @@ class _PillBody extends StatelessWidget {
 /// "Title ↑": the sort field with its direction. The menu lists the fields
 /// and, below a divider, the two directions.
 class _SortPill extends StatelessWidget {
-  const _SortPill({
+  const new({
     required this.sortBy,
     required this.ascending,
     required this.onSort,
@@ -275,9 +296,9 @@ class _SortPill extends StatelessWidget {
   }
 }
 
-/// A tonal pill that opens a menu of [values].
+/// A pill that opens a menu of [values].
 class _MenuPill<T> extends StatelessWidget {
-  const _MenuPill({
+  const new({
     required this.tooltip,
     required this.value,
     required this.values,

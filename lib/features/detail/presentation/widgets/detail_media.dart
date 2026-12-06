@@ -2,6 +2,7 @@ import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/full_screen_gallery.dart';
 import 'package:animal/shared/widgets/section_card.dart';
@@ -13,44 +14,118 @@ const _videoHeight = 117.0;
 const _pictureWidth = 112.0;
 const _pictureHeight = 160.0;
 
-/// The promotional videos MAL lists for an anime (trailers, PVs). A tap opens
-/// the video in the app that handles its link.
-class VideosCard extends StatelessWidget {
-  const VideosCard({required this.videos, super.key});
+/// Only web links are opened: the address comes from a third party.
+bool _isPlayable(AnimeVideo video) {
+  final scheme = Uri.tryParse(video.url)?.scheme;
+  return scheme == 'https' || scheme == 'http';
+}
+
+bool _hasImage(MainPicture picture) =>
+    (picture.medium ?? picture.large) != null;
+
+/// One card for what MAL lists as media: the promotional videos (trailers,
+/// PVs) and the extra pictures, each as a labelled row of its own. A row
+/// without anything to show is left out, and so is the card when both are.
+class MediaCard extends StatelessWidget {
+  const new({super.key, this.videos = const [], this.pictures = const []});
 
   final List<AnimeVideo> videos;
+  final List<MainPicture> pictures;
 
-  /// Only web links are opened: the address comes from a third party.
-  static bool _isPlayable(AnimeVideo video) {
-    final scheme = Uri.tryParse(video.url)?.scheme;
-    return scheme == 'https' || scheme == 'http';
-  }
+  static bool hasVideos(List<AnimeVideo> videos) => videos.any(_isPlayable);
 
-  static bool hasContent(List<AnimeVideo> videos) => videos.any(_isPlayable);
+  static bool hasPictures(List<MainPicture> pictures) =>
+      pictures.any(_hasImage);
+
+  static bool hasContent(List<AnimeVideo> videos, List<MainPicture> pictures) =>
+      hasVideos(videos) || hasPictures(pictures);
 
   @override
   Widget build(BuildContext context) {
-    final items = videos.where(_isPlayable).toList(growable: false);
+    final playable = videos.where(_isPlayable).toList(growable: false);
+    final images = pictures.where(_hasImage).toList(growable: false);
 
     return SectionCard(
-      title: 'Videos',
-      trailing: '${items.length}',
-      child: SizedBox(
-        height: _videoHeight,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: items.length,
-          separatorBuilder: (context, index) =>
-              const SizedBox(width: AppSpacing.md),
-          itemBuilder: (context, index) => _VideoTile(video: items[index]),
-        ),
+      title: 'Media',
+      padding: const EdgeInsets.fromLTRB(
+        detailCardPadding,
+        detailCardPadding,
+        0,
+        detailCardPadding,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (playable.isNotEmpty) _VideosRow(videos: playable),
+          if (playable.isNotEmpty && images.isNotEmpty)
+            const SizedBox(height: 20),
+          if (images.isNotEmpty) _GalleryRow(pictures: images),
+        ],
       ),
     );
   }
 }
 
+class _MediaRow extends StatelessWidget {
+  const new({
+    required this.title,
+    required this.count,
+    required this.height,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  final String title;
+  final int count;
+  final double height;
+  final int itemCount;
+  final NullableIndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: detailCardPadding),
+          child: DetailSubHeading(title, count: '$count'),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: height,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(right: detailCardPadding),
+            itemCount: itemCount,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: AppSpacing.md),
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VideosRow extends StatelessWidget {
+  const new({required this.videos});
+
+  final List<AnimeVideo> videos;
+
+  @override
+  Widget build(BuildContext context) {
+    return _MediaRow(
+      title: 'Videos',
+      count: videos.length,
+      height: _videoHeight,
+      itemCount: videos.length,
+      itemBuilder: (context, index) => _VideoTile(video: videos[index]),
+    );
+  }
+}
+
 class _VideoTile extends StatelessWidget {
-  const _VideoTile({required this.video});
+  const new({required this.video});
 
   final AnimeVideo video;
 
@@ -129,10 +204,8 @@ class _VideoTile extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: AppColors.iconLight,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: AppColors.iconLight),
                       ),
                     ),
                   ),
@@ -151,70 +224,55 @@ class _VideoTile extends StatelessWidget {
   }
 }
 
-/// The extra pictures MAL lists for an anime. A tap opens them full screen,
-/// starting from the one tapped.
-class GalleryCard extends StatelessWidget {
-  const GalleryCard({required this.pictures, super.key});
+class _GalleryRow extends StatelessWidget {
+  const new({required this.pictures});
 
   final List<MainPicture> pictures;
 
-  static bool _hasImage(MainPicture picture) =>
-      (picture.medium ?? picture.large) != null;
-
-  static bool hasContent(List<MainPicture> pictures) => pictures.any(_hasImage);
-
   @override
   Widget build(BuildContext context) {
-    final items = pictures.where(_hasImage).toList(growable: false);
-    final full = [for (final p in items) (p.large ?? p.medium)!];
+    final full = [for (final p in pictures) (p.large ?? p.medium)!];
 
-    return SectionCard(
+    return _MediaRow(
       title: 'Gallery',
-      trailing: '${items.length}',
-      child: SizedBox(
-        height: _pictureHeight,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: items.length,
-          separatorBuilder: (context, index) =>
-              const SizedBox(width: AppSpacing.md),
-          itemBuilder: (context, index) => Semantics(
-            button: true,
-            label: 'Open picture ${index + 1} of ${items.length}',
-            excludeSemantics: true,
-            onTap: () => FullScreenGalleryViewer.show(
-              context,
-              imageUrls: full,
-              initialIndex: index,
-            ),
-            child: SizedBox(
-              width: _pictureWidth,
-              height: _pictureHeight,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppCachedImage(
-                      imageUrl: (items[index].medium ?? items[index].large)!,
-                      fallbackSize: 24,
-                      memCacheWidth: decodeWidthFor(context, _pictureWidth),
-                    ),
-                    Positioned.fill(
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          onTap: () => FullScreenGalleryViewer.show(
-                            context,
-                            imageUrls: full,
-                            initialIndex: index,
-                          ),
-                        ),
+      count: pictures.length,
+      height: _pictureHeight,
+      itemCount: pictures.length,
+      itemBuilder: (context, index) => Semantics(
+        button: true,
+        label: 'Open picture ${index + 1} of ${pictures.length}',
+        excludeSemantics: true,
+        onTap: () => FullScreenGalleryViewer.show(
+          context,
+          imageUrls: full,
+          initialIndex: index,
+        ),
+        child: SizedBox(
+          width: _pictureWidth,
+          height: _pictureHeight,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AppCachedImage(
+                  imageUrl: (pictures[index].medium ?? pictures[index].large)!,
+                  fallbackSize: 24,
+                  memCacheWidth: decodeWidthFor(context, _pictureWidth),
+                ),
+                Positioned.fill(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      onTap: () => FullScreenGalleryViewer.show(
+                        context,
+                        imageUrls: full,
+                        initialIndex: index,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

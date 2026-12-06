@@ -44,8 +44,9 @@ class _Native {
       case 'canScheduleExactNotifications':
         return canScheduleExact;
       case 'zonedSchedule':
-        if (failSchedule)
+        if (failSchedule) {
           throw PlatformException(code: 'exact_alarms_not_permitted');
+        }
         return null;
       case 'cancel':
         if (failCancel) throw PlatformException(code: 'cancel_failed');
@@ -243,7 +244,7 @@ void main() {
     });
 
     test('the user schedules and follows, a sync schedules without', () async {
-      await schedule(animeId: 5);
+      await schedule();
       await schedule(animeId: 6, follow: false);
 
       expect(service.followedAnime, {5: 'Frieren'});

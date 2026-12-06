@@ -9,7 +9,7 @@ import 'package:logger/logger.dart';
 
 /// Configured [Dio] instance for communicating with the MyAnimeList API.
 class DioClient {
-  DioClient({
+  new({
     required SecureTokenStorage tokenStorage,
     Future<void> Function()? onAuthFailure,
     Ref? ref,
@@ -45,7 +45,7 @@ class DioClient {
 /// Never logs the OAuth token endpoint body/headers and always redacts
 /// the `Authorization` header to avoid leaking bearer tokens.
 class _SafeLogInterceptor extends Interceptor {
-  _SafeLogInterceptor(this._logger);
+  new(this._logger);
 
   final Logger _logger;
 

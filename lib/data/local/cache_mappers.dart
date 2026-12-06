@@ -12,7 +12,7 @@ import 'package:animal/data/models/watch_status.dart';
 /// All methods return or accept plain `Map<String, Object?>` so the mappers
 /// stay decoupled from the sqflite cursor layer.
 class CacheMappers {
-  const CacheMappers();
+  const new();
 
   // ---------- Anime ----------
 

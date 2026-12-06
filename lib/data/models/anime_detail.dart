@@ -8,7 +8,7 @@ part 'anime_detail.g.dart';
 
 @freezed
 sealed class AnimeDetail with _$AnimeDetail {
-  const factory AnimeDetail({
+  const factory({
     required int id,
     required String title,
     @JsonKey(name: 'main_picture') MainPicture? mainPicture,
@@ -37,59 +37,53 @@ sealed class AnimeDetail with _$AnimeDetail {
     @Default([]) List<AnimeVideo> videos,
   }) = _AnimeDetail;
 
-  factory AnimeDetail.fromJson(Map<String, dynamic> json) =>
-      _$AnimeDetailFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AnimeDetailFromJson(json);
 }
 
 @freezed
 sealed class AnimeVideo with _$AnimeVideo {
-  const factory AnimeVideo({
+  const factory({
     required int id,
     required String url,
     String? title,
     String? thumbnail,
   }) = _AnimeVideo;
 
-  factory AnimeVideo.fromJson(Map<String, dynamic> json) =>
-      _$AnimeVideoFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AnimeVideoFromJson(json);
 }
 
 @freezed
 sealed class Genre with _$Genre {
-  const factory Genre({required int id, required String name}) = _Genre;
+  const factory({required int id, required String name}) = _Genre;
 
-  factory Genre.fromJson(Map<String, dynamic> json) => _$GenreFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$GenreFromJson(json);
 }
 
 @freezed
 sealed class RelatedAnime with _$RelatedAnime {
-  const factory RelatedAnime({
+  const factory({
     @JsonKey(name: 'node') required AnimeNode node,
     @JsonKey(name: 'relation_type') String? relationType,
     @JsonKey(name: 'relation_type_formatted') String? relationTypeFormatted,
   }) = _RelatedAnime;
 
-  factory RelatedAnime.fromJson(Map<String, dynamic> json) =>
-      _$RelatedAnimeFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$RelatedAnimeFromJson(json);
 }
 
 @freezed
 sealed class AnimeNode with _$AnimeNode {
-  const factory AnimeNode({
+  const factory({
     required int id,
     required String title,
     @JsonKey(name: 'main_picture') MainPicture? mainPicture,
   }) = _AnimeNode;
 
-  factory AnimeNode.fromJson(Map<String, dynamic> json) =>
-      _$AnimeNodeFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AnimeNodeFromJson(json);
 }
 
 @freezed
 sealed class StartSeason with _$StartSeason {
-  const factory StartSeason({required int year, required String season}) =
-      _StartSeason;
+  const factory({required int year, required String season}) = _StartSeason;
 
-  factory StartSeason.fromJson(Map<String, dynamic> json) =>
-      _$StartSeasonFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$StartSeasonFromJson(json);
 }

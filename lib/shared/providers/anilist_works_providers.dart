@@ -1,13 +1,14 @@
 import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show NotifierProviderFamily;
 
 /// Which works list a pager belongs to.
 typedef WorksKey = ({AniListWorksSource source, int id});
 
 /// What the works list of a character, staff member or studio shows right now.
 class WorksPagerState {
-  const WorksPagerState({
+  const new({
     required this.items,
     required this.hasMore,
     this.nextPage = 2,
@@ -56,13 +57,14 @@ class WorksPagerState {
 /// The detail's cursor says where to continue, so nothing is fetched until the
 /// user scrolls past what is stored. Further pages are requested one at a time
 /// through [AniListClient.getWorksPage], which stores each one for next time.
-final worksPagerProvider = NotifierProvider.autoDispose
+final NotifierProviderFamily<WorksPagerNotifier, WorksPagerState, WorksKey>
+worksPagerProvider = NotifierProvider.autoDispose
     .family<WorksPagerNotifier, WorksPagerState, WorksKey>(
       WorksPagerNotifier.new,
     );
 
 class WorksPagerNotifier extends Notifier<WorksPagerState> {
-  WorksPagerNotifier(this.key);
+  new(this.key);
 
   final WorksKey key;
 

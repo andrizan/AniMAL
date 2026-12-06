@@ -12,11 +12,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_adapter.dart';
 
-class _NoCache extends Fake implements AniListCache {}
+class _NoCache extends Fake implements AniListCache;
 
 /// A tracker whose MyAnimeList side last answered [lastHit].
 class _Seeded extends ApiHealthTracker {
-  _Seeded(this.lastHit);
+  new(this.lastHit);
 
   final DateTime lastHit;
 

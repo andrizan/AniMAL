@@ -42,8 +42,8 @@ Future<void> _show(WidgetTester tester, Widget child) async {
 class _Repo extends Fake implements AnimeRepository {
   final lists = <WatchStatus, List<Anime>>{};
   Completer<void>? gate;
-  var failing = false;
-  var calls = 0;
+  bool failing = false;
+  int calls = 0;
 
   @override
   Future<List<Anime>> getUserAnimeList({
@@ -143,9 +143,9 @@ void main() {
 
       expect(find.text('Time invested'), findsOneWidget);
       expect(find.text('738 hours'), findsOneWidget);
-      expect(find.text('27.5 days'), findsOneWidget);
-      expect(find.text('2.0 days'), findsOneWidget);
-      expect(find.text('1.3 days'), findsOneWidget);
+      expect(find.text('27.5 d'), findsOneWidget);
+      expect(find.text('2.0 d'), findsOneWidget);
+      expect(find.text('1.3 d'), findsOneWidget);
       expect(find.text('On Hold'), findsNothing);
     });
 

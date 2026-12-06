@@ -100,10 +100,11 @@ void main() {
         tester,
         BarChart(
           bars: [
-            for (var i = 0; i < 12; i++) BarDatum(label: 'Mmm', value: 12345),
+            for (var i = 0; i < 12; i++)
+              const BarDatum(label: 'Mmm', value: 12345),
           ],
-          color: Color(0xFF0000FF),
-          highlightColor: Color(0xFFFFFF00),
+          color: const Color(0xFF0000FF),
+          highlightColor: const Color(0xFFFFFF00),
         ),
       );
       await tester.pumpAndSettle();
@@ -193,10 +194,10 @@ void main() {
 
       expect(widths.containsKey(const Color(0xFF00FF00)), isFalse);
       expect(
-        widths[const Color(0xFFFF0000)]!,
+        widths[const Color(0xFFFF0000)],
         greaterThan(widths[const Color(0xFF0000FF)]! * 2.9),
       );
-      expect(tester.getSize(find.byType(SegmentedBar)).height, 12);
+      expect(tester.getSize(find.byType(SegmentedBar)).height, 16);
     });
 
     testWidgets('without data it is an empty track', (tester) async {

@@ -103,7 +103,7 @@ Map<String, dynamic> _media(int id, {int? malId}) => {
 };
 
 class _FailingCache extends SqliteAniListCache {
-  _FailingCache(AppDatabase db) : super(db);
+  new(super._appDb);
 
   int attempts = 0;
 
@@ -120,7 +120,7 @@ class _FailingCache extends SqliteAniListCache {
 }
 
 class _SaveFailingStudioCache extends SqliteAniListCache {
-  _SaveFailingStudioCache(AppDatabase db) : super(db);
+  new(super._appDb);
 
   @override
   Future<void> saveStudio(AniListStudioDetail detail) async {
@@ -786,7 +786,7 @@ void main() {
     });
 
     test('a GraphQL error is reported and not remembered', () async {
-      respond = (_) => FakeResponse.json({
+      respond = (_) => const FakeResponse.json({
         'errors': [
           {'message': 'boom'},
         ],

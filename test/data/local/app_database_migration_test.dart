@@ -376,7 +376,7 @@ void main() {
       final db2 = await AppDatabase.open(pathOverride: path);
       addTearDown(db2.close);
       await db2.startupCleanup;
-      return metaKeys(db2);
+      return await metaKeys(db2);
     }
 
     for (final entry in retention.entries) {

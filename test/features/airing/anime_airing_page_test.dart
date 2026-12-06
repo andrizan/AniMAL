@@ -25,7 +25,7 @@ const _days = [
 
 class _Airing extends Fake implements AiringRepository {
   int refreshes = 0;
-  Object? failure;
+  Exception? failure;
   Map<String, List<AiringEntry>> result = {};
   Completer<void>? gate;
 
@@ -71,11 +71,7 @@ void main() {
   Map<String, List<AiringEntry>> week({
     List<AiringEntry>? onToday,
     Map<String, List<AiringEntry>> other = const {},
-  }) => {
-    for (final d in _days) d: <AiringEntry>[],
-    ...other,
-    if (onToday != null) today: onToday,
-  };
+  }) => {for (final d in _days) d: <AiringEntry>[], ...other, today: ?onToday};
 
   Future<void> open(
     WidgetTester tester,
@@ -89,7 +85,7 @@ void main() {
         overrides: [
           notificationServiceProvider.overrideWithValue(_Notifications()),
           airingRepositoryProvider.overrideWithValue(airing),
-          weeklyAiringProvider.overrideWith((ref) async => schedule()),
+          weeklyAiringProvider.overrideWith((ref) async => await schedule()),
         ],
         child: const MaterialApp(home: Scaffold(body: AnimeAiringPage())),
       ),

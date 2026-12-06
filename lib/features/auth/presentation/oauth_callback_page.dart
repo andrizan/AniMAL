@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/storage/secure_token_storage.dart';
+import 'package:animal/core/theme/app_spacing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 /// Receives the authorization [code] and [state] from the redirect URL,
 /// validates the state, exchanges the code for tokens, then navigates to home.
 class OAuthCallbackPage extends ConsumerStatefulWidget {
-  const OAuthCallbackPage({super.key, this.code, this.state});
+  const new({super.key, this.code, this.state});
 
   final String? code;
   final String? state;
@@ -74,14 +75,21 @@ class _OAuthCallbackPageState extends ConsumerState<OAuthCallbackPage> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final theme = Theme.of(context);
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Logging in to MyAnimeList…'),
+            const CircularProgressIndicator(),
+            const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
+            Text(
+              'Logging in to MyAnimeList…',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),

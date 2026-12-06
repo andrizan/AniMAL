@@ -50,7 +50,7 @@ void main() {
     test('reports its error at once and is not re-run', () async {
       final container = ProviderContainer(retry: noProviderRetry);
       addTearDown(container.dispose);
-      container.listen(failing, (_, __) {});
+      container.listen(failing, (_, _) {});
 
       await Future<void>.delayed(const Duration(milliseconds: 700));
 
@@ -65,7 +65,7 @@ void main() {
       () async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
-        container.listen(failing, (_, __) {});
+        container.listen(failing, (_, _) {});
 
         await Future<void>.delayed(const Duration(milliseconds: 700));
 

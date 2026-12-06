@@ -7,7 +7,7 @@ enum Season {
   summer('summer'),
   fall('fall');
 
-  const Season(this.value);
+  new(this.value);
 
   final String value;
 

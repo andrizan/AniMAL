@@ -16,7 +16,7 @@ import 'package:logger/logger.dart';
 export 'package:animal/data/models/anilist/anilist_models.dart';
 
 class AniListClient {
-  AniListClient({required this.cache, Ref? ref, Logger? logger})
+  new({required this.cache, Ref? ref, Logger? logger})
     : _logger = logger ?? appLogger,
       _dio = Dio(
         BaseOptions(
@@ -58,11 +58,7 @@ class AniListClient {
     try {
       final response = await _dio.post<dynamic>(
         '',
-        // ignore: use_null_aware_elements
-        data: <String, dynamic>{
-          'query': query,
-          if (variables != null) 'variables': variables,
-        },
+        data: <String, dynamic>{'query': query, 'variables': ?variables},
       );
       final body = response.data as Map<String, dynamic>;
       if (body['errors'] != null) {
@@ -100,8 +96,7 @@ class AniListClient {
 
   // ---------- Weekly schedule ----------
 
-  Future<Map<String, List<AniListScheduleEntry>>>
-  getWeeklyAiringSchedule() async {
+  Future<Map<String, List<AniListScheduleEntry>>> getWeeklyAiringSchedule() {
     final now = DateTime.now().toUtc();
     final monday = now.subtract(Duration(days: now.weekday - 1));
     final weekStart = DateTime.utc(monday.year, monday.month, monday.day);
@@ -371,7 +366,9 @@ class AniListClient {
   /// The MAL id of the anime with the AniList id [anilistId], or null when
   /// it has none. Ids never change, so an answer is kept for the session.
   Future<int?> getMalId(int anilistId) {
-    if (_malIds.containsKey(anilistId)) return Future.value(_malIds[anilistId]);
+    if (_malIds.containsKey(anilistId)) {
+      return Future.syncValue(_malIds[anilistId]);
+    }
     return _runDeduped('malId_$anilistId', () async {
       final data = await _query(AniListQueries.animeMalId, {
         'id': anilistId,
@@ -528,7 +525,7 @@ class AniListClient {
       ttl: _ttlDetail,
       readFresh: () => cache.getCharacter(id),
       networkFetch: () => _fetchCharacter(id),
-      writeCache: (d) => cache.saveCharacter(d),
+      writeCache: cache.saveCharacter,
     );
   }
 
@@ -571,7 +568,7 @@ class AniListClient {
       ttl: _ttlDetail,
       readFresh: () => cache.getStaff(id),
       networkFetch: () => _fetchStaff(id),
-      writeCache: (d) => cache.saveStaff(d),
+      writeCache: cache.saveStaff,
     );
   }
 
@@ -621,7 +618,7 @@ class AniListClient {
       ttl: _ttlDetail,
       readFresh: () => cache.getStudio(id),
       networkFetch: () => _fetchStudio(id),
-      writeCache: (d) => cache.saveStudio(d),
+      writeCache: cache.saveStudio,
     );
   }
 
@@ -711,7 +708,7 @@ class AniListClient {
     final key = '${source.name}_works_${id}_$page';
     final hit = _worksPages[key];
     if (hit != null && DateTime.now().difference(hit.at) < _ttlDetail) {
-      return Future.value(hit.page);
+      return Future.syncValue(hit.page);
     }
     return _runDeduped(key, () async {
       final (query, root, field, roleKey) = switch (source) {
@@ -838,9 +835,7 @@ class AniListClient {
       writeCache: writeCache,
       isMissingNetworkValue: isMissingNetworkValue,
     );
-    fut.whenComplete(() {
-      _inFlight.remove(key);
-    }).ignore();
+    fut.whenComplete(() => _inFlight.remove(key)).ignore();
     _inFlight[key] = fut;
     return fut;
   }

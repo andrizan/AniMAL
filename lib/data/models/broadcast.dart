@@ -5,11 +5,10 @@ part 'broadcast.g.dart';
 
 @freezed
 sealed class Broadcast with _$Broadcast {
-  const factory Broadcast({
+  const factory({
     @JsonKey(name: 'day_of_week') String? dayOfWeek,
     @JsonKey(name: 'start_time') String? startTime,
   }) = _Broadcast;
 
-  factory Broadcast.fromJson(Map<String, dynamic> json) =>
-      _$BroadcastFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$BroadcastFromJson(json);
 }

@@ -39,7 +39,7 @@ class _Storage implements SecureTokenStorage {
 
 /// Answers every API call with 401 and the token endpoint with [tokenStatus].
 class _Adapter implements HttpClientAdapter {
-  _Adapter(this.tokenStatus);
+  new(this.tokenStatus);
 
   final int tokenStatus;
   final paths = <String>[];
@@ -186,8 +186,7 @@ void main() {
         loggerProvider.overrideWithValue(Logger(level: Level.off)),
         tokenStorageProvider.overrideWithValue(storage),
         malAuthRepositoryProvider.overrideWithValue(auth),
-      ]);
-      container.read(authControllerProvider);
+      ])..read(authControllerProvider);
       await Future<void>.delayed(Duration.zero);
     });
 

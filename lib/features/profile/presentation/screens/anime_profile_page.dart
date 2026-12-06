@@ -8,13 +8,14 @@ import 'package:animal/core/utils/link_settings.dart';
 import 'package:animal/core/utils/version_utils.dart';
 import 'package:animal/features/profile/presentation/widgets/api_status_section.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_header.dart';
+import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_sections.dart';
 import 'package:animal/features/profile/providers/profile_providers.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
 import 'package:animal/shared/widgets/section_card.dart';
-import 'package:animal/shared/widgets/section_header.dart';
+import 'package:animal/shared/widgets/tonal_button.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,14 +26,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Profile page showing real user info from MyAnimeList.
 class AnimeProfilePage extends ConsumerWidget {
-  const AnimeProfilePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn =
         ref.watch(authControllerProvider) == AuthStatus.authenticated;
     final themeMode = ref.watch(themeModeProvider);
-    final theme = Theme.of(context);
     final statusColors = StatusColors.of(context);
 
     return SingleChildScrollView(
@@ -50,16 +50,16 @@ class AnimeProfilePage extends ConsumerWidget {
           else
             const _SignInCard(),
           const ApiStatusSection(),
-          const SizedBox(height: 24),
-          const SectionHeader('Settings'),
+          const SizedBox(height: AppSpacing.md),
           SectionCard(
-            padding: EdgeInsets.zero,
+            title: 'Settings',
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
             child: Column(
               children: [
-                ListTile(
-                  leading: const _SettingsIcon(Icons.language),
-                  title: const Text('MyAnimeList Account'),
-                  subtitle: Text(signedIn ? 'Connected' : 'Tap to login'),
+                _SettingsRow(
+                  icon: Icons.language,
+                  title: 'MyAnimeList Account',
+                  subtitle: signedIn ? 'Connected' : 'Tap to login',
                   trailing: signedIn
                       ? InfoChip(
                           label: 'Active',
@@ -67,19 +67,18 @@ class AnimeProfilePage extends ConsumerWidget {
                           color: statusColors.onAiringContainer,
                           background: statusColors.airingContainer,
                         )
-                      : const Icon(Icons.chevron_right),
+                      : const _Chevron(),
                   onTap: () {
                     if (!signedIn) unawaited(context.pushNamed('login'));
                   },
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: _SettingsIcon(
-                    themeMode == ThemeMode.dark
-                        ? Icons.dark_mode
-                        : Icons.light_mode,
-                  ),
-                  title: const Text('Theme'),
+                const _SettingsDivider(),
+                _SettingsRow(
+                  icon: themeMode == ThemeMode.dark
+                      ? Icons.dark_mode
+                      : Icons.light_mode,
+                  title: 'Theme',
+                  subtitle: 'Light or dark',
                   trailing: SegmentedButton<ThemeMode>(
                     showSelectedIcon: false,
                     segments: const [
@@ -96,22 +95,21 @@ class AnimeProfilePage extends ConsumerWidget {
                   ),
                 ),
                 if (defaultTargetPlatform == TargetPlatform.android) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const _SettingsIcon(Icons.link),
-                    title: const Text('MyAnimeList links'),
-                    subtitle: const Text(
-                      'Open anime pages from the browser here',
-                    ),
-                    trailing: const Icon(Icons.open_in_new, size: 20),
+                  const _SettingsDivider(),
+                  _SettingsRow(
+                    icon: Icons.link,
+                    title: 'MyAnimeList links',
+                    subtitle: 'Open anime pages from the browser here',
+                    trailing: const _Chevron(),
                     onTap: () => unawaited(_openLinkSettings(context)),
                   ),
                 ],
-                const Divider(height: 1),
-                ListTile(
-                  leading: const _SettingsIcon(Icons.info_outline),
-                  title: const Text('About'),
-                  subtitle: const Text('AniMAL'),
+                const _SettingsDivider(),
+                _SettingsRow(
+                  icon: Icons.info_outline,
+                  title: 'About',
+                  subtitle: 'AniMAL',
+                  trailing: const _Chevron(),
                   onTap: () async {
                     final packageInfo = await PackageInfo.fromPlatform();
                     if (!context.mounted) return;
@@ -123,31 +121,31 @@ class AnimeProfilePage extends ConsumerWidget {
                     );
                   },
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const _SettingsIcon(Icons.code),
-                  title: const Text('GitHub'),
-                  subtitle: const Text('View source code'),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => _launchGitHub(),
+                const _SettingsDivider(),
+                const _SettingsRow(
+                  icon: Icons.code,
+                  title: 'GitHub',
+                  subtitle: 'View source code',
+                  trailing: _Chevron(),
+                  onTap: _launchGitHub,
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const _SettingsIcon(Icons.system_update),
-                  title: const Text('Check for Update'),
-                  subtitle: const Text('Check latest release'),
-                  trailing: const Icon(Icons.chevron_right),
+                const _SettingsDivider(),
+                _SettingsRow(
+                  icon: Icons.system_update,
+                  title: 'Check for Update',
+                  subtitle: 'Check latest release',
+                  trailing: const _Chevron(),
                   onTap: () =>
                       _checkForUpdate(context, ref.read(latestReleaseProvider)),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          if (signedIn)
+          if (signedIn) ...[
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
+              child: TonalButton(
                 onPressed: () async {
                   await ref.read(authControllerProvider.notifier).logout();
                   if (context.mounted) {
@@ -156,14 +154,23 @@ class AnimeProfilePage extends ConsumerWidget {
                     ).showSnackBar(const SnackBar(content: Text('Logged out')));
                   }
                 },
-                icon: const Icon(Icons.logout),
-                label: const Text('Logout'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                  side: BorderSide(color: theme.colorScheme.error),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  elevation: 0,
+                  backgroundColor: statusColors.droppedContainer,
+                  foregroundColor: statusColors.onDroppedContainer,
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.logout, size: 20),
+                    SizedBox(width: AppSpacing.sm),
+                    Text('Logout'),
+                  ],
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -180,46 +187,84 @@ class AnimeProfilePage extends ConsumerWidget {
         loading: () => const ProfileHeaderPlaceholder(),
         error: (error, _) =>
             ProfileHeaderError(onRetry: () => ref.invalidate(userInfoProvider)),
-        data: (user) => user == null
-            ? const SizedBox.shrink()
-            : ProfileHeader(
-                user: user,
-                onRefresh: () => unawaited(_refreshUser(context, ref)),
-              ),
+        data: (user) =>
+            user == null ? const SizedBox.shrink() : ProfileHeader(user: user),
       ),
       if (stats != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         LibrarySection(stats: stats),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         TimeInvestedSection(stats: stats),
       ],
       if (user != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         const InsightsSection(),
       ],
-      const SizedBox(height: 24),
+      const SizedBox(height: AppSpacing.md),
     ];
   }
 }
 
-class _SettingsIcon extends StatelessWidget {
-  const _SettingsIcon(this.icon);
+class _SettingsRow extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    this.onTap,
+  });
 
   final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return CircleAvatar(
-      radius: 20,
-      backgroundColor: scheme.surfaceContainer,
-      child: Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      horizontalTitleGap: 12,
+      minTileHeight: 64,
+      leading: ProfileIconTile(icon: icon),
+      title: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      trailing: trailing,
+      onTap: onTap,
     );
   }
 }
 
+class _SettingsDivider extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => const Divider(height: 1, indent: 52);
+}
+
+class _Chevron extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.chevron_right,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+}
+
 class _SignInCard extends StatelessWidget {
-  const _SignInCard();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -259,20 +304,6 @@ class _SignInCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-Future<void> _refreshUser(BuildContext context, WidgetRef ref) async {
-  try {
-    await ref.read(refreshUserInfoProvider)();
-  } on Exception catch (_) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Refresh failed, showing cached data'),
-        duration: Duration(seconds: 2),
       ),
     );
   }

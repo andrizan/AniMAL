@@ -45,17 +45,7 @@ const _noInsights = ProfileInsights(
   activity: [],
 );
 
-class _Repo extends Fake implements AnimeRepository {
-  int refreshes = 0;
-  Object? refreshFailure;
-
-  @override
-  Future<MalUser?> refreshUserInfo() async {
-    refreshes++;
-    if (refreshFailure != null) throw refreshFailure!;
-    return null;
-  }
-}
+class _Repo extends Fake implements AnimeRepository;
 
 void main() {
   late FakeAuthRepository auth;
@@ -87,12 +77,12 @@ void main() {
       animeRepositoryProvider.overrideWithValue(repo),
       userInfoProvider.overrideWith(
         (ref) async =>
-            (user ??
-            () => const MalUser(
-              id: 1,
-              name: 'andrizan',
-              animeStatistics: _stats,
-            ))(),
+            await (user ??
+                () => const MalUser(
+                  id: 1,
+                  name: 'andrizan',
+                  animeStatistics: _stats,
+                ))(),
       ),
       profileInsightsProvider.overrideWith((ref) async => insights),
       if (release != null) latestReleaseProvider.overrideWithValue(release),
@@ -165,7 +155,7 @@ void main() {
       expect(find.text('late'), findsOneWidget);
     });
 
-    testWidgets('shows the error and reloads on refresh', (tester) async {
+    testWidgets('shows the error and reloads on Retry', (tester) async {
       var fail = true;
       await open(
         tester,
@@ -177,50 +167,18 @@ void main() {
       expect(find.text('Failed to load profile'), findsOneWidget);
 
       fail = false;
-      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.tap(find.byTooltip('Retry'));
       await tester.pumpAndSettle();
 
       expect(find.text('andrizan'), findsOneWidget);
     });
 
-    testWidgets('the refresh button fetches the profile again', (tester) async {
-      var loads = 0;
-      await open(
-        tester,
-        user: () {
-          loads++;
-          return MalUser(id: 1, name: 'user $loads');
-        },
-      );
-      expect(find.text('user 1'), findsOneWidget);
+    testWidgets('has no refresh button', (tester) async {
+      await open(tester);
 
-      await tester.tap(find.byTooltip('Refresh'));
-      await tester.pumpAndSettle();
-
-      expect(repo.refreshes, 1);
-      expect(loads, 2);
-      expect(find.text('user 2'), findsOneWidget);
-    });
-
-    testWidgets('a failed refresh keeps the profile and says so', (
-      tester,
-    ) async {
-      var loads = 0;
-      await open(
-        tester,
-        user: () {
-          loads++;
-          return MalUser(id: 1, name: 'user $loads');
-        },
-      );
-      repo.refreshFailure = Exception('offline');
-
-      await tester.tap(find.byTooltip('Refresh'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Refresh failed, showing cached data'), findsOneWidget);
-      expect(loads, 1);
-      expect(find.text('user 1'), findsOneWidget);
+      expect(find.byType(ProfileHeader), findsOneWidget);
+      expect(find.byTooltip('Refresh'), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
     });
 
     testWidgets('an anonymous profile (null user) shows no header', (
@@ -423,7 +381,7 @@ void main() {
     });
 
     testWidgets('About shows the installed version', (tester) async {
-      await open(tester, version: '2.9.0');
+      await open(tester);
 
       await tapVisible(tester, find.text('About'));
 

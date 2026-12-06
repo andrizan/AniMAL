@@ -21,7 +21,7 @@ typedef _Piece = ({
 /// [markdown] the bold, italic and struck-through runs of the inline markdown
 /// AniList uses are drawn as such.
 class LinkedText extends StatefulWidget {
-  const LinkedText(
+  const new(
     this.text, {
     super.key,
     this.style,

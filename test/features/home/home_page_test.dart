@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 class _Airing extends Fake implements AiringRepository {
   int refreshes = 0;
-  Object? failure;
+  Exception? failure;
   Map<String, List<AiringEntry>> result = {};
   Completer<void>? gate;
 
@@ -84,6 +84,23 @@ void main() {
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
+    );
+  });
+
+  testWidgets('the bar floats 16px from the side edges and the bottom', (
+    tester,
+  ) async {
+    await open(tester);
+
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final bar = tester.getRect(find.byType(NavigationBar));
+    expect(bar.left, 16);
+    expect(screen.width - bar.right, 16);
+    expect(screen.height - bar.bottom, 16);
+    expect(
+      tester.getRect(find.text('PAGE home')).bottom,
+      lessThan(bar.top),
+      reason: 'the page ends above the bar',
     );
   });
 

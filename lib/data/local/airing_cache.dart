@@ -32,7 +32,7 @@ abstract interface class AiringCache {
 }
 
 class SqliteAiringCache implements AiringCache {
-  SqliteAiringCache(this._appDb);
+  new(this._appDb);
 
   final AppDatabase _appDb;
   Database get _db => _appDb.raw;

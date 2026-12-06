@@ -21,7 +21,7 @@ const _events = EventChannel('com.llfbandit.app_links/events');
 const _launcher = MethodChannel('plugins.flutter.io/url_launcher');
 
 class _Notifications extends Fake implements AnimeNotificationService {
-  _Notifications({this.launchId});
+  new({this.launchId});
 
   int? launchId;
   final followed = <int, String>{};
@@ -81,13 +81,11 @@ void main() {
     linkSink = null;
     visited = [];
     SharedPreferences.setMockInitialValues({});
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(
-      _method,
-      (call) async => call.method == 'getInitialLink' ? initialLink : null,
-    );
-    messenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      ..setMockMethodCallHandler(
+        _method,
+        (call) async => call.method == 'getInitialLink' ? initialLink : null,
+      )
       ..setMockStreamHandler(
         _events,
         MockStreamHandler.inline(
@@ -103,9 +101,7 @@ void main() {
   });
 
   tearDown(() {
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       ..setMockMethodCallHandler(_method, null)
       ..setMockMethodCallHandler(_launcher, null)
       ..setMockStreamHandler(_events, null);

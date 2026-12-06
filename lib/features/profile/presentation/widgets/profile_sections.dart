@@ -35,7 +35,7 @@ int _statusCount(AnimeStatistics stats, WatchStatus status) =>
     0;
 
 class LibrarySection extends StatelessWidget {
-  const LibrarySection({required this.stats, super.key});
+  const new({required this.stats, super.key});
 
   final AnimeStatistics stats;
 
@@ -57,7 +57,7 @@ class LibrarySection extends StatelessWidget {
           Center(
             child: DonutChart(
               size: 168,
-              strokeWidth: 22,
+              strokeWidth: 24,
               semanticsLabel: [
                 for (final s in WatchStatus.values) '${s.label} ${counts[s]}',
               ].join(', '),
@@ -78,25 +78,22 @@ class LibrarySection extends StatelessWidget {
                   ),
                   Text(
                     'anime',
-                    style: theme.textTheme.labelMedium?.copyWith(
+                    style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          for (final (i, status) in WatchStatus.values.indexed) ...[
-            if (i > 0) const Divider(height: 1),
+          const SizedBox(height: AppSpacing.sm),
+          for (final status in WatchStatus.values)
             _LegendRow(
               color: _statusColor(context, status),
               label: status.label,
               count: counts[status]!,
               percent: sum > 0 ? counts[status]! * 100 / sum : 0,
             ),
-          ],
         ],
       ),
     );
@@ -104,7 +101,7 @@ class LibrarySection extends StatelessWidget {
 }
 
 class _LegendRow extends StatelessWidget {
-  const _LegendRow({
+  const new({
     required this.color,
     required this.label,
     required this.count,
@@ -119,34 +116,34 @@ class _LegendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
     return SizedBox(
       height: 44,
       child: Row(
         children: [
           Container(
-            width: 14,
-            height: 14,
+            width: 10,
+            height: 10,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium,
+              style: style,
             ),
           ),
-          Text(formatCount(count), style: theme.textTheme.labelLarge),
+          Text(formatCount(count), style: style),
           SizedBox(
-            width: 48,
+            width: 44,
             child: Text(
               '${percent.round()}%',
               textAlign: TextAlign.end,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
-              ),
+              style: style?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -156,13 +153,12 @@ class _LegendRow extends StatelessWidget {
 }
 
 class TimeInvestedSection extends StatelessWidget {
-  const TimeInvestedSection({required this.stats, super.key});
+  const new({required this.stats, super.key});
 
   final AnimeStatistics stats;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final days = <WatchStatus, double>{
       WatchStatus.completed: stats.numDaysCompleted ?? 0,
       WatchStatus.watching: stats.numDaysWatching ?? 0,
@@ -174,54 +170,23 @@ class TimeInvestedSection extends StatelessWidget {
     final hours = ((stats.numDaysWatched ?? sum) * 24).round();
     final rows = days.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final peak = rows.first.value;
 
     return SectionCard(
       title: 'Time invested',
       trailing: '${formatCount(hours)} hours',
-      child: Column(
-        children: [
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    row.key.label,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${row.value.toStringAsFixed(1)} days',
-                  style: theme.textTheme.labelLarge,
-                ),
-              ],
+      child: HorizontalBars(
+        color: StatusColors.of(context).mark,
+        rowGap: 6,
+        bars: [
+          for (final row in rows)
+            BarDatum(
+              label: row.key.label,
+              value: row.value,
+              color: _statusColor(context, row.key),
+              valueLabel: '${row.value.toStringAsFixed(1)} d',
+              semanticsLabel:
+                  '${row.key.label}, ${row.value.toStringAsFixed(1)} days',
             ),
-            const SizedBox(height: 6),
-            Semantics(
-              label: '${row.key.label}, ${row.value.toStringAsFixed(1)} days',
-              child: Container(
-                height: 10,
-                alignment: Alignment.centerLeft,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: FractionallySizedBox(
-                  widthFactor: (row.value / peak).clamp(0.02, 1.0),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: _statusColor(context, row.key),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -229,70 +194,74 @@ class TimeInvestedSection extends StatelessWidget {
 }
 
 class InsightsSection extends ConsumerWidget {
-  const InsightsSection({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final insights = ref.watch(profileInsightsProvider);
 
-    return insights.when(
-      skipLoadingOnReload: true,
-      loading: () => const SectionCard(
-        title: 'Insights',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LinearProgressIndicator(),
-            SizedBox(height: 12),
-            Text('Analyzing your list...'),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _InsightsHeading(),
+        const SizedBox(height: AppSpacing.md),
+        insights.when(
+          skipLoadingOnReload: true,
+          loading: () => const SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LinearProgressIndicator(),
+                SizedBox(height: AppSpacing.md),
+                Text('Analyzing your list...'),
+              ],
+            ),
+          ),
+          error: (error, _) => SectionCard(
+            child: Row(
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                const Expanded(child: Text("Couldn't load your list insights")),
+                TextButton(
+                  onPressed: () => _reloadLists(ref),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+          data: (data) {
+            if (data.totalCount == 0) {
+              return const SectionCard(
+                child: Text(
+                  'Add anime to your lists to see score, genre and activity '
+                  'charts.',
+                ),
+              );
+            }
+            return Column(
+              children: [
+                _ScoreCard(insights: data),
+                if (data.genres.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _GenresCard(insights: data),
+                ],
+                if (data.formats.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _FormatsCard(insights: data),
+                ],
+                if (data.activityTotal > 0) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _ActivityCard(insights: data),
+                ],
+              ],
+            );
+          },
         ),
-      ),
-      error: (error, _) => SectionCard(
-        title: 'Insights',
-        child: Row(
-          children: [
-            Icon(
-              Icons.error_outline,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: Text("Couldn't load your list insights")),
-            TextButton(
-              onPressed: () => _reloadLists(ref),
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
-      data: (data) {
-        if (data.totalCount == 0) {
-          return const SectionCard(
-            title: 'Insights',
-            child: Text(
-              'Add anime to your lists to see score, genre and activity '
-              'charts.',
-            ),
-          );
-        }
-        return Column(
-          children: [
-            _ScoreCard(insights: data),
-            if (data.genres.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _GenresCard(insights: data),
-            ],
-            if (data.formats.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _FormatsCard(insights: data),
-            ],
-            if (data.activityTotal > 0) ...[
-              const SizedBox(height: 12),
-              _ActivityCard(insights: data),
-            ],
-          ],
-        );
-      },
+      ],
     );
   }
 
@@ -303,8 +272,26 @@ class InsightsSection extends ConsumerWidget {
   }
 }
 
+class _InsightsHeading extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm, left: AppSpacing.xs),
+      child: Semantics(
+        header: true,
+        child: Text(
+          'Insights',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+      ),
+    );
+  }
+}
+
 class _ScoreCard extends StatelessWidget {
-  const _ScoreCard({required this.insights});
+  const new({required this.insights});
 
   final ProfileInsights insights;
 
@@ -328,9 +315,10 @@ class _ScoreCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BarChart(
-                  color: theme.colorScheme.primary,
-                  highlightColor: StatusColors.of(context).star,
-                  labelHighlightOnly: true,
+                  height: 126,
+                  color: StatusColors.of(context).mark,
+                  highlightColor: theme.colorScheme.primary,
+                  showCounts: false,
                   bars: [
                     for (var i = 0; i < insights.scoreCounts.length; i++)
                       BarDatum(
@@ -340,7 +328,7 @@ class _ScoreCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   'Most given score: $top '
                   '(${insights.scoreCounts[top! - 1]} titles)',
@@ -355,38 +343,46 @@ class _ScoreCard extends StatelessWidget {
 }
 
 class _GenresCard extends StatelessWidget {
-  const _GenresCard({required this.insights});
+  const new({required this.insights});
 
   final ProfileInsights insights;
 
   @override
   Widget build(BuildContext context) {
-    final top = insights.genres.take(_topGenreCount);
+    final top = insights.genres.take(_topGenreCount).toList();
     return SectionCard(
       title: 'Top genres',
       trailing: '${insights.genres.length} genres',
       child: HorizontalBars(
-        color: Theme.of(context).colorScheme.primary,
-        bars: [for (final g in top) BarDatum(label: g.label, value: g.count)],
+        color: StatusColors.of(context).mark,
+        highlightColor: Theme.of(context).colorScheme.primary,
+        bars: [
+          for (final (i, g) in top.indexed)
+            BarDatum(label: g.label, value: g.count, highlight: i == 0),
+        ],
       ),
     );
   }
 }
 
 class _FormatsCard extends StatelessWidget {
-  const _FormatsCard({required this.insights});
+  const new({required this.insights});
 
   final ProfileInsights insights;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = theme.brightness == Brightness.dark
-        ? AppColors.chartPaletteDark
-        : AppColors.chartPalette;
-    Color colorAt(int i) => i < palette.length
-        ? palette[i]
-        : theme.colorScheme.surfaceContainerHighest;
+    final colors = StatusColors.of(context);
+    final palette = [
+      colors.listWatching,
+      colors.listCompleted,
+      colors.listOnHold,
+      colors.listDropped,
+      colors.listPlanToWatch,
+    ];
+    Color colorAt(int i) =>
+        i < palette.length ? palette[i] : theme.colorScheme.onSurfaceVariant;
 
     return SectionCard(
       title: 'Formats',
@@ -404,10 +400,10 @@ class _FormatsCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
           Wrap(
-            spacing: 16,
-            runSpacing: 8,
+            spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.sm,
             children: [
               for (var i = 0; i < insights.formats.length; i++)
                 ChartLegendItem(
@@ -424,7 +420,7 @@ class _FormatsCard extends StatelessWidget {
 }
 
 class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({required this.insights});
+  const new({required this.insights});
 
   final ProfileInsights insights;
 
@@ -444,10 +440,10 @@ class _ActivityCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           BarChart(
-            height: 130,
-            color: theme.colorScheme.secondary,
-            highlightColor: StatusColors.of(context).star,
-            labelHighlightOnly: true,
+            height: 118,
+            color: StatusColors.of(context).mark,
+            highlightColor: theme.colorScheme.primary,
+            showCounts: false,
             bars: [
               for (var i = 0; i < months.length; i++)
                 BarDatum(
@@ -457,7 +453,7 @@ class _ActivityCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Text(
             'Titles by last update · busiest: '
             '${shortMonthName(months[busiest].month.month)} '

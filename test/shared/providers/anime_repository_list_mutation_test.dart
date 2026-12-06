@@ -115,7 +115,7 @@ void main() {
     }
 
     test('an edit reaches the stored week and the provider', () async {
-      final sub = container.listen(weeklyAiringProvider, (_, __) {});
+      final sub = container.listen(weeklyAiringProvider, (_, _) {});
       expect((await storedStatus())?.numEpisodesWatched, 0);
 
       await repo.updateAnimeListStatus(1, numWatchedEpisodes: 5);
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('removing the anime clears it from the stored week', () async {
-      final sub = container.listen(weeklyAiringProvider, (_, __) {});
+      final sub = container.listen(weeklyAiringProvider, (_, _) {});
       expect(await storedStatus(), isNotNull);
 
       await repo.deleteAnimeFromList(1);

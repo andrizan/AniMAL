@@ -137,10 +137,12 @@ void main() {
 
     malAdapter = FakeAdapter((o) async {
       if (malFails) return const FakeResponse.json({}, status: 500);
-      if (o.path.contains('/anime/season/'))
+      if (o.path.contains('/anime/season/')) {
         return FakeResponse.json({'data': seasonal});
-      if (o.path.contains('/animelist'))
+      }
+      if (o.path.contains('/animelist')) {
         return FakeResponse.json({'data': watching});
+      }
       return const FakeResponse.json({}, status: 404);
     });
     container = ProviderContainer(
@@ -228,12 +230,7 @@ void main() {
 
     test('finds the MAL entry by title when AniList has no MAL id', () async {
       anilistPages = [
-        _schedule(
-          id: 3,
-          hoursFromWeekStart: 10,
-          romaji: 'Dandadan',
-          english: null,
-        ),
+        _schedule(id: 3, hoursFromWeekStart: 10, romaji: 'Dandadan'),
       ];
       seasonal = [_malNode(500, 'dandadan', mean: 8.5, eps: 12)];
 
@@ -458,7 +455,7 @@ void main() {
 
     Future<Map<String, List<AiringEntry>>> storedWeek() async {
       await repo.refreshWeeklySchedule();
-      return repo.getWeeklySchedule();
+      return await repo.getWeeklySchedule();
     }
 
     test('asks AniList and stores the next episode of a listed anime '

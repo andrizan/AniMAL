@@ -8,7 +8,7 @@ enum WatchStatus {
   dropped('dropped'),
   planToWatch('plan_to_watch');
 
-  const WatchStatus(this.value);
+  new(this.value);
 
   final String value;
 

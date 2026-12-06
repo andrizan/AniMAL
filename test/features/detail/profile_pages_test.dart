@@ -62,7 +62,8 @@ void main() {
     List<Override> character(
       FutureOr<AniListCharacterDetail> Function() make,
     ) => [
-      anilistCharacterDetailProvider(7).overrideWith((ref) async => make()),
+      anilistCharacterDetailProvider(7)
+          .overrideWith((ref) async => await make()),
     ];
 
     const edward = AniListCharacterDetail(

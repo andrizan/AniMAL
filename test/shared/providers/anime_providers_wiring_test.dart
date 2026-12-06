@@ -20,7 +20,7 @@ import '../../support/fake_adapter.dart';
 
 class _AniList extends Fake implements AniListClient {
   final refreshed = <int>[];
-  Object? failure;
+  Exception? failure;
 
   @override
   Future<AniListAnimeExtra> refreshAnimeExtra(int malId) async {
@@ -31,7 +31,7 @@ class _AniList extends Fake implements AniListClient {
 }
 
 class _BrokenCache extends SqliteAnimeCache {
-  _BrokenCache(super.db);
+  new(super._appDb);
 
   int attempts = 0;
 

@@ -11,7 +11,7 @@ import 'package:logger/logger.dart';
 
 import '../../support/fake_adapter.dart';
 
-const _tokenJson = {
+const Map<String, Object> _tokenJson = {
   'access_token': 'access-1',
   'refresh_token': 'refresh-1',
   'expires_in': 3600,

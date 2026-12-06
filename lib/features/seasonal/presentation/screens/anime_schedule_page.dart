@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Default year is the current year. Max year is current year + 1.
 class AnimeSchedulePage extends ConsumerStatefulWidget {
-  const AnimeSchedulePage({super.key});
+  const new({super.key});
 
   @override
   ConsumerState<AnimeSchedulePage> createState() => _AnimeSchedulePageState();
@@ -67,22 +67,29 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Column(
       children: [
         // Year selector
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            0,
+          ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              IconButton(
+              IconButton.filledTonal(
                 icon: const Icon(Icons.chevron_left),
                 tooltip: 'Previous year',
                 onPressed: _selectedYear > _currentYear - 50
                     ? () => setState(() => _selectedYear--)
                     : null,
               ),
+              const SizedBox(width: AppSpacing.sm),
               TonalButton(
                 onPressed: () => _showYearPicker(context),
                 style: FilledButton.styleFrom(
@@ -93,13 +100,15 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
                     AppSpacing.md,
                     0,
                   ),
+                  backgroundColor: scheme.primaryContainer,
+                  foregroundColor: scheme.onPrimaryContainer,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       '$_selectedYear',
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -108,7 +117,8 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
                   ],
                 ),
               ),
-              IconButton(
+              const SizedBox(width: AppSpacing.sm),
+              IconButton.filledTonal(
                 icon: const Icon(Icons.chevron_right),
                 tooltip: 'Next year',
                 onPressed: _selectedYear < _currentYear + 1
@@ -165,7 +175,10 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
       builder: (ctx) {
         return AlertDialog(
           title: const Text('Select Year'),
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
           content: SizedBox(
             width: double.maxFinite,
             height: 300,
@@ -173,24 +186,31 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
               controller: scrollController,
               itemCount: totalYears,
               itemBuilder: (context, i) {
+                final theme = Theme.of(context);
                 final year = _currentYear - 50 + i;
                 final isSelected = year == _selectedYear;
                 return ListTile(
                   dense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
                   title: Text(
                     '$year',
-                    textAlign: TextAlign.center,
                     style:
                         (isSelected
-                                ? Theme.of(context).textTheme.titleMedium
-                                : Theme.of(context).textTheme.bodyMedium)
+                                ? theme.textTheme.titleMedium
+                                : theme.textTheme.bodyLarge)
                             ?.copyWith(
-                              color: isSelected
-                                  ? Theme.of(context).colorScheme.primary
-                                  : null,
+                              fontWeight: isSelected ? FontWeight.w800 : null,
                             ),
                   ),
+                  trailing: isSelected ? const Icon(Icons.check) : null,
                   selected: isSelected,
+                  selectedColor: theme.colorScheme.onPrimaryContainer,
+                  selectedTileColor: theme.colorScheme.primaryContainer,
                   onTap: () => Navigator.pop(ctx, year),
                 );
               },
@@ -210,7 +230,7 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
 
 /// Displays anime for a specific year/season grouped by broadcast day.
 class _SeasonAnimeList extends ConsumerWidget {
-  const _SeasonAnimeList({required this.year, required this.season});
+  const new({required this.year, required this.season});
 
   final int year;
   final Season season;
@@ -329,7 +349,7 @@ class _SeasonAnimeList extends ConsumerWidget {
 
 /// "Later" tab — upcoming anime that have no start date yet.
 class _LaterAnimeList extends ConsumerWidget {
-  const _LaterAnimeList();
+  const new();
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
     try {
@@ -389,7 +409,7 @@ class _LaterAnimeList extends ConsumerWidget {
 }
 
 class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.day});
+  const new({required this.day});
 
   final String day;
 
@@ -408,9 +428,9 @@ class _DayHeader extends StatelessWidget {
         child: Text(
           day.toUpperCase(),
           semanticsLabel: day,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.3,
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),

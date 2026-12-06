@@ -1,22 +1,23 @@
-import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/utils/anime_labels.dart';
 import 'package:animal/data/anilist/anilist_client.dart';
+import 'package:animal/features/detail/presentation/widgets/profile_hero.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/error_view.dart';
 import 'package:animal/shared/widgets/full_screen_image.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
-import 'package:animal/shared/widgets/scrim_icon_button.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:animal/shared/widgets/works_sliver.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _heroHeight = 320.0;
+
 /// Profile page for an AniList character.
 class CharacterProfilePage extends ConsumerWidget {
-  const CharacterProfilePage({required this.characterId, super.key});
+  const new({required this.characterId, super.key});
 
   final int characterId;
 
@@ -70,7 +71,7 @@ class CharacterProfilePage extends ConsumerWidget {
 
 /// Profile page for an AniList staff member.
 class StaffProfilePage extends ConsumerWidget {
-  const StaffProfilePage({required this.staffId, super.key});
+  const new({required this.staffId, super.key});
 
   final int staffId;
 
@@ -122,7 +123,7 @@ class StaffProfilePage extends ConsumerWidget {
 /// Shared page for a character or staff member: portrait hero, names,
 /// chips, description and the media they are part of.
 class _PersonScaffold extends StatelessWidget {
-  const _PersonScaffold({
+  const new({
     required this.name,
     required this.nativeName,
     required this.imageUrl,
@@ -153,59 +154,22 @@ class _PersonScaffold extends StatelessWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            expandedHeight: 320,
-            pinned: true,
-            foregroundColor: AppColors.iconLight,
-            backgroundColor: scheme.surface,
-            leading: ScrimIconButton(
-              icon: Icons.arrow_back_rounded,
-              tooltip: 'Back',
-              onPressed: () => Navigator.pop(context),
+          ProfileSliverAppBar(
+            name: name,
+            expandedHeight: _heroHeight,
+            visual: AppCachedImage(
+              imageUrl: imageUrl ?? '',
+              fallbackIcon: Icons.person,
             ),
-            flexibleSpace: FlexibleSpaceBar(
-              title: SelectableText(name, style: theme.textTheme.titleMedium),
-              titlePadding: const EdgeInsets.only(
-                left: AppSpacing.page,
-                bottom: AppSpacing.lg,
-              ),
-              background: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: () {
-                  if (imageUrl != null) {
-                    FullScreenImageViewer.show(
-                      context,
-                      imageUrl: imageUrl!,
-                      heroTag: heroTag,
-                    );
-                  }
-                },
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppCachedImage(
-                      imageUrl: imageUrl ?? '',
-                      fallbackIcon: Icons.person,
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColors.transparent,
-                            AppColors.transparent,
-                            scheme.surface.withValues(alpha: 0.7),
-                            scheme.surface,
-                          ],
-                          stops: const [0.0, 0.45, 0.8, 1.0],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            onVisualTap: () {
+              if (imageUrl != null) {
+                FullScreenImageViewer.show(
+                  context,
+                  imageUrl: imageUrl!,
+                  heroTag: heroTag,
+                );
+              }
+            },
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -244,9 +208,7 @@ class _PersonScaffold extends StatelessWidget {
                       child: LinkedText(
                         cleanAniListDescription(description!),
                         markdown: true,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          height: 1.6,
-                        ),
+                        style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
                       ),
                     ),
                   ],

@@ -3,6 +3,7 @@ import 'package:animal/data/models/season.dart';
 import 'package:animal/shared/providers/anime_providers.dart'
     show animeListVersionProvider, animeRepositoryProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 
 /// Parameters for [animeScheduleProvider] and [groupedSeasonalAnimeProvider].
 typedef ScheduleParams = ({int year, Season season});
@@ -54,9 +55,8 @@ GroupedSeasonalAnime _groupAnimeByDay(List<Anime> animeList) {
 ///
 /// Each [Anime] in the result carries its broadcast info so the
 /// UI can group entries by day of the week.
-// ignore: specify_nonobvious_property_types
-final animeScheduleProvider =
-    FutureProvider.family<List<Anime>, ScheduleParams>((ref, params) async {
+final FutureProviderFamily<List<Anime>, ScheduleParams> animeScheduleProvider =
+    FutureProvider.family<List<Anime>, ScheduleParams>((ref, params) {
       ref.watch(animeListVersionProvider);
       final repo = ref.watch(animeRepositoryProvider);
       return repo.getSeasonalAnime(year: params.year, season: params.season);
@@ -90,8 +90,8 @@ final refreshUndatedAnimeProvider = Provider<Future<void> Function()>((ref) {
 });
 
 /// Fetches and groups the seasonal anime schedule by broadcast day.
-// ignore: specify_nonobvious_property_types
-final groupedSeasonalAnimeProvider =
+final FutureProviderFamily<GroupedSeasonalAnime, ScheduleParams>
+groupedSeasonalAnimeProvider =
     FutureProvider.family<GroupedSeasonalAnime, ScheduleParams>((
       ref,
       params,
@@ -115,7 +115,7 @@ final groupedSeasonalAnimeProvider =
                   .future,
             );
             if (fallback.isNotEmpty) return _groupAnimeByDay(fallback);
-          } catch (_) {}
+          } on Object catch (_) {}
         }
       }
       return _groupAnimeByDay(animeList);

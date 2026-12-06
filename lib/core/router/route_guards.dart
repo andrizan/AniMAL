@@ -21,7 +21,7 @@ String? authGuard(GoRouterState state, AuthStatus authStatus) {
 }
 
 class AuthRefreshListenable extends ChangeNotifier {
-  AuthRefreshListenable(Ref ref) {
+  new(Ref ref) {
     _subscription = ref.listen(
       authControllerProvider,
       (previous, next) => notifyListeners(),

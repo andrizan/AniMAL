@@ -8,7 +8,7 @@ part 'anime.g.dart';
 
 @freezed
 sealed class Anime with _$Anime {
-  const factory Anime({
+  const factory({
     required int id,
     required String title,
     @JsonKey(name: 'main_picture') MainPicture? mainPicture,
@@ -25,25 +25,21 @@ sealed class Anime with _$Anime {
     @JsonKey(name: 'my_list_status') MyListStatus? myListStatus,
   }) = _Anime;
 
-  factory Anime.fromJson(Map<String, dynamic> json) => _$AnimeFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AnimeFromJson(json);
 }
 
 @freezed
 sealed class MainPicture with _$MainPicture {
-  const factory MainPicture({String? medium, String? large}) = _MainPicture;
+  const factory({String? medium, String? large}) = _MainPicture;
 
-  factory MainPicture.fromJson(Map<String, dynamic> json) =>
-      _$MainPictureFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$MainPictureFromJson(json);
 }
 
 @freezed
 sealed class AlternativeTitles with _$AlternativeTitles {
-  const factory AlternativeTitles({
-    String? en,
-    String? ja,
-    @Default([]) List<String> synonyms,
-  }) = _AlternativeTitles;
+  const factory({String? en, String? ja, @Default([]) List<String> synonyms}) =
+      _AlternativeTitles;
 
-  factory AlternativeTitles.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$AlternativeTitlesFromJson(json);
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/data/models/anime.dart';
@@ -14,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Repo extends Fake implements AnimeRepository {
-  Object? failure;
+  Exception? failure;
   List<Anime> items = const [];
   int loads = 0;
 
@@ -142,8 +140,9 @@ void main() {
       await open(tester);
       expect(repo.loads, 1);
 
-      repo.failure = null;
-      repo.items = [const Anime(id: 1, title: 'Back online')];
+      repo
+        ..failure = null
+        ..items = [const Anime(id: 1, title: 'Back online')];
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 

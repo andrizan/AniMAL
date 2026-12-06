@@ -1,14 +1,16 @@
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _defaultLimit = 4;
+const _rowHeight = 64.0;
 
 class CharactersCard extends StatefulWidget {
-  const CharactersCard({required this.characters, super.key});
+  const new({required this.characters, super.key});
 
   final List<AniListCharacter> characters;
 
@@ -35,7 +37,7 @@ class _CharactersCardState extends State<CharactersCard> {
 }
 
 class StaffCard extends StatefulWidget {
-  const StaffCard({required this.staff, super.key});
+  const new({required this.staff, super.key});
 
   final List<AniListStaff> staff;
 
@@ -62,7 +64,7 @@ class _StaffCardState extends State<StaffCard> {
 }
 
 class _PeopleCard extends StatelessWidget {
-  const _PeopleCard({
+  const new({
     required this.title,
     required this.total,
     required this.showAll,
@@ -82,9 +84,9 @@ class _PeopleCard extends StatelessWidget {
       title: title,
       trailing: '$total',
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        detailCardPadding,
+        detailCardPadding,
+        detailCardPadding,
         AppSpacing.xs,
       ),
       child: Column(
@@ -98,6 +100,7 @@ class _PeopleCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: onToggle,
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                 child: Text(showAll ? 'Show Less' : 'See All ($total)'),
               ),
             )
@@ -112,15 +115,23 @@ class _PeopleCard extends StatelessWidget {
 String _roleLabel(String role) =>
     role.isEmpty ? role : role[0] + role.substring(1).toLowerCase();
 
+TextStyle? _nameStyle(ThemeData theme) =>
+    theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600);
+
+TextStyle? _captionStyle(ThemeData theme) =>
+    theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w500,
+    );
+
 class _CharacterRow extends StatelessWidget {
-  const _CharacterRow({required this.character});
+  const new({required this.character});
 
   final AniListCharacter character;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
     final va = character.voiceActors.isNotEmpty
         ? character.voiceActors.first
         : null;
@@ -130,78 +141,79 @@ class _CharacterRow extends StatelessWidget {
         'characterProfile',
         pathParameters: {'id': '${character.id}'},
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
-          children: [
-            _Avatar(imageUrl: character.imageUrl, fallbackIcon: Icons.person),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    character.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (character.role != null)
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _rowHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: [
+              _Avatar(imageUrl: character.imageUrl, fallbackIcon: Icons.person),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      _roleLabel(character.role!),
+                      character.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      style: _nameStyle(theme),
                     ),
-                ],
-              ),
-            ),
-            if (va != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => context.pushNamed(
-                    'staffProfile',
-                    pathParameters: {'id': '${va.id}'},
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              va.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            if (va.language != null)
-                              Text(
-                                va.language!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: muted,
-                                ),
-                              ),
-                          ],
-                        ),
+                    if (character.role != null)
+                      Text(
+                        _roleLabel(character.role!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _captionStyle(theme),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _Avatar(
-                        imageUrl: va.imageUrl,
-                        fallbackIcon: Icons.mic,
-                        size: 40,
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
+              if (va != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.pushNamed(
+                      'staffProfile',
+                      pathParameters: {'id': '${va.id}'},
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                va.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _nameStyle(theme),
+                              ),
+                              if (va.language != null)
+                                Text(
+                                  va.language!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _captionStyle(theme),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        _Avatar(
+                          imageUrl: va.imageUrl,
+                          fallbackIcon: Icons.mic,
+                          size: 40,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -209,7 +221,7 @@ class _CharacterRow extends StatelessWidget {
 }
 
 class _StaffRow extends StatelessWidget {
-  const _StaffRow({required this.staff});
+  const new({required this.staff});
 
   final AniListStaff staff;
 
@@ -222,38 +234,39 @@ class _StaffRow extends StatelessWidget {
         'staffProfile',
         pathParameters: {'id': '${staff.id}'},
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
-          children: [
-            _Avatar(imageUrl: staff.imageUrl, fallbackIcon: Icons.work_outline),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    staff.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (staff.role != null)
-                    Text(
-                      staff.role!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _rowHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: [
+              _Avatar(
+                imageUrl: staff.imageUrl,
+                fallbackIcon: Icons.work_outline,
               ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ],
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      staff.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _nameStyle(theme),
+                    ),
+                    if (staff.role != null)
+                      Text(staff.role!, style: _captionStyle(theme)),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -261,7 +274,7 @@ class _StaffRow extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({
+  const new({
     required this.imageUrl,
     required this.fallbackIcon,
     this.size = 48,
@@ -273,16 +286,28 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: AppCachedImage(
-        imageUrl: imageUrl ?? '',
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.14),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: SizedBox(
         width: size,
         height: size,
-        borderRadius: BorderRadius.circular(size / 2),
-        fallbackIcon: fallbackIcon,
-        fallbackSize: size * 0.45,
+        child: AppCachedImage(
+          imageUrl: imageUrl ?? '',
+          width: size,
+          height: size,
+          borderRadius: BorderRadius.circular(size / 2),
+          fallbackIcon: fallbackIcon,
+          fallbackSize: size * 0.45,
+        ),
       ),
     );
   }

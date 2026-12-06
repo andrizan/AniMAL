@@ -15,11 +15,11 @@ class _Repo extends Fake implements AnimeRepository {
   final failing = <({int year, Season season})>{};
   final data = <({int year, Season season}), List<Anime>>{};
   final refreshed = <({int year, Season season})>[];
-  var undated = <Anime>[];
-  var undatedCalls = 0;
+  List<Anime> undated = <Anime>[];
+  int undatedCalls = 0;
   int undatedRefreshes = 0;
-  var undatedFails = false;
-  Object? refreshFailure;
+  bool undatedFails = false;
+  Exception? refreshFailure;
 
   @override
   Future<List<Anime>> getUndatedUpcomingAnime() async {
@@ -210,6 +210,29 @@ void main() {
         expect(find.text('${year + 1}'), findsOneWidget);
       },
     );
+
+    testWidgets('the picker marks the selected year with a check', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await tester.tap(find.text('$year'));
+      await tester.pumpAndSettle();
+
+      final selected = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byWidgetPredicate((w) => w is ListTile && w.selected),
+      );
+      expect(selected, findsOneWidget);
+      expect(
+        find.descendant(of: selected, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: selected, matching: find.text('$year')),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('picking a year applies it', (tester) async {
       await open(tester);

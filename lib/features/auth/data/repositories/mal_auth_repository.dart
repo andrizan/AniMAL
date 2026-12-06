@@ -10,7 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
 class MalAuthRepository {
-  MalAuthRepository({required this._tokenStorage, Dio? dio, Logger? logger})
+  new({required this._tokenStorage, Dio? dio, Logger? logger})
     : _dio = dio ?? Dio(),
       _logger = logger ?? appLogger;
 
@@ -39,7 +39,7 @@ class MalAuthRepository {
   }
 
   String _basicAuthHeader() {
-    final credentials = '${Env.malClientId}:${Env.malClientSecret}';
+    const credentials = '${Env.malClientId}:${Env.malClientSecret}';
     return 'Basic ${base64.encode(utf8.encode(credentials))}';
   }
 

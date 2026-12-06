@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Search page for finding anime by keyword or browsing the ranking.
 class AnimeSearchPage extends ConsumerStatefulWidget {
-  const AnimeSearchPage({super.key});
+  const new({super.key});
 
   @override
   ConsumerState<AnimeSearchPage> createState() => _AnimeSearchPageState();
@@ -28,11 +28,10 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
     super.dispose();
   }
 
-  OutlineInputBorder _pillBorder(Color color, double width) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        borderSide: BorderSide(color: color, width: width),
-      );
+  OutlineInputBorder _pillBorder(BorderSide side) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppRadius.pill),
+    borderSide: side,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +52,7 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
-                AppSpacing.sm,
+                AppSpacing.md,
                 AppSpacing.page,
                 AppSpacing.md,
               ),
@@ -69,30 +68,41 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
                     icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: () => Navigator.maybePop(context),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Search anime',
-                        prefixIcon: const Icon(Icons.search),
-                        border: _pillBorder(scheme.outline, 1.5),
-                        enabledBorder: _pillBorder(scheme.outline, 1.5),
-                        focusedBorder: _pillBorder(scheme.primary, 2),
-                        suffixIcon: _query.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                tooltip: 'Clear search',
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                              )
-                            : null,
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      shape: const StadiumBorder(),
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Search anime',
+                          prefixIcon: const Icon(Icons.search),
+                          filled: false,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                            vertical: 15,
+                          ),
+                          border: _pillBorder(BorderSide.none),
+                          enabledBorder: _pillBorder(BorderSide.none),
+                          focusedBorder: _pillBorder(
+                            BorderSide(color: scheme.primary, width: 2),
+                          ),
+                          suffixIcon: _query.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  tooltip: 'Clear search',
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                )
+                              : null,
+                        ),
+                        onSubmitted: (value) => setState(() => _query = value),
                       ),
-                      onSubmitted: (value) => setState(() => _query = value),
                     ),
                   ),
                 ],
@@ -133,7 +143,7 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
 }
 
 class _AnimeListView extends StatelessWidget {
-  const _AnimeListView({required this.anime, required this.showRanking});
+  const new({required this.anime, required this.showRanking});
 
   final List<Anime> anime;
   final bool showRanking;

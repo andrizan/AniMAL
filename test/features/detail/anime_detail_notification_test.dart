@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 class _FakeNotificationService extends Fake
     implements AnimeNotificationService {
-  _FakeNotificationService(this.result);
+  new(this.result);
 
   final ScheduleResult result;
   final ids = <int>{};

@@ -8,15 +8,12 @@ import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor({
-    required SecureTokenStorage tokenStorage,
-    required Dio dio,
-    Future<void> Function()? onAuthFailure,
+  new({
+    required this._tokenStorage,
+    required this._dio,
+    this._onAuthFailure,
     Logger? logger,
-  }) : _tokenStorage = tokenStorage,
-       _dio = dio,
-       _onAuthFailure = onAuthFailure,
-       _logger = logger ?? appLogger;
+  }) : _logger = logger ?? appLogger;
 
   final SecureTokenStorage _tokenStorage;
   final Dio _dio;
@@ -27,7 +24,7 @@ class AuthInterceptor extends Interceptor {
   static const _retriedKey = 'auth_retried';
 
   String _basicAuthHeader() {
-    final credentials = '${Env.malClientId}:${Env.malClientSecret}';
+    const credentials = '${Env.malClientId}:${Env.malClientSecret}';
     return 'Basic ${base64.encode(utf8.encode(credentials))}';
   }
 

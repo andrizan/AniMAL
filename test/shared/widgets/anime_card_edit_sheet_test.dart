@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/watch_status.dart';
@@ -10,7 +11,6 @@ import 'package:animal/shared/providers/airing_entry.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
 import 'package:animal/shared/widgets/score_picker.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,11 +50,11 @@ class _Repo extends Fake implements AnimeRepository {
 }
 
 class _Notifications extends Fake implements AnimeNotificationService {
-  _Notifications({Set<int> ids = const {}}) : ids = {...ids};
+  new({Set<int> ids = const {}}) : ids = {...ids};
 
   final Set<int> ids;
-  var granted = true;
-  var result = ScheduleResult.scheduled;
+  bool granted = true;
+  ScheduleResult result = ScheduleResult.scheduled;
   final scheduled = <({int id, String title, int episode, DateTime at})>[];
   final cancelled = <int>[];
 
@@ -352,6 +352,39 @@ void main() {
 
       expect(selected(tester, 'On Hold'), isTrue);
       expect(selected(tester, 'Watching'), isFalse);
+    });
+
+    testWidgets('the chosen status shows a check, the others their dot', (
+      tester,
+    ) async {
+      await open(tester, _anime());
+
+      Finder inChip(String label, IconData icon) => find.descendant(
+        of: find.widgetWithText(ChoiceChip, label),
+        matching: find.byIcon(icon),
+      );
+      expect(inChip('Watching', Icons.check_rounded), findsOneWidget);
+      expect(inChip('On Hold', Icons.check_rounded), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'On Hold'));
+      await tester.pump();
+
+      expect(inChip('On Hold', Icons.check_rounded), findsOneWidget);
+      expect(inChip('Watching', Icons.check_rounded), findsNothing);
+    });
+
+    testWidgets('the chosen status takes its own tint', (tester) async {
+      await open(tester, _anime());
+
+      Color? fill(String label) => tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label))
+          .selectedColor;
+      final status = StatusColors.of(
+        tester.element(find.byType(ChoiceChip).first),
+      );
+      expect(fill('Watching'), status.airingContainer);
+      expect(fill('On Hold'), status.upcomingContainer);
+      expect(fill('Dropped'), status.droppedContainer);
     });
 
     testWidgets('Completed is refused for an anime that is still airing', (

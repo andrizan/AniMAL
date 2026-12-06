@@ -8,10 +8,7 @@ String? oauthCallbackLocation(Uri uri) {
   }
   final code = uri.queryParameters['code'];
   final state = uri.queryParameters['state'];
-  final params = <String, String>{
-    if (code != null) 'code': code,
-    if (state != null) 'state': state,
-  };
+  final params = <String, String>{'code': ?code, 'state': ?state};
   return Uri(
     path: _callbackPath,
     queryParameters: params.isEmpty ? null : params,

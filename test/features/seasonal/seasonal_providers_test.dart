@@ -32,7 +32,7 @@ void main() {
       retry: noProviderRetry,
     );
     addTearDown(container.dispose);
-    return container.read(groupedSeasonalAnimeProvider(params).future);
+    return await container.read(groupedSeasonalAnimeProvider(params).future);
   }
 
   const past = (year: 2020, season: Season.spring);

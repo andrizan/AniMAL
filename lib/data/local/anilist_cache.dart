@@ -47,7 +47,7 @@ abstract interface class AniListCache {
 }
 
 class SqliteAniListCache implements AniListCache {
-  SqliteAniListCache(this._appDb);
+  new(this._appDb);
 
   final AppDatabase _appDb;
   Database get _db => _appDb.raw;
@@ -415,6 +415,7 @@ class SqliteAniListCache implements AniListCache {
         for (final c in decoded) {
           final m = c as Map<String, dynamic>;
           final vas = (m['voiceActors'] as List<dynamic>? ?? [])
+              .cast<Map<String, dynamic>>()
               .map(
                 (v) => AniListVoiceActor(
                   id: v['id'] as int,

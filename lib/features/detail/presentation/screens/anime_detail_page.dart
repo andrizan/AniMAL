@@ -1,5 +1,4 @@
 import 'package:animal/core/config/env.dart';
-import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
@@ -12,18 +11,16 @@ import 'package:animal/features/detail/presentation/widgets/detail_sections.dart
 import 'package:animal/features/detail/presentation/widgets/my_list_card.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
-import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
 import 'package:animal/shared/widgets/full_screen_image.dart';
-import 'package:animal/shared/widgets/scrim_icon_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Detail page for a single anime.
 class AnimeDetailPage extends ConsumerStatefulWidget {
-  const AnimeDetailPage({required this.animeId, super.key});
+  const new({required this.animeId, super.key});
 
   final int animeId;
 
@@ -32,6 +29,7 @@ class AnimeDetailPage extends ConsumerStatefulWidget {
 }
 
 class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
+  final _scroll = ScrollController();
   AnimeDetail? _detail;
 
   int get animeId => widget.animeId;
@@ -42,6 +40,12 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ScaffoldMessenger.of(context).clearSnackBars();
     });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -68,8 +72,6 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
   Widget build(BuildContext context) {
     final asyncDetail = ref.watch(animeDetailProvider(animeId));
     final asyncExtra = ref.watch(anilistAnimeExtraProvider(animeId));
-    final theme = Theme.of(context);
-
     if (_detail == null && asyncDetail.hasValue && asyncDetail.value != null) {
       _detail = asyncDetail.value;
     }
@@ -99,18 +101,17 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
             );
           }
 
-          return _buildDetailContent(detail, asyncExtra, theme);
+          return _buildDetailContent(detail, asyncExtra);
         },
       );
     }
 
-    return _buildDetailContent(detail, asyncExtra, theme);
+    return _buildDetailContent(detail, asyncExtra);
   }
 
   Widget _buildDetailContent(
     AnimeDetail detail,
     AsyncValue<AniListAnimeExtra> asyncExtra,
-    ThemeData theme,
   ) {
     final inList = detail.myListStatus != null;
     final extra = asyncExtra.value;
@@ -121,7 +122,7 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
     final links = extra?.externalLinks ?? const <AniListExternalLink>[];
 
     final sections = <Widget>[
-      DetailHeader(detail: detail),
+      if (DetailStats.hasContent(detail)) DetailStats(detail: detail),
       if (inList)
         MyListCard(
           detail: detail,
@@ -151,16 +152,12 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
           studios: studios,
           nextAiringAt: nextAiring?.airingAt,
         ),
-      if (VideosCard.hasContent(detail.videos))
-        VideosCard(videos: detail.videos),
-      if (GalleryCard.hasContent(detail.pictures))
-        GalleryCard(pictures: detail.pictures),
       if (characters.isNotEmpty) CharactersCard(characters: characters),
       if (staff.isNotEmpty) StaffCard(staff: staff),
+      if (MediaCard.hasContent(detail.videos, detail.pictures))
+        MediaCard(videos: detail.videos, pictures: detail.pictures),
       if (detail.relatedAnime.isNotEmpty)
         RelatedCard(related: detail.relatedAnime),
-      if (AltTitlesCard.hasContent(detail.alternativeTitles))
-        AltTitlesCard(titles: detail.alternativeTitles!),
       if (LinksCard.hasContent(links)) LinksCard(links: links),
     ];
 
@@ -168,72 +165,37 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: CustomScrollView(
+          controller: _scroll,
           slivers: [
-            SliverAppBar(
-              expandedHeight: 320,
+            SliverPersistentHeader(
               pinned: true,
-              foregroundColor: theme.colorScheme.onSurfaceVariant,
-              backgroundColor: theme.colorScheme.surface,
-              leading: ScrimIconButton(
-                icon: Icons.arrow_back_rounded,
-                tooltip: 'Back',
-                onPressed: () => Navigator.pop(context),
+              delegate: DetailBarDelegate(
+                title: detail.title,
+                height: detailBarHeight(context),
+                scroll: _scroll,
+                onBack: () => Navigator.pop(context),
+                onShare: () => _shareAnime(detail),
               ),
-              actions: [
-                ScrimIconButton(
-                  icon: Icons.share_rounded,
-                  tooltip: 'Share',
-                  onPressed: () => _shareAnime(detail),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-              ],
-              flexibleSpace: FlexibleSpaceBar(
-                centerTitle: false,
-                titlePadding: const EdgeInsetsDirectional.only(
-                  start: 64,
-                  end: AppSpacing.lg,
-                  bottom: 18,
-                ),
-                title: _CollapsedTitle(detail.title),
-                background: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () {
-                    if (detail.mainPicture?.large != null) {
-                      FullScreenImageViewer.show(
-                        context,
-                        imageUrl: detail.mainPicture!.large!,
-                        heroTag: 'anime_cover',
-                      );
-                    }
-                  },
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      AppCachedImage(imageUrl: detail.mainPicture?.large ?? ''),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              AppColors.transparent,
-                              AppColors.transparent,
-                              theme.colorScheme.surface.withValues(alpha: 0.6),
-                              theme.colorScheme.surface,
-                            ],
-                            stops: const [0.0, 0.5, 0.82, 1.0],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            ),
+            SliverToBoxAdapter(
+              child: DetailHeader(
+                detail: detail,
+                onCoverTap: () {
+                  final cover = detail.mainPicture?.large;
+                  if (cover != null) {
+                    FullScreenImageViewer.show(
+                      context,
+                      imageUrl: cover,
+                      heroTag: 'anime_cover',
+                    );
+                  }
+                },
               ),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.sm,
+                AppSpacing.md,
                 AppSpacing.page,
                 AppSpacing.xxl,
               ),
@@ -265,39 +227,5 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
   Future<void> _shareAnime(AnimeDetail detail) async {
     final url = Env.malAnimeUrl(animeId);
     await SharePlus.instance.share(ShareParams(text: '${detail.title}\n$url'));
-  }
-}
-
-/// The app bar title: hidden while the cover is expanded, fading in as the
-/// bar collapses so the heading under the cover is not shown twice.
-class _CollapsedTitle extends StatelessWidget {
-  const _CollapsedTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = context
-        .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
-    var opacity = 1.0;
-    if (settings != null) {
-      final range = settings.maxExtent - settings.minExtent;
-      final expanded = range > 0
-          ? ((settings.currentExtent - settings.minExtent) / range).clamp(
-              0.0,
-              1.0,
-            )
-          : 0.0;
-      opacity = (1 - expanded * 4).clamp(0.0, 1.0);
-    }
-    return Opacity(
-      opacity: opacity,
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-    );
   }
 }

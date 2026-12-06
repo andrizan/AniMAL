@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 // ── Custom Theme Extension ────────────────────────────────────
 
 class StatusColors extends ThemeExtension<StatusColors> {
-  const StatusColors({
+  const new({
     required this.listWatching,
     required this.listCompleted,
     required this.listOnHold,
     required this.listDropped,
     required this.listPlanToWatch,
     required this.star,
+    required this.mark,
     required this.airingContainer,
     required this.onAiringContainer,
     required this.finishedContainer,
@@ -41,6 +42,10 @@ class StatusColors extends ThemeExtension<StatusColors> {
   final Color listPlanToWatch;
   final Color star;
 
+  /// Neutral chart mark for the bars that are not highlighted. At least 3:1
+  /// on the card and on the tonal fill.
+  final Color mark;
+
   /// Tonal pairs for chips. Each `on*` colour reads at 7:1 or better on its
   /// container. Watching shares the airing pair, completed the finished
   /// pair, on hold the upcoming pair and the "aired" badge the plan pair.
@@ -63,6 +68,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
     Color? listDropped,
     Color? listPlanToWatch,
     Color? star,
+    Color? mark,
     Color? airingContainer,
     Color? onAiringContainer,
     Color? finishedContainer,
@@ -81,6 +87,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
       listDropped: listDropped ?? this.listDropped,
       listPlanToWatch: listPlanToWatch ?? this.listPlanToWatch,
       star: star ?? this.star,
+      mark: mark ?? this.mark,
       airingContainer: airingContainer ?? this.airingContainer,
       onAiringContainer: onAiringContainer ?? this.onAiringContainer,
       finishedContainer: finishedContainer ?? this.finishedContainer,
@@ -107,6 +114,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
       listDropped: Color.lerp(listDropped, other.listDropped, t)!,
       listPlanToWatch: Color.lerp(listPlanToWatch, other.listPlanToWatch, t)!,
       star: Color.lerp(star, other.star, t)!,
+      mark: Color.lerp(mark, other.mark, t)!,
       airingContainer: Color.lerp(airingContainer, other.airingContainer, t)!,
       onAiringContainer: Color.lerp(
         onAiringContainer,
@@ -151,73 +159,79 @@ class StatusColors extends ThemeExtension<StatusColors> {
 
 // ── Color Palette ─────────────────────────────────────────────
 //
-// Lavender-tinted neutrals with one indigo accent. Every text pair in the
-// schemes and the status pairs below was checked against WCAG 2.2: 4.5:1 or
-// better for text, 3:1 for icons, borders and chart marks.
+// Warm cream neutrals by day, midnight neutrals by night, one Sky accent
+// that is both the button fill and the link and active-label colour, and
+// five status colours. Layers are told apart by tone and one soft shadow.
+// Every text pair in the schemes and the status pairs below was checked
+// against WCAG 2.2: 4.5:1 or better for text, 3:1 for icons, borders and
+// chart marks.
 
 abstract final class AppColors {
   // ── Theme Extensions ──
   static const lightStatus = StatusColors(
-    listWatching: Color(0xFF14A5A0),
-    listCompleted: Color(0xFF4F46C8),
-    listOnHold: Color(0xFFC98100),
-    listDropped: Color(0xFFC93A55),
-    listPlanToWatch: Color(0xFF667089),
-    star: Color(0xFF9A5B00),
-    airingContainer: Color(0xFFDAF3EA),
-    onAiringContainer: Color(0xFF0B5140),
-    finishedContainer: Color(0xFFDCE9FF),
-    onFinishedContainer: Color(0xFF17407F),
-    upcomingContainer: Color(0xFFFFE8C7),
-    onUpcomingContainer: Color(0xFF6A3B00),
-    droppedContainer: Color(0xFFFFE0E4),
-    onDroppedContainer: Color(0xFF8A1B2B),
-    planContainer: Color(0xFFE6E8F0),
-    onPlanContainer: Color(0xFF3F4457),
+    listWatching: Color(0xFF349782),
+    listCompleted: Color(0xFF204F8A),
+    listOnHold: Color(0xFFB47E1B),
+    listDropped: Color(0xFF7D3F42),
+    listPlanToWatch: Color(0xFF9C72DE),
+    star: Color(0xFF8F5F00),
+    mark: Color(0xFF857B75),
+    airingContainer: Color(0xFFDDF3EC),
+    onAiringContainer: Color(0xFF0A4D40),
+    finishedContainer: Color(0xFFE1E9F7),
+    onFinishedContainer: Color(0xFF1D3F78),
+    upcomingContainer: Color(0xFFFBEBC8),
+    onUpcomingContainer: Color(0xFF613F00),
+    droppedContainer: Color(0xFFF8E0DE),
+    onDroppedContainer: Color(0xFF7F1F1B),
+    planContainer: Color(0xFFECE4FA),
+    onPlanContainer: Color(0xFF44307C),
   );
 
   static const darkStatus = StatusColors(
-    listWatching: Color(0xFF45D6C6),
-    listCompleted: Color(0xFF8A80F5),
-    listOnHold: Color(0xFFF5BE55),
-    listDropped: Color(0xFFFF6F8C),
-    listPlanToWatch: Color(0xFF9AA1BC),
-    star: Color(0xFFF5B544),
-    airingContainer: Color(0xFF134538),
-    onAiringContainer: Color(0xFF9BE9CF),
-    finishedContainer: Color(0xFF1B3563),
-    onFinishedContainer: Color(0xFFBBD4FF),
-    upcomingContainer: Color(0xFF5A3A0A),
-    onUpcomingContainer: Color(0xFFFFD99A),
-    droppedContainer: Color(0xFF5E1D2A),
-    onDroppedContainer: Color(0xFFFFC4CC),
-    planContainer: Color(0xFF323649),
-    onPlanContainer: Color(0xFFCDD2E4),
+    listWatching: Color(0xFF76ECDA),
+    listCompleted: Color(0xFF4683D2),
+    listOnHold: Color(0xFFFAC867),
+    listDropped: Color(0xFFC28787),
+    listPlanToWatch: Color(0xFFB2ADC8),
+    star: Color(0xFFF9C25E),
+    mark: Color(0xFF767D91),
+    airingContainer: Color(0xFF164A3F),
+    onAiringContainer: Color(0xFFBDF3E2),
+    finishedContainer: Color(0xFF1F3658),
+    onFinishedContainer: Color(0xFFCFE0FA),
+    upcomingContainer: Color(0xFF4A3410),
+    onUpcomingContainer: Color(0xFFFBDDAA),
+    droppedContainer: Color(0xFF4D2A2E),
+    onDroppedContainer: Color(0xFFF3CDCF),
+    planContainer: Color(0xFF33335E),
+    onPlanContainer: Color(0xFFDDDCFC),
   );
 
-  /// Categorical chart colours in a fixed order, one set per brightness.
-  /// Five is the most the palette can keep apart under colour-vision
-  /// deficiency; later series fall back to a neutral.
+  /// Categorical chart colours in a fixed order (completed, watching, on
+  /// hold, dropped, plan to watch), one set per brightness. Five is the most
+  /// the palette can keep apart under colour-vision deficiency; later series
+  /// fall back to a neutral.
   static const chartPalette = <Color>[
-    Color(0xFF4F46C8),
-    Color(0xFF14A5A0),
-    Color(0xFFC98100),
-    Color(0xFFC93A55),
-    Color(0xFF667089),
+    Color(0xFF204F8A),
+    Color(0xFF349782),
+    Color(0xFFB47E1B),
+    Color(0xFF7D3F42),
+    Color(0xFF9C72DE),
   ];
 
   static const chartPaletteDark = <Color>[
-    Color(0xFF8A80F5),
-    Color(0xFF45D6C6),
-    Color(0xFFF5BE55),
-    Color(0xFFFF6F8C),
-    Color(0xFF9AA1BC),
+    Color(0xFF4683D2),
+    Color(0xFF76ECDA),
+    Color(0xFFFAC867),
+    Color(0xFFC28787),
+    Color(0xFFB2ADC8),
   ];
 
-  // ── Brand mark (same in both themes; white reads at 4:1+ on both ends) ──
-  static const brandGradient = <Color>[Color(0xFF7B6CF0), Color(0xFF4B3FC0)];
+  // ── Brand mark (same in both themes; white reads at 3.9:1+ on both ends) ──
+  static const brandGradient = <Color>[Color(0xFF3B82D6), Color(0xFF1D4F94)];
   static const markGlyph = Color(0xFFFFFFFF);
-  static const markAccent = Color(0xFF45D6C6);
+  static const markAccent = Color(0xFFFFC857);
 
   // ── Overlays on imagery (same in both themes) ──
   static const transparent = Color(0x00000000);
@@ -229,78 +243,78 @@ abstract final class AppColors {
   // ── Light ColorScheme ──
   static const light = ColorScheme(
     brightness: Brightness.light,
-    primary: Color(0xFF5144C9),
+    primary: Color(0xFF2B6CB0),
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFE5E2FF),
-    onPrimaryContainer: Color(0xFF2B2378),
-    secondary: Color(0xFF117C76),
+    primaryContainer: Color(0xFFDDEBF9),
+    onPrimaryContainer: Color(0xFF123E72),
+    secondary: Color(0xFF665C56),
     onSecondary: Color(0xFFFFFFFF),
-    secondaryContainer: Color(0xFFE4E1F1),
-    onSecondaryContainer: Color(0xFF1D1B2E),
-    tertiary: Color(0xFF9A5B00),
+    secondaryContainer: Color(0xFFF3ECE5),
+    onSecondaryContainer: Color(0xFF28221F),
+    tertiary: Color(0xFF8F5F00),
     onTertiary: Color(0xFFFFFFFF),
-    tertiaryContainer: Color(0xFFFFE8C7),
-    onTertiaryContainer: Color(0xFF6A3B00),
-    error: Color(0xFFA61E35),
+    tertiaryContainer: Color(0xFFFBEBC8),
+    onTertiaryContainer: Color(0xFF613F00),
+    error: Color(0xFFA8322D),
     onError: Color(0xFFFFFFFF),
-    errorContainer: Color(0xFFFFE0E4),
-    onErrorContainer: Color(0xFF8A1B2B),
-    surface: Color(0xFFF7F6FB),
-    onSurface: Color(0xFF1D1B2E),
-    onSurfaceVariant: Color(0xFF55536E),
-    surfaceDim: Color(0xFFE4E1F1),
+    errorContainer: Color(0xFFF8E0DE),
+    onErrorContainer: Color(0xFF7F1F1B),
+    surface: Color(0xFFFBF7F3),
+    onSurface: Color(0xFF28221F),
+    onSurfaceVariant: Color(0xFF665C56),
+    surfaceDim: Color(0xFFE9E0D6),
     surfaceBright: Color(0xFFFFFFFF),
     surfaceContainerLowest: Color(0xFFFFFFFF),
     surfaceContainerLow: Color(0xFFFFFFFF),
-    surfaceContainer: Color(0xFFEFEDF7),
-    surfaceContainerHigh: Color(0xFFE4E1F1),
-    surfaceContainerHighest: Color(0xFFD9D5EA),
-    outline: Color(0xFF8582A0),
-    outlineVariant: Color(0xFFE7E4F2),
-    shadow: Color(0xFF2D236E),
-    scrim: Color(0xFF14121F),
-    surfaceTint: Color(0xFF5144C9),
-    inverseSurface: Color(0xFF2A2740),
-    onInverseSurface: Color(0xFFF7F6FB),
-    inversePrimary: Color(0xFFB7AEFF),
+    surfaceContainer: Color(0xFFF3ECE5),
+    surfaceContainerHigh: Color(0xFFE9E0D6),
+    surfaceContainerHighest: Color(0xFFDFD4C8),
+    outline: Color(0xFF857B75),
+    outlineVariant: Color(0xFFEEE5DC),
+    shadow: Color(0xFF462D1E),
+    scrim: Color(0xFF1A1310),
+    surfaceTint: Color(0xFF2B6CB0),
+    inverseSurface: Color(0xFF28221F),
+    onInverseSurface: Color(0xFFFBF7F3),
+    inversePrimary: Color(0xFFDDEBF9),
   );
 
   // ── Dark ColorScheme ──
   static const dark = ColorScheme(
     brightness: Brightness.dark,
-    primary: Color(0xFFB7AEFF),
-    onPrimary: Color(0xFF241B6E),
-    primaryContainer: Color(0xFF3A3390),
-    onPrimaryContainer: Color(0xFFE5E2FF),
-    secondary: Color(0xFF45D6C6),
-    onSecondary: Color(0xFF0B3A33),
-    secondaryContainer: Color(0xFF322D49),
-    onSecondaryContainer: Color(0xFFECEAF8),
-    tertiary: Color(0xFFF5B544),
+    primary: Color(0xFF71A4FC),
+    onPrimary: Color(0xFF0B2848),
+    primaryContainer: Color(0xFF1E3A5C),
+    onPrimaryContainer: Color(0xFFD3E5FA),
+    secondary: Color(0xFFBDB7B1),
+    onSecondary: Color(0xFF14161D),
+    secondaryContainer: Color(0xFF272B37),
+    onSecondaryContainer: Color(0xFFF4EFE9),
+    tertiary: Color(0xFFF9C25E),
     onTertiary: Color(0xFF3D2600),
-    tertiaryContainer: Color(0xFF5A3A0A),
-    onTertiaryContainer: Color(0xFFFFD99A),
-    error: Color(0xFFFF8DA1),
-    onError: Color(0xFF4A0E1A),
-    errorContainer: Color(0xFF5E1D2A),
-    onErrorContainer: Color(0xFFFFC4CC),
-    surface: Color(0xFF14121F),
-    onSurface: Color(0xFFECEAF8),
-    onSurfaceVariant: Color(0xFFB7B4D0),
-    surfaceDim: Color(0xFF0F0D18),
-    surfaceBright: Color(0xFF322D49),
-    surfaceContainerLowest: Color(0xFF0F0D18),
-    surfaceContainerLow: Color(0xFF1D1A2C),
-    surfaceContainer: Color(0xFF272339),
-    surfaceContainerHigh: Color(0xFF322D49),
-    surfaceContainerHighest: Color(0xFF3E3858),
-    outline: Color(0xFF8C89AA),
-    outlineVariant: Color(0xFF2C2840),
+    tertiaryContainer: Color(0xFF4A3410),
+    onTertiaryContainer: Color(0xFFFBDDAA),
+    error: Color(0xFFE9A4A6),
+    onError: Color(0xFF4D1417),
+    errorContainer: Color(0xFF4D2A2E),
+    onErrorContainer: Color(0xFFF3CDCF),
+    surface: Color(0xFF14161D),
+    onSurface: Color(0xFFF4EFE9),
+    onSurfaceVariant: Color(0xFFBDB7B1),
+    surfaceDim: Color(0xFF101218),
+    surfaceBright: Color(0xFF1D2029),
+    surfaceContainerLowest: Color(0xFF1D2029),
+    surfaceContainerLow: Color(0xFF1D2029),
+    surfaceContainer: Color(0xFF272B37),
+    surfaceContainerHigh: Color(0xFF323747),
+    surfaceContainerHighest: Color(0xFF3D4357),
+    outline: Color(0xFF767D91),
+    outlineVariant: Color(0xFF2B2F3C),
     shadow: Color(0xFF000000),
     scrim: Color(0xFF000000),
-    surfaceTint: Color(0xFFB7AEFF),
-    inverseSurface: Color(0xFFECEAF8),
-    onInverseSurface: Color(0xFF1D1B2E),
-    inversePrimary: Color(0xFF5144C9),
+    surfaceTint: Color(0xFF71A4FC),
+    inverseSurface: Color(0xFFF4EFE9),
+    onInverseSurface: Color(0xFF14161D),
+    inversePrimary: Color(0xFF1E3A5C),
   );
 }

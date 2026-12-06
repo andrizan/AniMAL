@@ -11,7 +11,7 @@ import 'package:sqflite/sqflite.dart';
 
 /// SQLite-backed [AnimeCache] implementation.
 class SqliteAnimeCache implements AnimeCache {
-  SqliteAnimeCache(this._appDb, {CacheMappers? mappers})
+  new(this._appDb, {CacheMappers? mappers})
     : _mappers = mappers ?? const CacheMappers();
 
   final AppDatabase _appDb;
@@ -44,7 +44,7 @@ class SqliteAnimeCache implements AnimeCache {
   // ---------- Public read API ----------
 
   @override
-  Future<List<Anime>?> getSearchResults(String query, int limit) async {
+  Future<List<Anime>?> getSearchResults(String query, int limit) {
     return _readList(searchKey(query, limit));
   }
 

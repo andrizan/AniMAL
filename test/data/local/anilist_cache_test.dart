@@ -116,7 +116,7 @@ void main() {
         await cache.saveWeeklySchedule(weekStartSec, schedule);
 
         final out = await cache.getWeeklySchedule(weekStartSec);
-        expect(out!['monday']!, hasLength(399));
+        expect(out!['monday'], hasLength(399));
         expect(out['tuesday']!.map((e) => e.anilistId), [1]);
         expect(
           await cache.getFetchedAt(SqliteAniListCache.weeklyKey(weekStartSec)),

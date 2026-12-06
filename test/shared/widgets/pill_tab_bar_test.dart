@@ -112,6 +112,71 @@ void main() {
     });
   });
 
+  group('dots', () {
+    const dots = [Color(0xFF111111), Color(0xFF222222), Color(0xFF333333)];
+
+    Finder dot(Color color) => find.descendant(
+      of: find.byType(Tab),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).color == color,
+      ),
+    );
+
+    Future<TabController> showDots(WidgetTester tester) async {
+      final controller = TabController(length: 3, vsync: const TestVSync());
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PillTabBar(
+              controller: controller,
+              labels: _labels,
+              dots: dots,
+            ),
+          ),
+        ),
+      );
+      return controller;
+    }
+
+    testWidgets('mark every tab but the selected one', (tester) async {
+      await showDots(tester);
+
+      expect(dot(dots[0]), findsNothing);
+      expect(dot(dots[1]), findsOneWidget);
+      expect(dot(dots[2]), findsOneWidget);
+    });
+
+    testWidgets('follow the selection', (tester) async {
+      final controller = await showDots(tester);
+
+      controller.animateTo(2);
+      await tester.pumpAndSettle();
+
+      expect(dot(dots[0]), findsOneWidget);
+      expect(dot(dots[2]), findsNothing);
+    });
+
+    testWidgets('rejects a list that does not match the labels', (
+      tester,
+    ) async {
+      final controller = TabController(length: 2, vsync: const TestVSync());
+      addTearDown(controller.dispose);
+
+      expect(
+        () => PillTabBar(
+          controller: controller,
+          labels: const ['a', 'b'],
+          dots: const [Color(0xFF111111)],
+        ),
+        throwsAssertionError,
+      );
+    });
+  });
+
   group('layout', () {
     testWidgets('scrolls by default and fills the width when asked', (
       tester,
@@ -129,7 +194,7 @@ void main() {
       expect(tester.getSize(find.widgetWithText(Tab, 'Mon')).height, 40);
     });
 
-    testWidgets('segmented tabs are 60px tall and share the width', (
+    testWidgets('segmented tabs are 56px tall and share the width', (
       tester,
     ) async {
       await _show(tester, scrollable: false, segmented: true);
@@ -138,7 +203,7 @@ void main() {
         for (final label in _labels)
           tester.getSize(find.widgetWithText(Tab, label)).width,
       ];
-      expect(tester.getSize(find.widgetWithText(Tab, 'Mon')).height, 60);
+      expect(tester.getSize(find.widgetWithText(Tab, 'Mon')).height, 56);
       expect(widths.toSet(), hasLength(1));
     });
 

@@ -55,6 +55,27 @@ void main() {
     });
   });
 
+  testWidgets('every list status has its own solid mark', (tester) async {
+    await _show(tester, const SizedBox());
+    final context = tester.element(find.byType(SizedBox));
+    const status = AppColors.lightStatus;
+
+    expect(listStatusMark(context, WatchStatus.watching), status.listWatching);
+    expect(
+      listStatusMark(context, WatchStatus.completed),
+      status.listCompleted,
+    );
+    expect(listStatusMark(context, WatchStatus.onHold), status.listOnHold);
+    expect(listStatusMark(context, WatchStatus.dropped), status.listDropped);
+    expect(
+      listStatusMark(context, WatchStatus.planToWatch),
+      status.listPlanToWatch,
+    );
+    expect({
+      for (final s in WatchStatus.values) listStatusMark(context, s),
+    }, hasLength(WatchStatus.values.length));
+  });
+
   group('AiringStatusChip', () {
     testWidgets('maps MAL statuses to labels', (tester) async {
       await _show(tester, const AiringStatusChip(status: 'currently_airing'));

@@ -3,24 +3,31 @@ import 'package:material_ui/material_ui.dart';
 
 /// A [TabBar] drawn as pills: the selected tab gets the primary pill from
 /// `tabBarTheme`, every other tab its own tonal pill. [segmented] swaps that
-/// for a tonal track with a raised card pill and the primary label, used by
-/// the season picker. Tabs stay real [Tab] widgets.
+/// for a tonal track with a raised card pill, each icon above its label, used
+/// by the season picker. [dots] puts a status-coloured dot before the label
+/// of every tab that is not selected. Tabs stay real [Tab] widgets.
 class PillTabBar extends StatelessWidget {
-  const PillTabBar({
+  const new({
     required this.controller,
     required this.labels,
     super.key,
     this.icons,
+    this.dots,
     this.scrollable = true,
     this.segmented = false,
   }) : assert(
          icons == null || icons.length == labels.length,
          'one icon per label',
+       ),
+       assert(
+         dots == null || dots.length == labels.length,
+         'one dot per label',
        );
 
   final TabController controller;
   final List<String> labels;
   final List<IconData>? icons;
+  final List<Color>? dots;
   final bool scrollable;
   final bool segmented;
 
@@ -31,7 +38,7 @@ class PillTabBar extends StatelessWidget {
     final animation =
         controller.animation ?? const AlwaysStoppedAnimation<double>(0);
     final sidePadding = segmented
-        ? EdgeInsets.zero
+        ? const EdgeInsets.symmetric(horizontal: 1)
         : const EdgeInsets.symmetric(horizontal: AppSpacing.xs);
 
     return AnimatedBuilder(
@@ -48,19 +55,11 @@ class PillTabBar extends StatelessWidget {
           indicator: segmented
               ? BoxDecoration(
                   color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(
-                    AppRadius.card - AppSpacing.xs,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.shadow.withValues(alpha: 0.12),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(_segmentRadius),
+                  boxShadow: _raised(scheme),
                 )
               : null,
-          labelColor: segmented ? scheme.primary : null,
+          labelColor: segmented ? scheme.onSurface : null,
           unselectedLabelColor: segmented ? scheme.onSurfaceVariant : null,
           labelStyle: segmented
               ? theme.textTheme.labelSmall?.copyWith(
@@ -71,10 +70,11 @@ class PillTabBar extends StatelessWidget {
           tabs: [
             for (final (i, label) in labels.indexed)
               Tab(
-                height: segmented ? 60 : 40,
+                height: segmented ? 56 : 40,
                 child: _PillTab(
                   label: label,
                   icon: icons?[i],
+                  dot: dots?[i],
                   filled: !segmented && i != current,
                 ),
               ),
@@ -86,7 +86,7 @@ class PillTabBar extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.xs),
           decoration: BoxDecoration(
             color: scheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.circular(_trackRadius),
           ),
           child: bar,
         );
@@ -95,11 +95,37 @@ class PillTabBar extends StatelessWidget {
   }
 }
 
+const double _trackRadius = 22;
+const double _segmentRadius = 18;
+
+List<BoxShadow> _raised(ColorScheme scheme) =>
+    scheme.brightness == Brightness.dark
+    ? [
+        BoxShadow(
+          color: scheme.shadow.withValues(alpha: 0.35),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
+        ),
+      ]
+    : [
+        BoxShadow(
+          color: scheme.shadow.withValues(alpha: 0.05),
+          blurRadius: 2,
+          offset: const Offset(0, 1),
+        ),
+        BoxShadow(
+          color: scheme.shadow.withValues(alpha: 0.07),
+          blurRadius: 28,
+          offset: const Offset(0, 10),
+        ),
+      ];
+
 class _PillTab extends StatelessWidget {
-  const _PillTab({required this.label, required this.filled, this.icon});
+  const new({required this.label, required this.filled, this.icon, this.dot});
 
   final String label;
   final IconData? icon;
+  final Color? dot;
   final bool filled;
 
   @override
@@ -117,7 +143,22 @@ class _PillTab extends StatelessWidget {
             )
           : null,
       child: icon == null
-          ? Text(label)
+          ? dot != null && filled
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: dot,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const SizedBox.square(dimension: 8),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(label),
+                    ],
+                  )
+                : Text(label)
           : Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,

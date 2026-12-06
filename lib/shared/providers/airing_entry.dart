@@ -9,7 +9,7 @@ import 'package:animal/data/local/airing_cache.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/season.dart';
-import 'package:animal/data/models/watch_status.dart';
+import 'package:animal/shared/providers/airing_entry.dart' as prefix0;
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart'
     show AnimeRepository, animeListVersionProvider, animeRepositoryProvider;
@@ -18,7 +18,7 @@ import 'package:logger/logger.dart';
 
 /// Merged entry combining AniList schedule + MAL anime data.
 class AiringEntry {
-  const AiringEntry({
+  const new({
     required this.anilistId,
     required this.title,
     required this.airingAt,
@@ -100,7 +100,7 @@ class AiringEntry {
 
 /// Repository that merges AniList schedule with MAL scores.
 class AiringRepository {
-  AiringRepository({
+  new({
     required this._animeRepo,
     required this._anilistApi,
     required this.cache,
@@ -128,7 +128,7 @@ class AiringRepository {
     return weekStart.millisecondsSinceEpoch ~/ 1000;
   }
 
-  Future<Map<String, List<AiringEntry>>> getWeeklySchedule() async {
+  Future<Map<String, List<AiringEntry>>> getWeeklySchedule() {
     final weekStartSec = _currentWeekStartEpochSec();
     final key = _weekKey(weekStartSec);
     final existing = _inFlight[key];
@@ -150,7 +150,7 @@ class AiringRepository {
       return _filterExpired(cached);
     }
     _logger.d('Airing cache miss for week $weekStartSec, building');
-    return _buildAndSave(weekStartSec);
+    return await _buildAndSave(weekStartSec);
   }
 
   Map<String, List<AiringEntry>> _filterExpired(
@@ -226,8 +226,8 @@ class AiringRepository {
         final dedupKey = '${entry.anilistId}_${entry.episode}';
         if (seen.contains(dedupKey)) continue;
         seen.add(dedupKey);
-        int? effectiveMalId = entry.malId;
-        Anime? malAnime = effectiveMalId != null
+        var effectiveMalId = entry.malId;
+        var malAnime = effectiveMalId != null
             ? malAnimeMap[effectiveMalId]
             : null;
         malAnime ??= effectiveMalId != null
@@ -307,7 +307,7 @@ class AiringRepository {
 
   /// Force refresh: bypasses all TTLs, refetches AniList schedule + MAL
   /// data, and merges into SQLite (merge-on-save keeps existing rows).
-  Future<Map<String, List<AiringEntry>>> refreshWeeklySchedule() async {
+  Future<Map<String, List<AiringEntry>>> refreshWeeklySchedule() {
     final weekStartSec = _currentWeekStartEpochSec();
     final existing = _inFlight[_weekKey(weekStartSec)];
     if (existing != null) return existing;
@@ -429,9 +429,7 @@ class AiringRepository {
 
   Future<Map<int, Anime>> _fetchUserWatchingMap() async {
     try {
-      final list = await _animeRepo.getUserAnimeList(
-        status: WatchStatus.watching,
-      );
+      final list = await _animeRepo.getUserAnimeList();
       return {for (final a in list) a.id: a};
     } on Object catch (_) {
       return <int, Anime>{};
@@ -455,7 +453,8 @@ final airingRepositoryProvider = Provider<AiringRepository>((ref) {
 /// list version so score/episode/status edits re-read the stored week, whose
 /// `myListStatus` is kept in sync by `AiringCache.updateMyListStatus`. The
 /// schedule itself only refreshes on an explicit airing or home refresh.
-final weeklyAiringProvider =
+final FutureProvider<Map<String, List<prefix0.AiringEntry>>>
+weeklyAiringProvider =
     FutureProvider.autoDispose<Map<String, List<AiringEntry>>>((ref) async {
       ref.watch(animeListVersionProvider);
       final repo = ref.watch(airingRepositoryProvider);
@@ -477,30 +476,29 @@ final weeklyAiringProvider =
 /// No version watch: rebuilt only when the schedule itself changes.
 /// Airing data only decorates MAL lists, so a failed schedule yields an empty
 /// map instead of failing every list that uses it.
-final airingByMalIdProvider = FutureProvider.autoDispose<Map<int, AiringEntry>>(
-  (ref) async {
-    final Map<String, List<AiringEntry>> schedule;
-    try {
-      schedule = await ref.watch(weeklyAiringProvider.future);
-    } on Object {
-      return const <int, AiringEntry>{};
-    }
-    final now = DateTime.now().toUtc();
-    final map = <int, AiringEntry>{};
-    for (final entries in schedule.values) {
-      for (final scheduled in entries) {
-        if (scheduled.malId == null) continue;
-        final entry = scheduled.upcomingAt(now);
-        if (entry == null) continue;
-        final remaining = entry.airingAt.toUtc().difference(now).inSeconds;
-        final existing = map[entry.malId!];
-        final existingRemaining =
-            existing?.airingAt.toUtc().difference(now).inSeconds ?? 999999999;
-        if (existing == null || remaining < existingRemaining) {
-          map[entry.malId!] = entry;
+final FutureProvider<Map<int, prefix0.AiringEntry>> airingByMalIdProvider =
+    FutureProvider.autoDispose<Map<int, AiringEntry>>((ref) async {
+      final Map<String, List<AiringEntry>> schedule;
+      try {
+        schedule = await ref.watch(weeklyAiringProvider.future);
+      } on Object {
+        return const <int, AiringEntry>{};
+      }
+      final now = DateTime.now().toUtc();
+      final map = <int, AiringEntry>{};
+      for (final entries in schedule.values) {
+        for (final scheduled in entries) {
+          if (scheduled.malId == null) continue;
+          final entry = scheduled.upcomingAt(now);
+          if (entry == null) continue;
+          final remaining = entry.airingAt.toUtc().difference(now).inSeconds;
+          final existing = map[entry.malId!];
+          final existingRemaining =
+              existing?.airingAt.toUtc().difference(now).inSeconds ?? 999999999;
+          if (existing == null || remaining < existingRemaining) {
+            map[entry.malId!] = entry;
+          }
         }
       }
-    }
-    return map;
-  },
-);
+      return map;
+    });

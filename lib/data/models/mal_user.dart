@@ -5,7 +5,7 @@ part 'mal_user.g.dart';
 
 @freezed
 sealed class MalUser with _$MalUser {
-  const factory MalUser({
+  const factory({
     required int id,
     @JsonKey(name: 'name') required String name,
     @JsonKey(name: 'picture') String? picture,
@@ -16,13 +16,12 @@ sealed class MalUser with _$MalUser {
     @JsonKey(name: 'anime_statistics') AnimeStatistics? animeStatistics,
   }) = _MalUser;
 
-  factory MalUser.fromJson(Map<String, dynamic> json) =>
-      _$MalUserFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$MalUserFromJson(json);
 }
 
 @freezed
 sealed class AnimeStatistics with _$AnimeStatistics {
-  const factory AnimeStatistics({
+  const factory({
     @JsonKey(name: 'num_items_watching') int? numItemsWatching,
     @JsonKey(name: 'num_items_completed') int? numItemsCompleted,
     @JsonKey(name: 'num_items_on_hold') int? numItemsOnHold,
@@ -39,6 +38,6 @@ sealed class AnimeStatistics with _$AnimeStatistics {
     @JsonKey(name: 'num_episodes') int? numEpisodes,
   }) = _AnimeStatistics;
 
-  factory AnimeStatistics.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$AnimeStatisticsFromJson(json);
 }

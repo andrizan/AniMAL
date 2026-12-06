@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
@@ -17,165 +16,170 @@ import 'package:url_launcher/url_launcher.dart';
 /// authorizes, MAL redirects to the app's callback URL which
 /// exchanges the code for tokens.
 class LoginPage extends ConsumerWidget {
-  const LoginPage({super.key});
+  const new({super.key});
+
+  static const _markSize = 112.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final colors = StatusColors.of(context);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned(
-            top: -90,
-            right: -110,
-            child: _Blob(size: 320, color: scheme.primaryContainer),
-          ),
-          Positioned(
-            bottom: -70,
-            left: -120,
-            child: _Blob(size: 340, color: colors.airingContainer),
-          ),
-          Positioned(
-            top: 330,
-            right: -140,
-            child: _Blob(size: 220, color: colors.upcomingContainer),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl + AppSpacing.xs,
-                AppSpacing.xxl,
-                AppSpacing.xl + AppSpacing.xs,
-                AppSpacing.xxl,
-              ),
-              child: Column(
-                children: [
-                  const Spacer(),
-
-                  // App mark
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(36),
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.primary.withValues(alpha: 0.30),
-                          blurRadius: 36,
-                          offset: const Offset(0, 18),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl + AppSpacing.xs,
+              vertical: AppSpacing.xxl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // App mark
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(_markSize * 36 / 104),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.brandGradient.last.withValues(
+                          alpha: 0.28,
                         ),
-                      ],
-                    ),
-                    child: const AppMark(),
+                        blurRadius: 36,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.xl + AppSpacing.xs),
+                  child: const AppMark(size: _markSize),
+                ),
+                const SizedBox(height: AppSpacing.xl),
 
-                  // Title
-                  Text('AniMAL', style: theme.textTheme.displaySmall),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Unofficial MyAnimeList client',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                // Wordmark
+                Text.rich(
+                  TextSpan(
+                    text: 'Ani',
+                    children: [
+                      TextSpan(
+                        text: 'MAL',
+                        style: TextStyle(color: scheme.primary),
+                      ),
+                    ],
                   ),
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Unofficial MyAnimeList client',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl + AppSpacing.sm),
 
-                  const Spacer(flex: 2),
+                // Login button
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final controller = ref.read(
+                        authControllerProvider.notifier,
+                      );
+                      final url = await controller.getAuthorizationUrl();
 
-                  // Login button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final controller = ref.read(
-                          authControllerProvider.notifier,
-                        );
-                        final url = await controller.getAuthorizationUrl();
-
-                        try {
-                          final launched = await launchUrl(url);
-                          if (!launched && context.mounted) {
-                            _showUrlDialog(context, url.toString());
-                          }
-                        } on Exception {
-                          if (context.mounted) {
-                            _showUrlDialog(context, url.toString());
-                          }
+                      try {
+                        final launched = await launchUrl(url);
+                        if (!launched && context.mounted) {
+                          _showUrlDialog(context, url.toString());
                         }
-                      },
-                      icon: const Icon(Icons.login),
-                      label: const Text('Login with MyAnimeList'),
-                    ),
+                      } on Exception {
+                        if (context.mounted) {
+                          _showUrlDialog(context, url.toString());
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.link),
+                    label: const Text('Login with MyAnimeList'),
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                ),
+                const SizedBox(height: AppSpacing.md),
 
-                  // Manual code entry (fallback)
-                  SizedBox(
-                    width: double.infinity,
-                    child: TonalButton(
-                      onPressed: () => _showCodeInputDialog(context, ref),
-                      child: const Text('Enter code manually'),
-                    ),
+                // Manual code entry (fallback)
+                SizedBox(
+                  width: double.infinity,
+                  child: TonalButton(
+                    onPressed: () => _showCodeInputDialog(context, ref),
+                    child: const Text('Enter code manually'),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                ),
+                const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
 
-                  // Info text
-                  Text(
-                    'You will be redirected to MyAnimeList to authorize '
-                    'this app, then sent back here.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                // Info text
+                Text(
+                  'You will be redirected to MyAnimeList to authorize '
+                  'this app, then sent back here.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
   void _showUrlDialog(BuildContext context, String url) {
     final messenger = ScaffoldMessenger.of(context);
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Open URL'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Copy and open this URL in your browser:'),
-              const SizedBox(height: 12),
-              SelectableText(
-                url,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+    final theme = Theme.of(context);
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Open URL'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Copy and open this URL in your browser:'),
+            const SizedBox(height: AppSpacing.md),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: url));
-                if (ctx.mounted) Navigator.pop(ctx);
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('Link copied')),
-                );
-              },
-              child: const Text('Copy'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: 14,
+                ),
+                child: SelectableText(url, style: theme.textTheme.bodySmall),
+              ),
             ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: url));
+              if (ctx.mounted) Navigator.pop(ctx);
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Link copied')),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: const Text('Copy'),
+          ),
+        ],
       ),
     );
   }
@@ -201,30 +205,8 @@ class LoginPage extends ConsumerWidget {
   }
 }
 
-/// A blurred colour blob behind the login content.
-class _Blob extends StatelessWidget {
-  const _Blob({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: ImageFiltered(
-        imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-      ),
-    );
-  }
-}
-
 class _CodeInputDialog extends StatefulWidget {
-  const _CodeInputDialog();
+  const new();
 
   @override
   State<_CodeInputDialog> createState() => _CodeInputDialogState();

@@ -12,7 +12,11 @@ typedef MarkupSpan = ({
 
 typedef _Style = ({bool bold, bool italic, bool strike});
 
-const _plain = (bold: false, italic: false, strike: false);
+const ({bool bold, bool italic, bool strike}) _plain = (
+  bold: false,
+  italic: false,
+  strike: false,
+);
 
 final _emphasis = RegExp(
   r'\*\*(?=\S)(.+?)(?<=\S)\*\*'
@@ -22,7 +26,7 @@ final _emphasis = RegExp(
   r'|(?<![\w_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\w_])',
 );
 
-final _placeholder = RegExp('(\\d+)');
+final _placeholder = RegExp(r'(\d+)');
 
 /// Reads the inline markdown AniList descriptions use: `**bold**` or
 /// `__bold__`, `*italic*` or `_italic_`, `~~strike~~`, and `[label](url)`

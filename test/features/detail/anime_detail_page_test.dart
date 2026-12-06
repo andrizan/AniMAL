@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/config/env.dart';
+import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/utils/date_utils.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
@@ -26,7 +26,7 @@ class _Repo extends Fake implements AnimeRepository {
   final updates = <Map<String, Object?>>[];
   int removals = 0;
   int refreshes = 0;
-  Object? failure;
+  Exception? failure;
   AnimeDetail? refreshed;
 
   @override
@@ -102,7 +102,7 @@ AnimeDetail _detail({
   ],
   alternativeTitles: const AlternativeTitles(
     ja: '葬送のフリーレン',
-    en: 'Frieren: Beyond Journey\'s End',
+    en: "Frieren: Beyond Journey's End",
     synonyms: ['Frieren', ''],
   ),
   relatedAnime: const [
@@ -143,9 +143,9 @@ void main() {
       notificationServiceProvider.overrideWithValue(_Notifications()),
       animeRepositoryProvider.overrideWithValue(repo),
       animeDetailProvider(1)
-          .overrideWith((ref) async => (detail ?? () => _detail())()),
+          .overrideWith((ref) async => await (detail ?? _detail)()),
       anilistAnimeExtraProvider(1).overrideWith(
-        (ref) async => (extra ?? () => const AniListAnimeExtra())(),
+        (ref) async => await (extra ?? () => const AniListAnimeExtra())(),
       ),
     ];
     await tester.pumpWidget(
@@ -235,7 +235,7 @@ void main() {
 
       await scrollTo(tester, find.text('Alternative Titles'));
 
-      expect(find.text('Frieren: Beyond Journey\'s End'), findsOneWidget);
+      expect(find.text("Frieren: Beyond Journey's End"), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('Synonym'), findsOneWidget);
       expect(find.text('Frieren'), findsOneWidget);
@@ -413,7 +413,7 @@ void main() {
     testWidgets('puts what matters first and the reference material last', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 9000);
+      tester.view.physicalSize = const Size(1080, 12000);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await open(
@@ -449,12 +449,13 @@ void main() {
         'Next Episode',
         'Synopsis',
         'Information',
-        'Videos',
-        'Gallery',
+        'Alternative Titles',
         'Characters & Voice Actors',
         'Staff',
+        'Media',
+        'Videos',
+        'Gallery',
         'Related Anime',
-        'Alternative Titles',
         'External Links',
       ];
       final tops = [for (final t in order) tester.getTopLeft(find.text(t)).dy];

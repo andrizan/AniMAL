@@ -1,12 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(
-    this.title, {
-    super.key,
-    this.trailing,
-    this.bottomPadding = 8,
-  });
+  const new(this.title, {super.key, this.trailing, this.bottomPadding = 8});
 
   final String title;
   final String? trailing;
@@ -18,14 +13,13 @@ class SectionHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: bottomPadding),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Semantics(
               header: true,
               child: Text(
                 title,
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -36,6 +30,8 @@ class SectionHeader extends StatelessWidget {
               trailing!,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
         ],

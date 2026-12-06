@@ -11,7 +11,7 @@ void main() {
     SharedPreferences.setMockInitialValues(stored);
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    container.listen(themeModeProvider, (_, __) {});
+    container.listen(themeModeProvider, (_, _) {});
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return container;
   }

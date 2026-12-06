@@ -1,7 +1,7 @@
 import 'package:animal/core/theme/app_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Loads every Figtree weight the themes use from the bundled assets.
+/// Loads every Plus Jakarta Sans weight the themes use from the bundled assets.
 ///
 /// Flutter 3.50 schedules a frame callback whenever the engine reports a font
 /// change, so a font that finishes loading after a test's last pump leaves a

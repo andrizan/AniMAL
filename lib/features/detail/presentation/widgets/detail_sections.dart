@@ -7,12 +7,14 @@ import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/data/models/broadcast.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/clock_provider.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
 import 'package:animal/shared/widgets/section_card.dart';
+import 'package:animal/shared/widgets/section_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +51,7 @@ String _durationLabel(int seconds) {
 }
 
 class AboutCard extends StatefulWidget {
-  const AboutCard({required this.detail, super.key});
+  const new({required this.detail, super.key});
 
   final AnimeDetail detail;
 
@@ -72,9 +74,22 @@ class _AboutCardState extends State<AboutCard> {
 
     return SectionCard(
       title: synopsis.isNotEmpty ? 'Synopsis' : 'Genres',
+      padding: detailCardInsets,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (synopsis.isNotEmpty)
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.topCenter,
+              child: LinkedText(
+                synopsis,
+                maxLines: collapsible && !_expanded ? 5 : null,
+                style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
+              ),
+            ),
+          if (synopsis.isNotEmpty && detail.genres.isNotEmpty)
+            const SizedBox(height: AppSpacing.md),
           if (detail.genres.isNotEmpty)
             Wrap(
               spacing: AppSpacing.sm,
@@ -83,30 +98,16 @@ class _AboutCardState extends State<AboutCard> {
                 for (final genre in detail.genres) InfoChip(label: genre.name),
               ],
             ),
-          if (synopsis.isNotEmpty && detail.genres.isNotEmpty)
-            const SizedBox(height: AppSpacing.md),
-          if (synopsis.isNotEmpty) ...[
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              alignment: Alignment.topCenter,
-              child: LinkedText(
-                synopsis,
-                maxLines: collapsible && !_expanded ? 5 : null,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+          if (synopsis.isNotEmpty && collapsible)
+            TextButton(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                alignment: Alignment.centerLeft,
               ),
+              child: Text(_expanded ? 'Show less' : 'Read more'),
             ),
-            if (collapsible)
-              TextButton(
-                onPressed: () => setState(() => _expanded = !_expanded),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
-                  alignment: Alignment.centerLeft,
-                ),
-                child: Text(_expanded ? 'Show less' : 'Read more'),
-              ),
-          ],
         ],
       ),
     );
@@ -114,7 +115,7 @@ class _AboutCardState extends State<AboutCard> {
 }
 
 class InfoCard extends StatelessWidget {
-  const InfoCard({
+  const new({
     required this.detail,
     required this.studios,
     super.key,
@@ -131,7 +132,8 @@ class InfoCard extends StatelessWidget {
     final theme = Theme.of(context);
     Widget text(String value) => Text(
       value,
-      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+      textAlign: TextAlign.end,
+      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
     );
 
     final start = detail.startDate;
@@ -174,11 +176,23 @@ class InfoCard extends StatelessWidget {
         (
           label: 'Studios',
           value: Wrap(
+            alignment: WrapAlignment.end,
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.xs,
             children: [for (final studio in studios) _StudioLink(studio)],
           ),
         ),
+    ];
+  }
+
+  List<({String label, String title})> _altTitles() {
+    final titles = detail.alternativeTitles;
+    if (titles == null) return const [];
+    return [
+      if (titles.en != null && titles.en!.isNotEmpty)
+        (label: 'English', title: titles.en!),
+      for (final synonym in titles.synonyms)
+        if (synonym.isNotEmpty) (label: 'Synonym', title: synonym),
     ];
   }
 
@@ -194,44 +208,92 @@ class InfoCard extends StatelessWidget {
       nextAiringAt != null ||
       (detail.averageEpisodeDuration ?? 0) > 0 ||
       (detail.source?.isNotEmpty ?? false) ||
-      studios.isNotEmpty;
+      studios.isNotEmpty ||
+      _hasAltTitles(detail.alternativeTitles);
+
+  static bool _hasAltTitles(AlternativeTitles? titles) =>
+      titles != null &&
+      ((titles.en?.isNotEmpty ?? false) ||
+          titles.synonyms.any((s) => s.isNotEmpty));
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final facts = _facts(context);
+    final alternatives = _altTitles();
 
     return SectionCard(
       title: 'Information',
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.xs,
+        detailCardPadding,
+        detailCardPadding,
+        detailCardPadding,
+        AppSpacing.sm,
       ),
       child: Column(
         children: [
           for (final (i, fact) in facts.indexed) ...[
             if (i > 0) const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 96,
-                    child: Text(
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Text(
                       fact.label,
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: fact.value),
-                ],
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: fact.value,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+          ],
+          if (alternatives.isNotEmpty) ...[
+            if (facts.isNotEmpty) const Divider(height: 1),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.xs),
+              child: DetailSubHeading('Alternative Titles'),
+            ),
+            for (final (i, row) in alternatives.indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    SizedBox(
+                      width: 76,
+                      child: Text(
+                        row.label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SelectableText(
+                        row.title,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ],
       ),
@@ -240,7 +302,7 @@ class InfoCard extends StatelessWidget {
 }
 
 class _StudioLink extends StatelessWidget {
-  const _StudioLink(this.studio);
+  const new(this.studio);
 
   final AniListStudio studio;
 
@@ -260,16 +322,14 @@ class _StudioLink extends StatelessWidget {
           children: [
             Text(
               studio.name,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
-                decorationColor: theme.colorScheme.primary,
+                fontWeight: FontWeight.w700,
               ),
             ),
             Icon(
               Icons.chevron_right_rounded,
-              size: 18,
+              size: 16,
               color: theme.colorScheme.primary,
             ),
           ],
@@ -280,7 +340,7 @@ class _StudioLink extends StatelessWidget {
 }
 
 class NextEpisodeCard extends ConsumerWidget {
-  const NextEpisodeCard({
+  const new({
     required this.next,
     required this.animeId,
     required this.title,
@@ -323,88 +383,129 @@ class NextEpisodeCard extends ConsumerWidget {
     final reminderOn = ref.watch(
       animeNotificationProvider.select((s) => s.contains(animeId)),
     );
+    final countdown = next.countdownAt(now);
+    final countdownColor = aired
+        ? colors.onPlanContainer
+        : urgent
+        ? colors.onDroppedContainer
+        : scheme.onPrimaryContainer;
 
-    return SectionCard(
-      title: 'Next Episode',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [scheme.primaryContainer, scheme.surfaceContainerLow],
+            stops: const [0, 0.85],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(detailCardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Episode ${next.episode}',
-                      style: theme.textTheme.titleMedium,
+              const SectionHeader('Next Episode', bottomPadding: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Episode ${next.episode}',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          date,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      date,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Flexible(
+                    child: Semantics(
+                      label: aired ? 'Aired' : 'in $countdown',
+                      excludeSemantics: true,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (aired || urgent) ...[
+                              Icon(
+                                aired
+                                    ? Icons.check_rounded
+                                    : Icons.warning_amber_rounded,
+                                size: 32,
+                                color: countdownColor,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                            ],
+                            Text(
+                              aired ? 'Aired' : countdown,
+                              style: theme.textTheme.displayMedium?.copyWith(
+                                color: countdownColor,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              InfoChip(
-                icon: aired
-                    ? Icons.check_rounded
-                    : urgent
-                    ? Icons.warning_amber_rounded
-                    : Icons.schedule_rounded,
-                label: aired ? 'Aired' : 'in ${next.countdownAt(now)}',
-                color: aired
-                    ? colors.onPlanContainer
-                    : urgent
-                    ? colors.onDroppedContainer
-                    : scheme.onPrimaryContainer,
-                background: aired
-                    ? colors.planContainer
-                    : urgent
-                    ? colors.droppedContainer
-                    : scheme.primaryContainer,
+              const SizedBox(height: 14),
+              ListTileTheme.merge(
+                horizontalTitleGap: AppSpacing.md,
+                minLeadingWidth: 24,
+                child: SwitchListTile(
+                  value: reminderOn,
+                  onChanged: (_) => _toggleReminder(context, ref),
+                  tileColor: scheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: AppSpacing.xs,
+                  ),
+                  secondary: Icon(
+                    reminderOn
+                        ? Icons.notifications_active
+                        : Icons.notifications_none,
+                    color: reminderOn ? colors.star : scheme.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    reminderOn
+                        ? 'Reminder on for episode ${next.episode}'
+                        : 'Remind me before it airs',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          SwitchListTile(
-            value: reminderOn,
-            onChanged: (_) => _toggleReminder(context, ref),
-            tileColor: scheme.surfaceContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.card - 4),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xs,
-            ),
-            secondary: Icon(
-              reminderOn
-                  ? Icons.notifications_active
-                  : Icons.notifications_none,
-              color: reminderOn ? colors.star : scheme.onSurfaceVariant,
-            ),
-            title: Text(
-              reminderOn
-                  ? 'Reminder on for episode ${next.episode}'
-                  : 'Remind me before it airs',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class RelatedCard extends StatelessWidget {
-  const RelatedCard({required this.related, super.key});
+  const new({required this.related, super.key});
 
   final List<RelatedAnime> related;
 
@@ -416,9 +517,9 @@ class RelatedCard extends StatelessWidget {
       title: 'Related Anime',
       trailing: '${related.length}',
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        detailCardPadding,
+        detailCardPadding,
+        detailCardPadding,
         AppSpacing.sm,
       ),
       child: Column(
@@ -430,46 +531,50 @@ class RelatedCard extends StatelessWidget {
                 'animeDetail',
                 pathParameters: {'id': '${item.node.id}'},
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    AppCachedImage(
-                      imageUrl: item.node.mainPicture?.medium ?? '',
-                      width: 44,
-                      height: 60,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      fallbackSize: 16,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.node.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          if ((item.relationTypeFormatted ?? '').isNotEmpty)
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 76),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      AppCachedImage(
+                        imageUrl: item.node.mainPicture?.medium ?? '',
+                        width: 44,
+                        height: 60,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        fallbackSize: 16,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              item.relationTypeFormatted!,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.primary,
+                              item.node.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                        ],
+                            if ((item.relationTypeFormatted ?? '').isNotEmpty)
+                              Text(
+                                item.relationTypeFormatted!,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -480,65 +585,8 @@ class RelatedCard extends StatelessWidget {
   }
 }
 
-class AltTitlesCard extends StatelessWidget {
-  const AltTitlesCard({required this.titles, super.key});
-
-  final AlternativeTitles titles;
-
-  static bool hasContent(AlternativeTitles? titles) =>
-      titles != null &&
-      ((titles.en?.isNotEmpty ?? false) ||
-          titles.synonyms.any((s) => s.isNotEmpty));
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <({String label, String title})>[
-      if (titles.en != null && titles.en!.isNotEmpty)
-        (label: 'English', title: titles.en!),
-      for (final synonym in titles.synonyms)
-        if (synonym.isNotEmpty) (label: 'Synonym', title: synonym),
-    ];
-    final theme = Theme.of(context);
-
-    return SectionCard(
-      title: 'Alternative Titles',
-      child: Column(
-        children: [
-          for (final row in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 96,
-                    child: Text(
-                      row.label,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: SelectableText(
-                      row.title,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class LinksCard extends StatelessWidget {
-  const LinksCard({required this.links, super.key});
+  const new({required this.links, super.key});
 
   final List<AniListExternalLink> links;
 
@@ -550,6 +598,7 @@ class LinksCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final colors = StatusColors.of(context);
     final style = {
       'INFO': (
         icon: Icons.language,
@@ -558,11 +607,11 @@ class LinksCard extends StatelessWidget {
       ),
       'STREAMING': (
         icon: Icons.play_circle_outline,
-        color: scheme.tertiaryContainer,
-        text: scheme.onTertiaryContainer,
+        color: colors.airingContainer,
+        text: colors.onAiringContainer,
       ),
       'SOCIAL': (
-        icon: Icons.public,
+        icon: Icons.link_rounded,
         color: scheme.surfaceContainer,
         text: scheme.onSurface,
       ),
@@ -570,6 +619,7 @@ class LinksCard extends StatelessWidget {
 
     return SectionCard(
       title: 'External Links',
+      padding: detailCardInsets,
       child: Wrap(
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
@@ -590,7 +640,7 @@ class LinksCard extends StatelessWidget {
 }
 
 class _LinkChip extends StatelessWidget {
-  const _LinkChip({
+  const new({
     required this.label,
     required this.url,
     required this.icon,
@@ -608,14 +658,36 @@ class _LinkChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       link: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        onTap: () async => launchUrl(Uri.parse(url)),
-        child: InfoChip(
-          label: label,
-          icon: icon,
-          color: textColor,
-          background: color,
+      child: Material(
+        color: color,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () async {
+            await launchUrl(Uri.parse(url));
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 16, color: textColor),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: textColor),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

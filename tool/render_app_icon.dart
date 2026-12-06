@@ -89,7 +89,7 @@ Future<Uint8List> _png(ui.Image image, {required bool alpha}) async {
       if (alpha) raw.addByte(rgba[i + 3]);
     }
   }
-  assert(channels == (alpha ? 4 : 3));
+  assert(channels == (alpha ? 4 : 3), 'the row layout follows the alpha flag');
 
   final out = BytesBuilder()..add([137, 80, 78, 71, 13, 10, 26, 10]);
   void chunk(String type, List<int> data) {
@@ -130,8 +130,9 @@ int _crc32(List<int> bytes) {
 }
 
 Future<void> _write(String path, ui.Image image, {required bool alpha}) async {
-  final file = File(path)..createSync(recursive: true);
-  file.writeAsBytesSync(await _png(image, alpha: alpha));
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(await _png(image, alpha: alpha));
 }
 
 void _legacy(ui.Canvas canvas, ui.Rect r) {
@@ -163,7 +164,7 @@ void main() {
       );
       await _write(
         '$dir/ic_launcher_background.png',
-        await _draw(layer, (c, r) => _gradient(c, r)),
+        await _draw(layer, _gradient),
         alpha: false,
       );
       await _write(
@@ -203,15 +204,15 @@ Future<void> _preview() async {
   const width = 1500;
   const height = 760;
   final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder);
-  canvas.drawRect(
-    const ui.Rect.fromLTWH(0, 0, width / 2, height + 0),
-    ui.Paint()..color = const ui.Color(0xFFF1F0F9),
-  );
-  canvas.drawRect(
-    const ui.Rect.fromLTWH(width / 2, 0, width / 2, height + 0),
-    ui.Paint()..color = const ui.Color(0xFF14121F),
-  );
+  final canvas = ui.Canvas(recorder)
+    ..drawRect(
+      const ui.Rect.fromLTWH(0, 0, width / 2, height + 0),
+      ui.Paint()..color = AppColors.light.surface,
+    )
+    ..drawRect(
+      const ui.Rect.fromLTWH(width / 2, 0, width / 2, height + 0),
+      ui.Paint()..color = AppColors.dark.surface,
+    );
 
   void tile(
     double x,
@@ -263,8 +264,18 @@ Future<void> _preview() async {
     );
   }
 
-  themed(780, 580, const ui.Color(0xFFD9D4FF), const ui.Color(0xFF2B2370));
-  themed(960, 580, const ui.Color(0xFF3A3470), const ui.Color(0xFFE6E0FF));
+  themed(
+    780,
+    580,
+    AppColors.light.primaryContainer,
+    AppColors.light.onPrimaryContainer,
+  );
+  themed(
+    960,
+    580,
+    AppColors.dark.primaryContainer,
+    AppColors.dark.onPrimaryContainer,
+  );
 
   final image = await recorder.endRecording().toImage(width, height);
   await _write('$_previewDir/sheet.png', image, alpha: false);

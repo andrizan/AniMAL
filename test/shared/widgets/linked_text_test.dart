@@ -348,7 +348,7 @@ void main() {
 class _FakeAniList extends Fake implements AniListClient {
   final asked = <int>[];
   final malIds = <int, int?>{};
-  Object? failure;
+  Exception? failure;
 
   @override
   Future<int?> getMalId(int anilistId) async {

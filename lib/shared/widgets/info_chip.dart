@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 /// A pill with an optional leading icon. Tonal by default; pass a
 /// [background] and [color] pair for a status tint. [dense] is the card size.
 class InfoChip extends StatelessWidget {
-  const InfoChip({
+  const new({
     required this.label,
     super.key,
     this.icon,
@@ -26,15 +26,15 @@ class InfoChip extends StatelessWidget {
     final textStyle = dense
         ? theme.textTheme.labelMedium
         : theme.textTheme.labelLarge;
-    final horizontal = dense ? 10.0 : 14.0;
+    final horizontal = dense ? 12.0 : 14.0;
     final leading = icon == null ? horizontal : horizontal - AppSpacing.xs;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
         leading,
-        dense ? 3 : 6,
+        dense ? 4 : 6,
         horizontal,
-        dense ? 3 : 6,
+        dense ? 4 : 6,
       ),
       decoration: BoxDecoration(
         color: background ?? theme.colorScheme.surfaceContainer,
@@ -44,8 +44,8 @@ class InfoChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: dense ? 12 : 16, color: foreground),
-            SizedBox(width: dense ? AppSpacing.xs : 6),
+            Icon(icon, size: dense ? 14 : 16, color: foreground),
+            const SizedBox(width: 6),
           ],
           Flexible(
             child: Text(

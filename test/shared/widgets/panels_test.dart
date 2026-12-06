@@ -1,3 +1,4 @@
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/shared/widgets/hero_panel.dart';
 import 'package:animal/shared/widgets/section_card.dart';
@@ -57,19 +58,66 @@ void main() {
     });
   });
 
-  testWidgets('HeroPanel wraps its child in the hero radius', (tester) async {
-    await _show(tester, const HeroPanel(child: Text('inside')));
+  group('HeroPanel', () {
+    testWidgets('only lays out its child by default', (tester) async {
+      await _show(tester, const HeroPanel(child: Text('inside')));
 
-    final box = tester.widget<Container>(
-      find.descendant(
-        of: find.byType(HeroPanel),
-        matching: find.byType(Container),
-      ),
-    );
-    final decoration = box.decoration! as BoxDecoration;
-    expect(find.text('inside'), findsOneWidget);
-    expect(decoration.borderRadius, BorderRadius.circular(AppRadius.hero));
-    expect(decoration.gradient, isNotNull);
+      expect(find.text('inside'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(HeroPanel),
+          matching: find.byType(Container),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('raised is the card that floats over the cover', (
+      tester,
+    ) async {
+      await _show(tester, const HeroPanel(raised: true, child: Text('inside')));
+
+      final box = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(HeroPanel),
+          matching: find.byType(Container),
+        ),
+      );
+      final scheme = Theme.of(tester.element(find.byType(HeroPanel)))
+          .colorScheme;
+      final decoration = box.decoration! as BoxDecoration;
+      expect(find.text('inside'), findsOneWidget);
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.hero));
+      expect(decoration.color, scheme.surfaceContainerLow);
+      expect(decoration.gradient, isNull);
+      expect(decoration.boxShadow, isNotEmpty);
+      expect(
+        box.padding,
+        const EdgeInsets.all(AppSpacing.page),
+        reason: 'the page gutter unless told otherwise',
+      );
+    });
+
+    testWidgets('takes a padding either way', (tester) async {
+      await _show(
+        tester,
+        const HeroPanel(padding: EdgeInsets.all(7), child: Text('inside')),
+      );
+
+      expect(
+        tester
+            .widget<Padding>(
+              find
+                  .descendant(
+                    of: find.byType(HeroPanel),
+                    matching: find.byType(Padding),
+                  )
+                  .first,
+            )
+            .padding,
+        const EdgeInsets.all(7),
+      );
+    });
   });
 
   group('StatHighlight', () {
@@ -86,6 +134,78 @@ void main() {
       expect(find.text('9.31'), findsOneWidget);
       expect(find.text('Score'), findsOneWidget);
       expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    });
+
+    testWidgets('is a card with a 36px icon tile, tinted for a star', (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        const StatHighlight(
+          value: '9.31',
+          label: 'Score',
+          icon: Icons.star_rounded,
+        ),
+      );
+
+      expect(find.byType(Card), findsOneWidget);
+      expect(tester.widget<Card>(find.byType(Card)).margin, EdgeInsets.zero);
+      final tile = find
+          .ancestor(
+            of: find.byIcon(Icons.star_rounded),
+            matching: find.byType(Container),
+          )
+          .first;
+      expect(tester.getSize(tile), const Size(36, 36));
+      final status = StatusColors.of(tester.element(tile));
+      expect(
+        (tester.widget<Container>(tile).decoration! as BoxDecoration).color,
+        status.upcomingContainer,
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.star_rounded)).color,
+        status.onUpcomingContainer,
+      );
+    });
+
+    testWidgets('another icon takes the soft accent, or the pair it is given', (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        const StatHighlight(
+          value: '#214',
+          label: 'Rank',
+          icon: Icons.trending_up_rounded,
+        ),
+      );
+      final scheme = Theme.of(tester.element(find.byType(Card))).colorScheme;
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.trending_up_rounded)).color,
+        scheme.onPrimaryContainer,
+      );
+
+      await _show(
+        tester,
+        const StatHighlight(
+          value: '#480',
+          label: 'Popularity',
+          icon: Icons.favorite_rounded,
+          iconBackground: Color(0xFF111111),
+          iconForeground: Color(0xFFEEEEEE),
+        ),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.favorite_rounded)).color,
+        const Color(0xFFEEEEEE),
+      );
+    });
+
+    testWidgets('has no icon tile without an icon', (tester) async {
+      await _show(tester, const StatHighlight(value: '#3', label: 'Rank'));
+
+      expect(find.byType(Icon), findsNothing);
+      expect(find.text('#3'), findsOneWidget);
     });
 
     testWidgets('shrinks a long value instead of overflowing', (tester) async {

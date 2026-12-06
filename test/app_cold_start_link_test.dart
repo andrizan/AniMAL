@@ -19,7 +19,7 @@ const _method = MethodChannel('com.llfbandit.app_links/messages');
 const _events = EventChannel('com.llfbandit.app_links/events');
 
 class _SlowAuth extends FakeAuthRepository {
-  _SlowAuth({required bool signedIn}) {
+  new({required bool signedIn}) {
     authenticated = signedIn;
   }
 
@@ -31,7 +31,7 @@ class _SlowAuth extends FakeAuthRepository {
 }
 
 class _Notifications extends Fake implements AnimeNotificationService {
-  _Notifications({this.launchId});
+  new({this.launchId});
 
   int? launchId;
 

@@ -84,8 +84,8 @@ void main() {
       const InfoChip(label: 'TV', icon: Icons.tv, dense: true),
     );
 
-    expect(_labelStyle(tester).fontSize!, lessThan(regularSize));
-    expect(tester.widget<Icon>(find.byIcon(Icons.tv)).size, 12);
+    expect(_labelStyle(tester).fontSize, lessThan(regularSize));
+    expect(tester.widget<Icon>(find.byIcon(Icons.tv)).size, 14);
     expect(
       tester.getSize(find.byType(InfoChip)).height,
       lessThan(regularHeight),

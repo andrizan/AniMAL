@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// shows "Aired". Under six hours it switches to the alert icon and the
 /// dropped tint, so urgency is not carried by colour alone.
 class CountdownBadge extends ConsumerWidget {
-  const CountdownBadge({
+  const new({
     required this.airingAt,
     required this.episode,
     super.key,

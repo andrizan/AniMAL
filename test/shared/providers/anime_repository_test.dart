@@ -42,8 +42,7 @@ void main() {
   late ProviderContainer container;
   late FakeAdapter adapter;
   late AnimeRepository repo;
-  FakeResponse Function(RequestOptions o) respond = (_) =>
-      const FakeResponse.json({});
+  late FakeResponse Function(RequestOptions o) respond;
 
   int calls(String pathPart) =>
       adapter.requests.where((o) => o.path.contains(pathPart)).length;
@@ -703,7 +702,7 @@ Ref _ref(ProviderContainer c) => c.read(_refProvider);
 final _refProvider = Provider<Ref>((ref) => ref);
 
 class _SaveFailingCache extends SqliteAnimeCache {
-  _SaveFailingCache(AppDatabase db) : super(db);
+  new(super._appDb);
 
   @override
   Future<void> saveAnimeRanking(
@@ -716,7 +715,7 @@ class _SaveFailingCache extends SqliteAnimeCache {
 }
 
 class _ThrowingAdapter implements HttpClientAdapter {
-  _ThrowingAdapter(this.type);
+  new(this.type);
 
   final DioExceptionType type;
 

@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 /// A tonal filled button. The filled-button theme reserves its focus ring
-/// colour for the primary fill, so the tonal variant brings its own.
+/// colour and its accent glow for the primary fill, so the tonal variant
+/// brings its own ring and sits flat.
 class TonalButton extends StatelessWidget {
-  const TonalButton({
+  const new({
     required this.onPressed,
     required this.child,
     super.key,
@@ -18,6 +19,7 @@ class TonalButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final ring = ButtonStyle(
+      elevation: const WidgetStatePropertyAll(0),
       side: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.focused)
             ? BorderSide(color: primary, width: 3)

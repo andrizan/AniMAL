@@ -117,19 +117,20 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 ## UI / UX Rules
 
 ### Shared UI
-- **Cards**: use plain `Card`; the look (radius `AppRadius.card` = 24, `surfaceContainerLow` fill, no border, a soft shadow in light mode only) comes from `cardTheme` in `core/theme/app_theme.dart`. `SectionCard` is the one exception: section blocks round to `AppRadius.hero` (28). Do not override colour or shape per screen. Layers are separated by tone, never by borders.
-- **Error / empty states**: use `ErrorView` (message + optional Retry) and `EmptyView` (icon, message, optional hint/Retry) from `shared/widgets/`. Do not hand-roll icon + text + button columns.
-- **Section titles**: use `SectionHeader` (`titleMedium` w700, optional trailing caption).
+- **Cards**: use plain `Card`; the look (radius `AppRadius.card` = 24, `surfaceContainerLow` fill, no border, one soft warm shadow, quieter in dark mode) comes from `cardTheme` in `core/theme/app_theme.dart`. `SectionCard` is the one exception: section blocks round to `AppRadius.hero` (28). Do not override colour or shape per screen. Layers are separated by tone, never by borders.
+- **Error / empty states**: use `ErrorView` (message + optional Retry) and `EmptyView` (icon, message, optional hint/Retry) from `shared/widgets/`. Both draw the icon on a rounded-square `StateTile` (soft accent for empty, dropped tint for failure); there is no mascot or illustration anywhere in the app. Do not hand-roll icon + text + button columns.
+- **Section titles**: use `SectionHeader` (`titleLarge` slot, 17/22 w700, optional trailing caption such as a count).
 - **Loading**: a full-area load is a centred `CircularProgressIndicator`; inside a card use a skeleton or `LinearProgressIndicator`.
 - **Chips**: `InfoChip` is the only pill (tonal by default, `dense` for cards). Status is never colour alone: `ListStatusChip` / `AiringStatusChip` in `shared/widgets/status_chip.dart` pair a tonal `StatusColors` container with an icon and a word; `CountdownBadge` switches to the alert icon and the dropped tint under six hours.
 - **Tabs**: `PillTabBar` takes `labels` (and `icons`) and builds the `Tab`s itself: the selected tab is the primary pill from `tabBarTheme`, the others get their own tonal pill; `segmented` swaps that for a tonal track with a raised card pill. Tests find tabs with `find.widgetWithText(Tab, label)`.
 - **Search**: no app bar; a tonal back button and the pill field share one row. Ranking cards carry `AnimeCard.rank` as a badge on the cover. MAL refuses a query under `ApiConstants.malSearchMinLength` (3) characters, so a query of two is answered by AniList instead (`AnimeRepository._searchShort`): hits without a MAL id are dropped, an anime MAL data is stored for is shown from that data (personal status included), and the results stay in memory because stored AniList data would replace MAL's. Under `ApiConstants.searchMinLength` (2) the page shows a hint and sends nothing. A failed search names its cause through `loadErrorMessage` (`core/network/load_error_message.dart`).
 - **Focus**: keyboard focus draws a 3px ring (`_focusRing` in `app_theme.dart`) on buttons, chips and segments and a primary tint on tabs and ink surfaces. Primary-filled buttons ring in `primaryContainer`; `TonalButton` (not `FilledButton.tonal`) is the tonal variant with its own primary ring.
 - **Motion**: every route is a 200 ms fade (`fadePage` in `core/router/app_router.dart`), zero when `MediaQuery.disableAnimations` is set; chart animations follow the same flag.
-- **Buttons**: primary `FilledButton` 52px, `TonalButton` for secondary actions, `TextButton` for inline ones; sort and filter are tonal menu pills (`Title ↑`, `All airing ▾`).
+- **Buttons**: primary `FilledButton` 52px (radius 18, soft accent glow), `TonalButton` for secondary actions, `TextButton` for inline ones; sort and filter are menu pills (`Title ↑`, `All airing ▾`). Progress bars are 10px rounded bars in the status colour.
+- **Navigation bar**: a floating rounded card 16px from the screen edges; the active destination is tinted `primaryContainer` with a heavier label, and labels are always shown.
 - **Controls on imagery**: `ScrimIconButton` (48px circle on `AppColors.overlayDarker`).
 - **Spacing and radius**: use `AppSpacing` (`xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32; `page` = 20 is the horizontal gutter of every page and list card) and `AppRadius` (`sm` 8, `md` 12, `lg` 16 inputs, `cover` 18, `card` 24, `hero` 28, `sheet` 32, `pill`) from `core/theme/app_spacing.dart` for page, card and container paddings and corners. Micro offsets inside a component may stay literal.
-- **Typography**: never set `fontSize`; pick a slot from `Theme.of(context).textTheme` and adjust only weight or colour with `copyWith`. `labelSmall` (12, w600) is the micro size for badges and chart labels; nothing is smaller than 12px. Tab labels come from `tabBarTheme`.
+- **Typography**: never set `fontSize`; pick a slot from `Theme.of(context).textTheme` and adjust only weight or colour. Change the weight with `AppTextStyles.withWeight(style, weight)`, not `copyWith(fontWeight:)` alone: google_fonts loads one file per weight, so `copyWith` keeps the slot's file and only fakes the weight. Colour goes through `copyWith`. `labelSmall` (12, w700) is the micro size for badges and chart labels; nothing is smaller than 12px. Titles and big numerals are w800. Tab labels come from `tabBarTheme`.
 - **Targets and semantics**: every control has a 48px hit area (`IconButton` inside a 44–48px box, `SizedBox(height: 48)` buttons). Icon-only buttons carry a `tooltip`; progress bars carry a `semanticsLabel` (the value must stay numeric, Flutter validates it).
 - `test/core/theme/design_rules_test.dart` fails on raw `fontSize`, `Colors.*`, `Color(0x...)` and hand-rolled error icons outside their allowed files.
 
@@ -171,15 +172,15 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - Cover image with gradient overlay (transparent top → surface bottom). The app bar title is hidden while the cover is expanded and fades in as it collapses (`_CollapsedTitle`), because the heading sits under the cover.
 - Back button: visible circle with white arrow (`ScrimIconButton`).
 - **Full-screen image viewer** on cover tap (zoom supported).
-- **Order = importance**, one `SectionCard` per block, 12 apart:
-  1. Header: `headlineMedium` title (a semantic header), Japanese title, `HeroPanel` with type/episodes/status/rating chips and score, rank, popularity.
+- Header, then nine cards 12 apart. Order = importance:
+  1. Header: `headlineMedium` title (a semantic header) on a card that floats over the cover, Japanese title, type/episodes/status/rating chips, then three even stat tiles (score with its rating count, rank, popularity) through `HeroPanel`.
   2. Your list: `MyListCard` (status and score picker buttons, `watched / total` with a progress bar, −/"Mark episode N watched"/+ row, remove) or the Add button (`Add to Watching`, or `Add to Plan to Watch` while the anime has not aired yet). The page edits the list only through these; typing an episode number is done from a list card's edit sheet.
   3. Next episode (AniList, when airing) with the reminder `SwitchListTile`; there is no bell in the app bar.
   4. Synopsis with genres (long synopsis collapses behind Read more).
-  5. Information: aired/airing, season, broadcast (`Fridays, 23:30 your time`), duration (`24 min per episode`), source, studios.
-  6. Videos (MAL `videos`: trailers and PVs, opened in the app that handles the link), then Gallery (MAL `pictures`, opened in `FullScreenGalleryViewer`). Both are horizontal lists inside a `SectionCard`, left out when MAL lists none, and ride on the detail request and its cache (`pictures_json`, `videos_json`).
-  7. Characters & voice actors, then staff (AniList).
-  8. Related anime, alternative titles, external links.
+  5. Information: aired/airing, season, broadcast (`Fridays, 23:30 your time`), duration (`24 min per episode`), source, studios, with Alternative Titles (English, synonyms) as a sub-section of the same card.
+  6. Characters & voice actors (character on the left, voice actor on the right, side by side), then staff (AniList).
+  7. Media: Videos (MAL `videos`: trailers and PVs, opened in the app that handles the link) and Gallery (MAL `pictures`, opened in `FullScreenGalleryViewer`) as two labelled horizontal rows of one `SectionCard`, each left out when MAL lists none, the card left out when both are empty. They ride on the detail request and its cache (`pictures_json`, `videos_json`).
+  8. Related anime, then external links.
 - Broadcast is stored in JST by MAL; show it converted to the device zone (day included) via `convertJstBroadcastToLocal`.
 - Characters & staff from **AniList** (not MAL). Their descriptions are markdown: `cleanAniListDescription` tidies them and `LinkedText(markdown: true)` draws bold, italic, strike-through and links; MAL text stays plain. A link to an AniList character, staff member, studio or anime opens that page in the app (`aniListLink`; an anime goes through `AniListClient.getMalId`); anything else, or a lookup that fails, opens in the browser.
 - 4 items default, "See All" button to expand.
@@ -187,25 +188,25 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 
 ### Profile Page
 - Real data from MAL `/users/@me`.
-- Header: avatar, name, one caption (`Member since March 2019 · Indonesia`), plus days watched, episodes and mean score. The connection state lives in Settings (the `Active` chip), not in the header.
+- Header: avatar, name, one caption (`Member since March 2019 · Indonesia`), plus days watched, episodes and mean score. The connection state lives in Settings (the `Active` chip), not in the header, and the header has no refresh button: the data refreshes when its cache expires and `Retry` appears on a failed load.
 - Library donut centred over 44px legend rows (dot, label, count, share); time invested as one bar per status sorted by days; then insight charts: score distribution and activity label only their highlighted bar, top genres, formats. Insights are computed from the cached user lists by `GetProfileInsights` (`profileInsightsProvider`), never from extra API calls.
 - API status rows stay on one line whatever the error. An error or rate limit says `Error (400) · tap for details` and the tap opens a dialog with the code, the full message, the counts and a Copy button; never put the raw message in the row.
-- Settings: the theme is a `SegmentedButton<ThemeMode>` (Light | Dark), styled by `segmentedButtonTheme`.
-- Charts are custom-painted widgets in `profile_charts.dart` (no chart dependency, to keep the APK small). Chart colours come from `AppColors` (`chartPalette`, status colours).
+- Settings: the theme is a `SegmentedButton<ThemeMode>` (Light | Dark), styled by `segmentedButtonTheme`. Logout is a full-width tonal button in the dropped tint.
+- Charts are custom-painted widgets in `profile_charts.dart` (no chart dependency, to keep the APK small). Chart colours come from `AppColors` (`chartPalette`, status colours); bars that are not highlighted use `StatusColors.mark` and the highlighted one the primary colour.
 
 ## Font
 
-- **Primary**: Figtree (400 body, 500 label, 600 title, 700 heading).
+- **Primary**: Plus Jakarta Sans only (400 body, 500 label, 600 label large, 700 title, 800 headings and big numerals).
 - **Fallback**: platform system font (Japanese text uses the OS CJK font).
 - Configured via `google_fonts` package in `core/theme/app_text_styles.dart`.
-- Figtree is bundled in `assets/google_fonts/` (400/500/600/700) and runtime
+- Plus Jakarta Sans is bundled in `assets/google_fonts/` (static 400 to 800, Latin subset, `PlusJakartaSans-<Weight>.ttf`) and runtime
   fetching is disabled in `main.dart`. Adding another weight requires adding
-  its `Figtree-<Weight>.ttf` file there.
+  its `PlusJakartaSans-<Weight>.ttf` file there. No second family is shipped.
 
 ## Theme
 
 - **Dark mode** by default (`ThemeMode.dark`).
-- Material 3 with hand-tuned lavender neutrals and an indigo accent (`primary`); the schemes in `app_colors.dart` are explicit, not seeded.
+- Material 3 with hand-tuned warm cream (light) and midnight (dark) neutrals and one Sky accent (`primary`, both the button fill and the link/active text colour); the schemes in `app_colors.dart` are explicit, not seeded.
 - Theme built in `core/theme/app_theme.dart` (not hardcoded in `app.dart`).
 - **Colors**: ALL colors MUST be defined in `lib/core/theme/app_colors.dart` — NEVER use raw `Colors.blue`, `Colors.green`, etc. Theme-aware colours come from `StatusColors.of(context)` (solid `list*` marks, `star`, and the `*Container` / `on*Container` pairs); static `AppColors.*` is only for overlays on imagery and the chart palettes.
 - **WCAG 2.2 AA**: every text pair is at least 4.5:1 and every icon, border or chart mark at least 3:1. When adding a colour, check it with the same formula and keep the five chart colours as a set (they are validated for colour-vision deficiency together).
@@ -213,7 +214,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 ## App icon
 
 - The mark is a check made of linked nodes (tracking, kept in step with its sources). It carries no logo of any service: never add MyAnimeList or AniList branding to it.
-- `AppMarkPainter` (`shared/widgets/app_mark.dart`) is the only source of the geometry; the login page shows it through `AppMark`.
+- `AppMarkPainter` (`shared/widgets/app_mark.dart`) is the only source of the geometry; the login page shows it through `AppMark`. The colours are the Sky gradient `AppColors.brandGradient`, a white glyph and the amber highlighted node `AppColors.markAccent`; change them there and nowhere else.
 - Launcher icons are generated, not drawn by hand: `flutter test tool/render_app_icon.dart` rewrites the Android (legacy, adaptive background/foreground/monochrome) and iOS (opaque, no alpha) files. Add `--dart-define=PREVIEW_DIR=<dir>` to write a contact sheet instead.
 
 ## README images

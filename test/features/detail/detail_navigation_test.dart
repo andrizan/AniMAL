@@ -1,5 +1,6 @@
 import 'package:animal/core/utils/format_utils.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
+import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_people.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_sections.dart';
@@ -291,9 +292,69 @@ void main() {
       expect(find.text('1h 30m per episode'), findsOneWidget);
     });
 
+    testWidgets('alternative titles are a sub-section of the card', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        const InfoCard(
+          detail: AnimeDetail(
+            id: 1,
+            title: 'Frieren',
+            startDate: '2023-09-29',
+            alternativeTitles: AlternativeTitles(
+              ja: 'x',
+              en: "Frieren: Beyond Journey's End",
+              synonyms: ['Frieren', ''],
+            ),
+          ),
+          studios: [],
+        ),
+      );
+
+      expect(find.text('Information'), findsOneWidget);
+      expect(find.text('Alternative Titles'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
+      expect(find.text('Synonym'), findsOneWidget);
+      expect(find.text("Frieren: Beyond Journey's End"), findsOneWidget);
+    });
+
+    testWidgets('no sub-section without an English title or synonym', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        const InfoCard(
+          detail: AnimeDetail(
+            id: 1,
+            title: 'Frieren',
+            startDate: '2023-09-29',
+            alternativeTitles: AlternativeTitles(ja: 'x', synonyms: ['']),
+          ),
+          studios: [],
+        ),
+      );
+
+      expect(find.text('Alternative Titles'), findsNothing);
+    });
+
     group('hasContent', () {
       test('is false for an anime we know nothing about', () {
         expect(InfoCard.hasContent(detail(), const []), isFalse);
+      });
+
+      test('alternative titles alone are enough', () {
+        expect(
+          InfoCard.hasContent(
+            const AnimeDetail(
+              id: 1,
+              title: 'Frieren',
+              alternativeTitles: AlternativeTitles(synonyms: ['Alt']),
+            ),
+            const [],
+          ),
+          isTrue,
+        );
       });
 
       test('any single fact is enough', () {

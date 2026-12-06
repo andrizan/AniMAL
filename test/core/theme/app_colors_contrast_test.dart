@@ -145,9 +145,101 @@ void main() {
           greaterThanOrEqualTo(_nonText),
           reason: 'outline on the page background',
         );
+        expect(
+          _contrast(scheme.outline, scheme.surfaceContainer),
+          greaterThanOrEqualTo(_nonText),
+          reason: 'outline on the tonal fill',
+        );
+      });
+
+      test('the Sky accent reads as text on the page, card and tonal fill', () {
+        for (final (surfaceName, surface) in surfaces.take(3)) {
+          expect(
+            _contrast(scheme.primary, surface),
+            greaterThanOrEqualTo(_text),
+            reason: 'primary on $surfaceName',
+          );
+        }
+      });
+
+      test(
+        'the Sky accent still clears 3:1 as a mark on its soft container',
+        () {
+          expect(
+            _contrast(scheme.primary, scheme.primaryContainer),
+            greaterThanOrEqualTo(_nonText),
+          );
+        },
+      );
+
+      test('the accent label and the soft pair read on their fills', () {
+        expect(
+          _contrast(scheme.onPrimary, scheme.primary),
+          greaterThanOrEqualTo(_text),
+        );
+        expect(
+          _contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+          greaterThanOrEqualTo(_enhancedText),
+        );
+        expect(
+          _contrast(scheme.onSurface, scheme.primaryContainer),
+          greaterThanOrEqualTo(_enhancedText),
+        );
+        expect(
+          _contrast(scheme.onSurfaceVariant, scheme.primaryContainer),
+          greaterThanOrEqualTo(_text),
+        );
+      });
+
+      test('error text reads on the page, card and tonal fill', () {
+        for (final (surfaceName, surface) in surfaces.take(3)) {
+          expect(
+            _contrast(scheme.error, surface),
+            greaterThanOrEqualTo(_text),
+            reason: 'error on $surfaceName',
+          );
+        }
+      });
+
+      test('the snackbar action reads as text on the inverse surface', () {
+        expect(
+          _contrast(scheme.inversePrimary, scheme.inverseSurface),
+          greaterThanOrEqualTo(_text),
+        );
+      });
+
+      test('the neutral ladder steps from page to card to tonal to high', () {
+        final steps = [
+          scheme.surface,
+          scheme.surfaceContainerLow,
+          scheme.surfaceContainer,
+          scheme.surfaceContainerHigh,
+          scheme.surfaceContainerHighest,
+        ];
+
+        expect(steps.toSet(), hasLength(steps.length));
+        expect(scheme.surfaceBright, scheme.surfaceContainerLow);
+        expect(scheme.surfaceContainerLowest, scheme.surfaceContainerLow);
+        expect(scheme.secondaryContainer, scheme.surfaceContainer);
+      });
+
+      test('the accent is Sky, not the retired indigo', () {
+        final hsl = HSLColor.fromColor(scheme.primary);
+
+        expect(hsl.hue, inInclusiveRange(200, 225));
       });
     });
   }
+
+  test('light neutrals are warm cream, dark neutrals are midnight', () {
+    final cream = HSLColor.fromColor(AppColors.light.surface);
+    final midnight = HSLColor.fromColor(AppColors.dark.surface);
+
+    expect(cream.hue, inInclusiveRange(15, 45));
+    expect(cream.lightness, greaterThan(0.9));
+    expect(midnight.hue, inInclusiveRange(210, 240));
+    expect(midnight.lightness, lessThan(0.15));
+  });
 
   for (final (name, status, scheme) in [
     ('light', AppColors.lightStatus, AppColors.light),
@@ -170,6 +262,47 @@ void main() {
             reason: label,
           );
         }
+      });
+
+      test('solid marks clear 3:1 on the tonal fill and the page', () {
+        for (final (label, color) in [
+          ('watching', status.listWatching),
+          ('completed', status.listCompleted),
+          ('on hold', status.listOnHold),
+          ('dropped', status.listDropped),
+          ('plan to watch', status.listPlanToWatch),
+          ('star', status.star),
+          ('neutral chart mark', status.mark),
+        ]) {
+          expect(
+            _contrast(color, scheme.surfaceContainer),
+            greaterThanOrEqualTo(_nonText),
+            reason: '$label on the tonal fill',
+          );
+          expect(
+            _contrast(color, scheme.surface),
+            greaterThanOrEqualTo(_nonText),
+            reason: '$label on the page',
+          );
+        }
+      });
+
+      test('the neutral chart mark clears 3:1 on the card', () {
+        expect(
+          _contrast(status.mark, scheme.surfaceContainerLow),
+          greaterThanOrEqualTo(_nonText),
+        );
+      });
+
+      test('the star reads as text on the card and the tonal fill', () {
+        expect(
+          _contrast(status.star, scheme.surfaceContainerLow),
+          greaterThanOrEqualTo(_text),
+        );
+        expect(
+          _contrast(status.star, scheme.surfaceContainer),
+          greaterThanOrEqualTo(_text),
+        );
       });
 
       test('solid marks and the star clear 3:1 on the card', () {
@@ -231,6 +364,40 @@ void main() {
       }
     });
 
+    test('each colour also clears 3:1 on the tonal fill of its theme', () {
+      for (final color in AppColors.chartPalette) {
+        expect(
+          _contrast(color, AppColors.light.surfaceContainer),
+          greaterThanOrEqualTo(_nonText),
+          reason: '$color on the light tonal fill',
+        );
+      }
+      for (final color in AppColors.chartPaletteDark) {
+        expect(
+          _contrast(color, AppColors.dark.surfaceContainer),
+          greaterThanOrEqualTo(_nonText),
+          reason: '$color on the dark tonal fill',
+        );
+      }
+    });
+
+    test('keep the order completed, watching, on hold, dropped, plan', () {
+      expect(AppColors.chartPalette, [
+        AppColors.lightStatus.listCompleted,
+        AppColors.lightStatus.listWatching,
+        AppColors.lightStatus.listOnHold,
+        AppColors.lightStatus.listDropped,
+        AppColors.lightStatus.listPlanToWatch,
+      ]);
+      expect(AppColors.chartPaletteDark, [
+        AppColors.darkStatus.listCompleted,
+        AppColors.darkStatus.listWatching,
+        AppColors.darkStatus.listOnHold,
+        AppColors.darkStatus.listDropped,
+        AppColors.darkStatus.listPlanToWatch,
+      ]);
+    });
+
     test('match the list status marks they stand for', () {
       expect(
         AppColors.chartPalette.toSet(),
@@ -279,12 +446,38 @@ void main() {
       () {
         for (final end in AppColors.brandGradient) {
           expect(
-            _contrast(AppColors.iconLight, end),
+            _contrast(AppColors.markGlyph, end),
             greaterThanOrEqualTo(_nonText),
             reason: '$end',
           );
         }
+        expect(
+          _contrast(AppColors.markGlyph, AppColors.brandGradient.first),
+          greaterThanOrEqualTo(3.9),
+        );
+        expect(
+          _contrast(AppColors.markGlyph, AppColors.brandGradient.last),
+          greaterThanOrEqualTo(8),
+        );
       },
     );
+
+    test('the brand tile is Sky and the end node is amber', () {
+      final start = HSLColor.fromColor(AppColors.brandGradient.first);
+      final end = HSLColor.fromColor(AppColors.brandGradient.last);
+      final accent = HSLColor.fromColor(AppColors.markAccent);
+
+      expect(start.hue, inInclusiveRange(200, 225));
+      expect(end.hue, inInclusiveRange(200, 225));
+      expect(accent.hue, inInclusiveRange(35, 50));
+      expect(AppColors.markGlyph, const Color(0xFFFFFFFF));
+    });
+
+    test('the amber node holds 3:1 on the darker half of the tile', () {
+      expect(
+        _contrast(AppColors.markAccent, AppColors.brandGradient.last),
+        greaterThanOrEqualTo(_nonText),
+      );
+    });
   });
 }

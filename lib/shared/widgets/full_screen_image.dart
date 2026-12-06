@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
@@ -7,11 +5,7 @@ import 'package:animal/shared/widgets/scrim_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FullScreenImageViewer extends StatelessWidget {
-  const FullScreenImageViewer({
-    required this.imageUrl,
-    super.key,
-    this.heroTag,
-  });
+  const new({required this.imageUrl, super.key, this.heroTag});
 
   final String imageUrl;
   final String? heroTag;
@@ -21,18 +15,16 @@ class FullScreenImageViewer extends StatelessWidget {
     required String imageUrl,
     String? heroTag,
   }) {
-    unawaited(
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          opaque: false,
-          barrierDismissible: true,
-          barrierColor: AppColors.barrier,
-          pageBuilder: (_, _, _) =>
-              FullScreenImageViewer(imageUrl: imageUrl, heroTag: heroTag),
-          transitionsBuilder: (_, animation, _, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: AppColors.barrier,
+        pageBuilder: (_, _, _) =>
+            FullScreenImageViewer(imageUrl: imageUrl, heroTag: heroTag),
+        transitionsBuilder: (_, animation, _, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
       ),
     );
   }

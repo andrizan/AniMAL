@@ -1,6 +1,8 @@
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
 import 'package:animal/shared/widgets/section_header.dart';
+import 'package:animal/shared/widgets/state_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,18 +11,38 @@ Future<void> _show(WidgetTester tester, Widget child) =>
 
 void main() {
   group('ErrorView', () {
-    testWidgets('shows the message with the error icon in the error colour', (
+    testWidgets('shows the message on a dropped-tint icon tile', (
       tester,
     ) async {
       await _show(tester, const ErrorView(message: 'Failed to load things'));
 
       expect(find.text('Failed to load things'), findsOneWidget);
-      final icon = tester.widget<Icon>(find.byIcon(Icons.error_outline));
-      expect(icon.size, 48);
-      expect(
-        icon.color,
-        Theme.of(tester.element(find.byType(ErrorView))).colorScheme.error,
+      final status = StatusColors.of(tester.element(find.byType(ErrorView)));
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.size, 34);
+      expect(icon.color, status.onDroppedContainer);
+      final tile = tester.widget<Container>(
+        find.ancestor(of: find.byType(Icon), matching: find.byType(Container)),
       );
+      expect(tester.getSize(find.byType(StateTile)), const Size(76, 76));
+      expect(
+        (tile.decoration! as BoxDecoration).color,
+        status.droppedContainer,
+      );
+    });
+
+    testWidgets('takes its own icon and a hint', (tester) async {
+      await _show(
+        tester,
+        const ErrorView(
+          message: 'Failed to load things',
+          hint: 'Check your connection.',
+          icon: Icons.wifi_off_rounded,
+        ),
+      );
+
+      expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
+      expect(find.text('Check your connection.'), findsOneWidget);
     });
 
     testWidgets('offers Retry only when it can retry', (tester) async {
@@ -50,6 +72,26 @@ void main() {
       );
 
       expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
+      final scheme = Theme.of(tester.element(find.byType(EmptyView)))
+          .colorScheme;
+      expect(tester.widget<Icon>(find.byType(Icon)).size, 34);
+      expect(
+        tester.widget<Icon>(find.byType(Icon)).color,
+        scheme.onPrimaryContainer,
+      );
+      expect(
+        (tester
+                    .widget<Container>(
+                      find.ancestor(
+                        of: find.byType(Icon),
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color,
+        scheme.primaryContainer,
+      );
       expect(find.text('Nothing here'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
     });
@@ -81,6 +123,43 @@ void main() {
       await tester.tap(find.text('Retry'));
 
       expect(retried, 1);
+    });
+  });
+
+  group('StateTile', () {
+    testWidgets('scales its corners and icon with its size', (tester) async {
+      await _show(
+        tester,
+        const Center(child: StateTile(icon: Icons.check, size: 100)),
+      );
+
+      expect(tester.getSize(find.byType(StateTile)), const Size(100, 100));
+      expect(tester.widget<Icon>(find.byType(Icon)).size, 45);
+      final box = tester.widget<Container>(
+        find.ancestor(of: find.byType(Icon), matching: find.byType(Container)),
+      );
+      expect(
+        (box.decoration! as BoxDecoration).borderRadius,
+        BorderRadius.circular(34),
+      );
+    });
+
+    testWidgets('takes a status pair', (tester) async {
+      await _show(
+        tester,
+        const Center(
+          child: StateTile(
+            icon: Icons.check,
+            background: Color(0xFF123456),
+            foreground: Color(0xFFABCDEF),
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<Icon>(find.byType(Icon)).color,
+        const Color(0xFFABCDEF),
+      );
     });
   });
 

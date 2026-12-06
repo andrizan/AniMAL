@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 /// A titled block on a page: the card look from `cardTheme` with the larger
 /// `AppRadius.hero` corners that section blocks use.
 class SectionCard extends StatelessWidget {
-  const SectionCard({
+  const new({
     required this.child,
     super.key,
     this.title,
@@ -35,7 +35,7 @@ class SectionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (title != null)
-              SectionHeader(title!, trailing: trailing, bottomPadding: 16),
+              SectionHeader(title!, trailing: trailing, bottomPadding: 14),
             child,
           ],
         ),

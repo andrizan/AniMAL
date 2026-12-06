@@ -7,10 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeNotificationService extends Fake implements AnimeNotificationService {
-  FakeNotificationService({
-    this.granted = true,
-    this.result = ScheduleResult.scheduled,
-  });
+  new({this.granted = true, this.result = ScheduleResult.scheduled});
 
   bool granted;
   ScheduleResult result;
@@ -74,7 +71,7 @@ class FakeNotificationService extends Fake implements AnimeNotificationService {
 
 class _AniList extends Fake implements AniListClient {
   final asked = <List<int>>[];
-  Object? failure;
+  Exception? failure;
   Map<int, ({String? status, List<AniListNextAiring> episodes})> answer = {};
 
   @override

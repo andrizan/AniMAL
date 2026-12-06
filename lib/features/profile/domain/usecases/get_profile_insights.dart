@@ -3,7 +3,7 @@ import 'package:animal/data/models/anime.dart';
 import 'package:animal/features/profile/domain/entities/profile_insights.dart';
 
 class GetProfileInsights {
-  const GetProfileInsights();
+  const new();
 
   static const activityMonths = 12;
 

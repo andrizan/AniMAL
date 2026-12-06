@@ -5,19 +5,13 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 class FakeResponse {
-  const FakeResponse.json(
-    Object? body, {
-    this.status = 200,
-    this.headers = const {},
-  }) : raw = null,
-       _json = body;
+  const new json(Object? body, {this.status = 200, this.headers = const {}})
+    : raw = null,
+      _json = body;
 
-  const FakeResponse.raw(
-    String body, {
-    this.status = 200,
-    this.headers = const {},
-  }) : raw = body,
-       _json = null;
+  const new raw(String body, {this.status = 200, this.headers = const {}})
+    : raw = body,
+      _json = null;
 
   final int status;
   final Map<String, List<String>> headers;
@@ -30,7 +24,7 @@ class FakeResponse {
 typedef FakeHandler = FutureOr<FakeResponse> Function(RequestOptions options);
 
 class FakeAdapter implements HttpClientAdapter {
-  FakeAdapter(this.handler);
+  new(this.handler);
 
   final FakeHandler handler;
   final List<RequestOptions> requests = [];

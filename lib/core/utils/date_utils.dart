@@ -42,8 +42,8 @@ const _weekDays = <String>[
   'sunday',
 ];
 
-/// A weekday and clock time in the device zone. [day] is a lower-case English
-/// weekday name and [time] is `HH:mm`.
+/// A weekday and clock time in the device zone. `day` is a lower-case English
+/// weekday name and `time` is `HH:mm`.
 typedef AirSlot = ({String day, String time});
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');

@@ -10,7 +10,7 @@ import 'package:logger/logger.dart';
 
 import '../../support/fake_adapter.dart';
 
-const _newToken = {
+const Map<String, Object> _newToken = {
   'access_token': 'new-access',
   'refresh_token': 'new-refresh',
   'expires_in': 3600,

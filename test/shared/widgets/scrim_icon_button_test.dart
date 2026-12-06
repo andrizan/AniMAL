@@ -65,6 +65,44 @@ void main() {
     );
   });
 
+  testWidgets('raised is a card circle with a soft shadow and an ink icon', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScrimIconButton(
+            icon: Icons.arrow_back_rounded,
+            onPressed: () {},
+            raised: true,
+          ),
+        ),
+      ),
+    );
+
+    final scheme = Theme.of(tester.element(find.byType(ScrimIconButton)))
+        .colorScheme;
+    final decoration =
+        tester
+                .widget<DecoratedBox>(
+                  find
+                      .descendant(
+                        of: find.byType(ScrimIconButton),
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                )
+                .decoration
+            as BoxDecoration;
+    expect(decoration.color, scheme.surfaceContainerLow);
+    expect(decoration.shape, BoxShape.circle);
+    expect(decoration.boxShadow, isNotEmpty);
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.arrow_back_rounded)).color,
+      scheme.onSurface,
+    );
+  });
+
   testWidgets('shows its tooltip', (tester) async {
     await _show(tester, onPressed: () {}, tooltip: 'Back');
 
