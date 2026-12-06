@@ -1,3 +1,27 @@
+## [2.18.0] - 2026-12-06
+
+### Bug Fixes
+
+- Ask MAL for three letters at least and say why a search failed
+- Keep API status errors on one line and show them on tap
+
+### Chores
+
+- Bump version to 2.17.0+25 [skip ci]
+- Upgrade packages and pin CI to Flutter 3.50.2
+
+### Documentation
+
+- Record the search, description and API status rules
+- Record search filters, history and the year in review
+
+### Features
+
+- Draw the markdown in character and staff descriptions
+- Follow reminders, search short queries on AniList and open its links in the app
+- Apply the soft redesign with a Sky accent and Plus Jakarta Sans
+- Filter results by format, status and year and keep recent searches
+- Add a year in review card
 ## [2.17.0] - 2026-11-16
 
 ### Chores
