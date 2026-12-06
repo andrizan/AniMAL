@@ -95,12 +95,19 @@ class AnimeRepository {
       if (anilist == null) return const <Anime>[];
       final hits = await anilist.searchAnime(query, limit: limit);
       final results = <Anime>[
-        for (final hit in hits)
-          await _cache.getCachedAnime(hit.malId) ?? animeFromSearchHit(hit),
+        for (final hit in hits) await _shortSearchHit(hit),
       ];
       _shortSearches[key] = (at: DateTime.now(), results: results);
       return results;
     });
+  }
+
+  Future<Anime> _shortSearchHit(AniListSearchHit hit) async {
+    final stored = await _cache.getCachedAnime(hit.malId);
+    if (stored == null) return animeFromSearchHit(hit);
+    return stored.startYear == null
+        ? stored.copyWith(startYear: hit.startYear)
+        : stored;
   }
 
   Future<List<Anime>> getSeasonalAnime({

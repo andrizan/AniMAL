@@ -21,6 +21,8 @@ class MalApiClient {
       'num_scoring_users,genres,broadcast,related_anime,my_list_status,'
       'start_season,average_episode_duration,pictures,videos';
 
+  static const _searchFields = '$_listFields,start_date,start_season';
+
   static const _userListFields = '$_listFields,broadcast,my_list_status';
 
   static const _scheduleFields = '$_listFields,broadcast,start_season';
@@ -31,7 +33,7 @@ class MalApiClient {
       queryParameters: {
         'q': query,
         'limit': limit,
-        'fields': _listFields,
+        'fields': _searchFields,
         'nsfw': true,
       },
     );

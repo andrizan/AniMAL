@@ -34,6 +34,7 @@ class CacheMappers {
       'status': a.status,
       'rating': a.rating,
       'media_type': a.mediaType,
+      'start_year': a.startYear,
       'broadcast_day_of_week': a.broadcast?.dayOfWeek,
       'broadcast_start_time': a.broadcast?.startTime,
       'my_list_status_json': a.myListStatus == null
@@ -61,6 +62,7 @@ class CacheMappers {
       status: row['status'] as String?,
       rating: row['rating'] as String?,
       mediaType: row['media_type'] as String?,
+      startYear: row['start_year'] as int?,
       broadcast:
           row['broadcast_day_of_week'] == null &&
               row['broadcast_start_time'] == null

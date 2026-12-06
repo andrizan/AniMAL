@@ -340,4 +340,34 @@ void main() {
       );
     });
   });
+
+  group('MalApiClient.searchAnime', () {
+    test('asks for the start date and season the year filter needs', () async {
+      final adapter = FakeAdapter(
+        (o) => const FakeResponse.json({
+          'data': [
+            {
+              'node': {
+                'id': 1,
+                'title': 'T1',
+                'start_date': '2023-09-29',
+                'start_season': {'year': 2023, 'season': 'fall'},
+              },
+            },
+          ],
+        }),
+      );
+      final dio = fakeDio(adapter, baseUrl: 'https://example.test');
+
+      final out = await MalApiClient(dio).searchAnime('frieren', limit: 100);
+
+      final query = adapter.requests.single.queryParameters;
+      expect(query['limit'], 100);
+      expect(
+        (query['fields'] as String).split(','),
+        containsAll(['start_date', 'start_season', 'media_type', 'status']),
+      );
+      expect(out.single.startYear, 2023);
+    });
+  });
 }

@@ -6,6 +6,18 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'anime.freezed.dart';
 part 'anime.g.dart';
 
+Object? _readStartYear(Map<dynamic, dynamic> json, String key) {
+  final stored = json[key];
+  if (stored is int) return stored;
+  final date = json['start_date'];
+  if (date is String && date.length >= 4) {
+    final year = int.tryParse(date.substring(0, 4));
+    if (year != null) return year;
+  }
+  final season = json['start_season'];
+  return season is Map ? season['year'] : null;
+}
+
 @freezed
 sealed class Anime with _$Anime {
   const factory({
@@ -23,6 +35,7 @@ sealed class Anime with _$Anime {
     @JsonKey(name: 'alternative_titles') AlternativeTitles? alternativeTitles,
     @Default([]) List<Genre> genres,
     @JsonKey(name: 'my_list_status') MyListStatus? myListStatus,
+    @JsonKey(name: 'start_year', readValue: _readStartYear) int? startYear,
   }) = _Anime;
 
   factory fromJson(Map<String, dynamic> json) => _$AnimeFromJson(json);

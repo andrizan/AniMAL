@@ -95,6 +95,65 @@ void main() {
       expect(calls('/anime'), 2);
     });
 
+    test('caches each limit on its own, and a limit only once', () async {
+      await repo.searchAnime('naruto', limit: 100);
+      await repo.searchAnime('naruto');
+      await repo.searchAnime('naruto', limit: 100);
+      await repo.searchAnime('naruto');
+
+      expect(calls('/anime'), 2);
+      expect(adapter.requests.map((o) => o.queryParameters['limit']), [
+        100,
+        20,
+      ]);
+    });
+
+    test(
+      'keeps the year an anime started when it is read back from the cache',
+      () async {
+        respond = (_) => const FakeResponse.json({
+          'data': [
+            {
+              'node': {'id': 1, 'title': 'A', 'start_date': '2008-04-05'},
+            },
+            {
+              'node': {
+                'id': 2,
+                'title': 'B',
+                'start_season': {'year': 2011, 'season': 'winter'},
+              },
+            },
+            {
+              'node': {'id': 3, 'title': 'C'},
+            },
+          ],
+        });
+
+        final fresh = await repo.searchAnime('naruto', limit: 100);
+        final cached = await repo.searchAnime('naruto', limit: 100);
+
+        expect(calls('/anime'), 1);
+        expect(fresh.map((a) => a.startYear), [2008, 2011, null]);
+        expect(cached.map((a) => a.startYear), [2008, 2011, null]);
+      },
+    );
+
+    test('a later list without the year does not erase it', () async {
+      respond = (_) => const FakeResponse.json({
+        'data': [
+          {
+            'node': {'id': 1, 'title': 'A', 'start_date': '2008-04-05'},
+          },
+        ],
+      });
+      await repo.searchAnime('naruto', limit: 100);
+
+      respond = (_) => FakeResponse.json(_list([1]));
+      await repo.getAnimeRanking();
+
+      expect((await cache.getCachedAnime(1))?.startYear, 2008);
+    });
+
     test('merges concurrent identical searches into one request', () async {
       await Future.wait([
         repo.searchAnime('xxx'),
@@ -120,6 +179,7 @@ void main() {
       int? episodes = 12,
       num? score = 67,
       String? format = 'TV',
+      int? year = 2025,
     }) => {
       'idMal': idMal,
       'title': {'romaji': romaji, 'english': english, 'native': 'ネイティブ'},
@@ -128,6 +188,7 @@ void main() {
       'episodes': episodes,
       'averageScore': score,
       'format': format,
+      'startDate': {'year': year, 'month': null, 'day': null},
     };
 
     int anilistCalls() => anilistAdapter.requests.length;
@@ -186,6 +247,38 @@ void main() {
       expect(hit.status, 'currently_airing');
       expect(hit.mediaType, 'tv');
       expect(hit.myListStatus, isNull);
+    });
+
+    test('a hit carries the year it started', () async {
+      anilistMedia = [
+        media(1, 'Dated', year: 2021),
+        media(2, 'Undated', year: null),
+      ];
+
+      final results = await withAniList.searchAnime('fx');
+
+      expect(results.map((a) => a.startYear), [2021, null]);
+    });
+
+    test('a stored anime without a year takes the one AniList knows', () async {
+      await cache.saveUserAnimeList('watching', 50, 0, [
+        const Anime(id: 63337, title: 'FX Senshi Kurumi-chan', mean: 7.16),
+      ]);
+
+      final hit = (await withAniList.searchAnime('fx')).single;
+
+      expect(hit.mean, 7.16);
+      expect(hit.startYear, 2025);
+    });
+
+    test('a stored anime keeps the year MAL gave it', () async {
+      await cache.saveSearchResults('frieren', 100, [
+        const Anime(id: 63337, title: 'FX Senshi Kurumi-chan', startYear: 2019),
+      ]);
+
+      final hit = (await withAniList.searchAnime('fx')).single;
+
+      expect(hit.startYear, 2019);
     });
 
     test('an anime AniList cannot map to MAL is left out', () async {

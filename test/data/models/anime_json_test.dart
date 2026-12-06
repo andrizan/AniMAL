@@ -76,6 +76,8 @@ Map<String, dynamic> _malDetail() => {
 };
 
 void main() {
+  _animeStartYearTests();
+
   group('AnimeDetail.fromJson', () {
     late AnimeDetail detail;
 
@@ -276,6 +278,52 @@ void main() {
           'videos',
         ]),
       );
+    });
+  });
+}
+
+void _animeStartYearTests() {
+  group('Anime.fromJson start year', () {
+    Anime parse(Map<String, dynamic> extra) =>
+        Anime.fromJson({'id': 1, 'title': 'A', ...extra});
+
+    test('comes from a full start date', () {
+      expect(parse({'start_date': '2023-09-29'}).startYear, 2023);
+    });
+
+    test('comes from a start date that is only a year or a month', () {
+      expect(parse({'start_date': '2027'}).startYear, 2027);
+      expect(parse({'start_date': '2026-10'}).startYear, 2026);
+    });
+
+    test('falls back to the start season', () {
+      expect(
+        parse({
+          'start_season': {'year': 2024, 'season': 'winter'},
+        }).startYear,
+        2024,
+      );
+    });
+
+    test('prefers the start date over the start season', () {
+      expect(
+        parse({
+          'start_date': '2023-12-31',
+          'start_season': {'year': 2024, 'season': 'winter'},
+        }).startYear,
+        2023,
+      );
+    });
+
+    test('is absent when MAL knows neither', () {
+      expect(parse({}).startYear, isNull);
+      expect(parse({'start_date': 'soon'}).startYear, isNull);
+    });
+
+    test('survives being written out and read back', () {
+      final anime = parse({'start_date': '2008-04-05'});
+
+      expect(Anime.fromJson(_wire(anime)).startYear, 2008);
     });
   });
 }

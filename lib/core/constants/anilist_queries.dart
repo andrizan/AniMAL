@@ -59,6 +59,7 @@ abstract final class AniListQueries {
           episodes
           averageScore
           format
+          startDate { year }
         }
       }
     }

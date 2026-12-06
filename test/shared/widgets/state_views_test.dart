@@ -124,6 +124,28 @@ void main() {
 
       expect(retried, 1);
     });
+
+    testWidgets('the action takes its own label and icon', (tester) async {
+      var cleared = 0;
+      await _show(
+        tester,
+        EmptyView(
+          icon: Icons.search_off,
+          message: 'No results',
+          onRetry: () => cleared++,
+          actionLabel: 'Clear filters',
+          actionIcon: Icons.filter_alt_off_rounded,
+        ),
+      );
+
+      expect(find.text('Retry'), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+      expect(find.byIcon(Icons.filter_alt_off_rounded), findsOneWidget);
+
+      await tester.tap(find.text('Clear filters'));
+
+      expect(cleared, 1);
+    });
   });
 
   group('StateTile', () {

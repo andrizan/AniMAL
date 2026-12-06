@@ -35,6 +35,7 @@ _Anime _$AnimeFromJson(Map<String, dynamic> json) => _Anime(
   myListStatus: json['my_list_status'] == null
       ? null
       : MyListStatus.fromJson(json['my_list_status'] as Map<String, dynamic>),
+  startYear: (_readStartYear(json, 'start_year') as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$AnimeToJson(_Anime instance) => <String, dynamic>{
@@ -52,6 +53,7 @@ Map<String, dynamic> _$AnimeToJson(_Anime instance) => <String, dynamic>{
   'alternative_titles': instance.alternativeTitles,
   'genres': instance.genres,
   'my_list_status': instance.myListStatus,
+  'start_year': instance.startYear,
 };
 
 _MainPicture _$MainPictureFromJson(Map<String, dynamic> json) => _MainPicture(

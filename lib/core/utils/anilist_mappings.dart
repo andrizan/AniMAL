@@ -38,6 +38,7 @@ Anime animeFromSearchHit(AniListSearchHit hit) => Anime(
   numEpisodes: hit.episodes,
   status: malStatusOf(hit.status),
   mediaType: malMediaTypeOf(hit.format),
+  startYear: hit.startYear,
   alternativeTitles: AlternativeTitles(
     en: hit.titleEnglish,
     ja: hit.titleNative,

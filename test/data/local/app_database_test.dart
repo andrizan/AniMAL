@@ -16,7 +16,7 @@ void main() {
   }
 
   group('AppDatabase', () {
-    test('opens in-memory DB and reports schema version 6', () async {
+    test('opens in-memory DB and reports schema version 7', () async {
       final db = await AppDatabase.open(
         pathOverride: inMemoryDatabasePath,
         runMigrations: false,
@@ -24,7 +24,7 @@ void main() {
       addTearDown(db.close);
 
       final version = await db.raw.getVersion();
-      expect(version, 6);
+      expect(version, 7);
     });
 
     test('foreign keys are enabled', () async {

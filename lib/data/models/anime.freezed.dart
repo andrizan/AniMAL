@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Anime {
 
- int get id; String get title;@JsonKey(name: 'main_picture') MainPicture? get mainPicture; double? get mean; int? get rank; int? get popularity;@JsonKey(name: 'num_episodes') int? get numEpisodes; String? get status; String? get rating;@JsonKey(name: 'media_type') String? get mediaType; Broadcast? get broadcast;@JsonKey(name: 'alternative_titles') AlternativeTitles? get alternativeTitles; List<Genre> get genres;@JsonKey(name: 'my_list_status') MyListStatus? get myListStatus;
+ int get id; String get title;@JsonKey(name: 'main_picture') MainPicture? get mainPicture; double? get mean; int? get rank; int? get popularity;@JsonKey(name: 'num_episodes') int? get numEpisodes; String? get status; String? get rating;@JsonKey(name: 'media_type') String? get mediaType; Broadcast? get broadcast;@JsonKey(name: 'alternative_titles') AlternativeTitles? get alternativeTitles; List<Genre> get genres;@JsonKey(name: 'my_list_status') MyListStatus? get myListStatus;@JsonKey(name: 'start_year', readValue: _readStartYear) int? get startYear;
 /// Create a copy of Anime
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AnimeCopyWith<Anime> get copyWith => _$AnimeCopyWithImpl<Anime>(this as Anime, 
 @override
 bool operator ==(Object other) {
   final _this = this as Anime;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Anime&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.mainPicture, _this.mainPicture) || other.mainPicture == _this.mainPicture)&&(identical(other.mean, _this.mean) || other.mean == _this.mean)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.popularity, _this.popularity) || other.popularity == _this.popularity)&&(identical(other.numEpisodes, _this.numEpisodes) || other.numEpisodes == _this.numEpisodes)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.broadcast, _this.broadcast) || other.broadcast == _this.broadcast)&&(identical(other.alternativeTitles, _this.alternativeTitles) || other.alternativeTitles == _this.alternativeTitles)&&const DeepCollectionEquality().equals(other.genres, _this.genres)&&(identical(other.myListStatus, _this.myListStatus) || other.myListStatus == _this.myListStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Anime&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.mainPicture, _this.mainPicture) || other.mainPicture == _this.mainPicture)&&(identical(other.mean, _this.mean) || other.mean == _this.mean)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.popularity, _this.popularity) || other.popularity == _this.popularity)&&(identical(other.numEpisodes, _this.numEpisodes) || other.numEpisodes == _this.numEpisodes)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.broadcast, _this.broadcast) || other.broadcast == _this.broadcast)&&(identical(other.alternativeTitles, _this.alternativeTitles) || other.alternativeTitles == _this.alternativeTitles)&&const DeepCollectionEquality().equals(other.genres, _this.genres)&&(identical(other.myListStatus, _this.myListStatus) || other.myListStatus == _this.myListStatus)&&(identical(other.startYear, _this.startYear) || other.startYear == _this.startYear));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Anime;
-  return Object.hash(runtimeType,_this.id,_this.title,_this.mainPicture,_this.mean,_this.rank,_this.popularity,_this.numEpisodes,_this.status,_this.rating,_this.mediaType,_this.broadcast,_this.alternativeTitles,const DeepCollectionEquality().hash(_this.genres),_this.myListStatus);
+  return Object.hash(runtimeType,_this.id,_this.title,_this.mainPicture,_this.mean,_this.rank,_this.popularity,_this.numEpisodes,_this.status,_this.rating,_this.mediaType,_this.broadcast,_this.alternativeTitles,const DeepCollectionEquality().hash(_this.genres),_this.myListStatus,_this.startYear);
 }
 
 @override
 String toString() {
   final _this = this as Anime;
-  return 'Anime(id: ${_this.id}, title: ${_this.title}, mainPicture: ${_this.mainPicture}, mean: ${_this.mean}, rank: ${_this.rank}, popularity: ${_this.popularity}, numEpisodes: ${_this.numEpisodes}, status: ${_this.status}, rating: ${_this.rating}, mediaType: ${_this.mediaType}, broadcast: ${_this.broadcast}, alternativeTitles: ${_this.alternativeTitles}, genres: ${_this.genres}, myListStatus: ${_this.myListStatus})';
+  return 'Anime(id: ${_this.id}, title: ${_this.title}, mainPicture: ${_this.mainPicture}, mean: ${_this.mean}, rank: ${_this.rank}, popularity: ${_this.popularity}, numEpisodes: ${_this.numEpisodes}, status: ${_this.status}, rating: ${_this.rating}, mediaType: ${_this.mediaType}, broadcast: ${_this.broadcast}, alternativeTitles: ${_this.alternativeTitles}, genres: ${_this.genres}, myListStatus: ${_this.myListStatus}, startYear: ${_this.startYear})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $AnimeCopyWith<$Res>  {
   factory $AnimeCopyWith(Anime value, $Res Function(Anime) _then) = _$AnimeCopyWithImpl;
 @useResult
 $Res call({
- int id, String title,@JsonKey(name: 'main_picture') MainPicture? mainPicture, double? mean, int? rank, int? popularity,@JsonKey(name: 'num_episodes') int? numEpisodes, String? status, String? rating,@JsonKey(name: 'media_type') String? mediaType, Broadcast? broadcast,@JsonKey(name: 'alternative_titles') AlternativeTitles? alternativeTitles, List<Genre> genres,@JsonKey(name: 'my_list_status') MyListStatus? myListStatus
+ int id, String title,@JsonKey(name: 'main_picture') MainPicture? mainPicture, double? mean, int? rank, int? popularity,@JsonKey(name: 'num_episodes') int? numEpisodes, String? status, String? rating,@JsonKey(name: 'media_type') String? mediaType, Broadcast? broadcast,@JsonKey(name: 'alternative_titles') AlternativeTitles? alternativeTitles, List<Genre> genres,@JsonKey(name: 'my_list_status') MyListStatus? myListStatus,@JsonKey(name: 'start_year', readValue: _readStartYear) int? startYear
 });
 
 
@@ -71,7 +71,7 @@ class _$AnimeCopyWithImpl<$Res>
 
 /// Create a copy of Anime
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? mainPicture = freezed,Object? mean = freezed,Object? rank = freezed,Object? popularity = freezed,Object? numEpisodes = freezed,Object? status = freezed,Object? rating = freezed,Object? mediaType = freezed,Object? broadcast = freezed,Object? alternativeTitles = freezed,Object? genres = null,Object? myListStatus = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? mainPicture = freezed,Object? mean = freezed,Object? rank = freezed,Object? popularity = freezed,Object? numEpisodes = freezed,Object? status = freezed,Object? rating = freezed,Object? mediaType = freezed,Object? broadcast = freezed,Object? alternativeTitles = freezed,Object? genres = null,Object? myListStatus = freezed,Object? startYear = freezed,}) {
   return _then(Anime(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -87,7 +87,8 @@ as String?,broadcast: freezed == broadcast ? _self.broadcast : broadcast // igno
 as Broadcast?,alternativeTitles: freezed == alternativeTitles ? _self.alternativeTitles : alternativeTitles // ignore: cast_nullable_to_non_nullable
 as AlternativeTitles?,genres: null == genres ? _self.genres : genres // ignore: cast_nullable_to_non_nullable
 as List<Genre>,myListStatus: freezed == myListStatus ? _self.myListStatus : myListStatus // ignore: cast_nullable_to_non_nullable
-as MyListStatus?,
+as MyListStatus?,startYear: freezed == startYear ? _self.startYear : startYear // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of Anime
@@ -217,10 +218,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String title, @JsonKey(name: 'main_picture')  MainPicture? mainPicture,  double? mean,  int? rank,  int? popularity, @JsonKey(name: 'num_episodes')  int? numEpisodes,  String? status,  String? rating, @JsonKey(name: 'media_type')  String? mediaType,  Broadcast? broadcast, @JsonKey(name: 'alternative_titles')  AlternativeTitles? alternativeTitles,  List<Genre> genres, @JsonKey(name: 'my_list_status')  MyListStatus? myListStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String title, @JsonKey(name: 'main_picture')  MainPicture? mainPicture,  double? mean,  int? rank,  int? popularity, @JsonKey(name: 'num_episodes')  int? numEpisodes,  String? status,  String? rating, @JsonKey(name: 'media_type')  String? mediaType,  Broadcast? broadcast, @JsonKey(name: 'alternative_titles')  AlternativeTitles? alternativeTitles,  List<Genre> genres, @JsonKey(name: 'my_list_status')  MyListStatus? myListStatus, @JsonKey(name: 'start_year', readValue: _readStartYear)  int? startYear)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Anime() when $default != null:
-return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_that.popularity,_that.numEpisodes,_that.status,_that.rating,_that.mediaType,_that.broadcast,_that.alternativeTitles,_that.genres,_that.myListStatus);case _:
+return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_that.popularity,_that.numEpisodes,_that.status,_that.rating,_that.mediaType,_that.broadcast,_that.alternativeTitles,_that.genres,_that.myListStatus,_that.startYear);case _:
   return orElse();
 
 }
@@ -238,10 +239,10 @@ return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String title, @JsonKey(name: 'main_picture')  MainPicture? mainPicture,  double? mean,  int? rank,  int? popularity, @JsonKey(name: 'num_episodes')  int? numEpisodes,  String? status,  String? rating, @JsonKey(name: 'media_type')  String? mediaType,  Broadcast? broadcast, @JsonKey(name: 'alternative_titles')  AlternativeTitles? alternativeTitles,  List<Genre> genres, @JsonKey(name: 'my_list_status')  MyListStatus? myListStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String title, @JsonKey(name: 'main_picture')  MainPicture? mainPicture,  double? mean,  int? rank,  int? popularity, @JsonKey(name: 'num_episodes')  int? numEpisodes,  String? status,  String? rating, @JsonKey(name: 'media_type')  String? mediaType,  Broadcast? broadcast, @JsonKey(name: 'alternative_titles')  AlternativeTitles? alternativeTitles,  List<Genre> genres, @JsonKey(name: 'my_list_status')  MyListStatus? myListStatus, @JsonKey(name: 'start_year', readValue: _readStartYear)  int? startYear)  $default,) {final _that = this;
 switch (_that) {
 case _Anime():
-return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_that.popularity,_that.numEpisodes,_that.status,_that.rating,_that.mediaType,_that.broadcast,_that.alternativeTitles,_that.genres,_that.myListStatus);}
+return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_that.popularity,_that.numEpisodes,_that.status,_that.rating,_that.mediaType,_that.broadcast,_that.alternativeTitles,_that.genres,_that.myListStatus,_that.startYear);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -255,10 +256,10 @@ return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String title, @JsonKey(name: 'main_picture')  MainPicture? mainPicture,  double? mean,  int? rank,  int? popularity, @JsonKey(name: 'num_episodes')  int? numEpisodes,  String? status,  String? rating, @JsonKey(name: 'media_type')  String? mediaType,  Broadcast? broadcast, @JsonKey(name: 'alternative_titles')  AlternativeTitles? alternativeTitles,  List<Genre> genres, @JsonKey(name: 'my_list_status')  MyListStatus? myListStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String title, @JsonKey(name: 'main_picture')  MainPicture? mainPicture,  double? mean,  int? rank,  int? popularity, @JsonKey(name: 'num_episodes')  int? numEpisodes,  String? status,  String? rating, @JsonKey(name: 'media_type')  String? mediaType,  Broadcast? broadcast, @JsonKey(name: 'alternative_titles')  AlternativeTitles? alternativeTitles,  List<Genre> genres, @JsonKey(name: 'my_list_status')  MyListStatus? myListStatus, @JsonKey(name: 'start_year', readValue: _readStartYear)  int? startYear)?  $default,) {final _that = this;
 switch (_that) {
 case _Anime() when $default != null:
-return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_that.popularity,_that.numEpisodes,_that.status,_that.rating,_that.mediaType,_that.broadcast,_that.alternativeTitles,_that.genres,_that.myListStatus);case _:
+return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_that.popularity,_that.numEpisodes,_that.status,_that.rating,_that.mediaType,_that.broadcast,_that.alternativeTitles,_that.genres,_that.myListStatus,_that.startYear);case _:
   return null;
 
 }
@@ -270,7 +271,7 @@ return $default(_that.id,_that.title,_that.mainPicture,_that.mean,_that.rank,_th
 @JsonSerializable()
 
 class _Anime implements Anime {
-  const _Anime({required this.id, required this.title, @JsonKey(name: 'main_picture') this.mainPicture, this.mean, this.rank, this.popularity, @JsonKey(name: 'num_episodes') this.numEpisodes, this.status, this.rating, @JsonKey(name: 'media_type') this.mediaType, this.broadcast, @JsonKey(name: 'alternative_titles') this.alternativeTitles,  List<Genre> genres = const [], @JsonKey(name: 'my_list_status') this.myListStatus}): _genres = genres;
+  const _Anime({required this.id, required this.title, @JsonKey(name: 'main_picture') this.mainPicture, this.mean, this.rank, this.popularity, @JsonKey(name: 'num_episodes') this.numEpisodes, this.status, this.rating, @JsonKey(name: 'media_type') this.mediaType, this.broadcast, @JsonKey(name: 'alternative_titles') this.alternativeTitles,  List<Genre> genres = const [], @JsonKey(name: 'my_list_status') this.myListStatus, @JsonKey(name: 'start_year', readValue: _readStartYear) this.startYear}): _genres = genres;
   factory _Anime.fromJson(Map<String, dynamic> json) => _$AnimeFromJson(json);
 
 @override final  int id;
@@ -293,6 +294,7 @@ class _Anime implements Anime {
 }
 
 @override@JsonKey(name: 'my_list_status') final  MyListStatus? myListStatus;
+@override@JsonKey(name: 'start_year', readValue: _readStartYear) final  int? startYear;
 
 /// Create a copy of Anime
 /// with the given fields replaced by the non-null parameter values.
@@ -307,18 +309,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Anime&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.mainPicture, mainPicture) || other.mainPicture == mainPicture)&&(identical(other.mean, mean) || other.mean == mean)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.popularity, popularity) || other.popularity == popularity)&&(identical(other.numEpisodes, numEpisodes) || other.numEpisodes == numEpisodes)&&(identical(other.status, status) || other.status == status)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.broadcast, broadcast) || other.broadcast == broadcast)&&(identical(other.alternativeTitles, alternativeTitles) || other.alternativeTitles == alternativeTitles)&&const DeepCollectionEquality().equals(other.genres, _genres)&&(identical(other.myListStatus, myListStatus) || other.myListStatus == myListStatus));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Anime&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.mainPicture, mainPicture) || other.mainPicture == mainPicture)&&(identical(other.mean, mean) || other.mean == mean)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.popularity, popularity) || other.popularity == popularity)&&(identical(other.numEpisodes, numEpisodes) || other.numEpisodes == numEpisodes)&&(identical(other.status, status) || other.status == status)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.broadcast, broadcast) || other.broadcast == broadcast)&&(identical(other.alternativeTitles, alternativeTitles) || other.alternativeTitles == alternativeTitles)&&const DeepCollectionEquality().equals(other.genres, _genres)&&(identical(other.myListStatus, myListStatus) || other.myListStatus == myListStatus)&&(identical(other.startYear, startYear) || other.startYear == startYear));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,title,mainPicture,mean,rank,popularity,numEpisodes,status,rating,mediaType,broadcast,alternativeTitles,const DeepCollectionEquality().hash(_genres),myListStatus);
+    return Object.hash(runtimeType,id,title,mainPicture,mean,rank,popularity,numEpisodes,status,rating,mediaType,broadcast,alternativeTitles,const DeepCollectionEquality().hash(_genres),myListStatus,startYear);
 }
 
 @override
 String toString() {
-    return 'Anime(id: $id, title: $title, mainPicture: $mainPicture, mean: $mean, rank: $rank, popularity: $popularity, numEpisodes: $numEpisodes, status: $status, rating: $rating, mediaType: $mediaType, broadcast: $broadcast, alternativeTitles: $alternativeTitles, genres: $genres, myListStatus: $myListStatus)';
+    return 'Anime(id: $id, title: $title, mainPicture: $mainPicture, mean: $mean, rank: $rank, popularity: $popularity, numEpisodes: $numEpisodes, status: $status, rating: $rating, mediaType: $mediaType, broadcast: $broadcast, alternativeTitles: $alternativeTitles, genres: $genres, myListStatus: $myListStatus, startYear: $startYear)';
 }
 
 
@@ -329,7 +331,7 @@ abstract mixin class _$AnimeCopyWith<$Res> implements $AnimeCopyWith<$Res> {
   factory _$AnimeCopyWith(_Anime value, $Res Function(_Anime) _then) = __$AnimeCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String title,@JsonKey(name: 'main_picture') MainPicture? mainPicture, double? mean, int? rank, int? popularity,@JsonKey(name: 'num_episodes') int? numEpisodes, String? status, String? rating,@JsonKey(name: 'media_type') String? mediaType, Broadcast? broadcast,@JsonKey(name: 'alternative_titles') AlternativeTitles? alternativeTitles, List<Genre> genres,@JsonKey(name: 'my_list_status') MyListStatus? myListStatus
+ int id, String title,@JsonKey(name: 'main_picture') MainPicture? mainPicture, double? mean, int? rank, int? popularity,@JsonKey(name: 'num_episodes') int? numEpisodes, String? status, String? rating,@JsonKey(name: 'media_type') String? mediaType, Broadcast? broadcast,@JsonKey(name: 'alternative_titles') AlternativeTitles? alternativeTitles, List<Genre> genres,@JsonKey(name: 'my_list_status') MyListStatus? myListStatus,@JsonKey(name: 'start_year', readValue: _readStartYear) int? startYear
 });
 
 
@@ -346,7 +348,7 @@ class __$AnimeCopyWithImpl<$Res>
 
 /// Create a copy of Anime
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? mainPicture = freezed,Object? mean = freezed,Object? rank = freezed,Object? popularity = freezed,Object? numEpisodes = freezed,Object? status = freezed,Object? rating = freezed,Object? mediaType = freezed,Object? broadcast = freezed,Object? alternativeTitles = freezed,Object? genres = null,Object? myListStatus = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? mainPicture = freezed,Object? mean = freezed,Object? rank = freezed,Object? popularity = freezed,Object? numEpisodes = freezed,Object? status = freezed,Object? rating = freezed,Object? mediaType = freezed,Object? broadcast = freezed,Object? alternativeTitles = freezed,Object? genres = null,Object? myListStatus = freezed,Object? startYear = freezed,}) {
   return _then(_Anime(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -362,7 +364,8 @@ as String?,broadcast: freezed == broadcast ? _self.broadcast : broadcast // igno
 as Broadcast?,alternativeTitles: freezed == alternativeTitles ? _self.alternativeTitles : alternativeTitles // ignore: cast_nullable_to_non_nullable
 as AlternativeTitles?,genres: null == genres ? _self._genres : genres // ignore: cast_nullable_to_non_nullable
 as List<Genre>,myListStatus: freezed == myListStatus ? _self.myListStatus : myListStatus // ignore: cast_nullable_to_non_nullable
-as MyListStatus?,
+as MyListStatus?,startYear: freezed == startYear ? _self.startYear : startYear // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

@@ -94,6 +94,9 @@ void main() {
           'fetched_at': DateTime.now().millisecondsSinceEpoch,
         });
       }
+      if (version < 7) {
+        await db.raw.execute('ALTER TABLE anime DROP COLUMN start_year');
+      }
       if (version < 6) {
         for (final col in ['pictures_json', 'videos_json']) {
           await db.raw.execute('ALTER TABLE anime_detail DROP COLUMN $col');
@@ -146,7 +149,7 @@ void main() {
         );
         addTearDown(db.close);
 
-        expect(await db.raw.getVersion(), 6);
+        expect(await db.raw.getVersion(), 7);
         expect(
           await columns(db, 'anilist_anime_extra'),
           containsAll(['characters_json', 'staff_json']),
@@ -188,7 +191,7 @@ void main() {
       );
       addTearDown(db.close);
 
-      expect(await db.raw.getVersion(), 6);
+      expect(await db.raw.getVersion(), 7);
       expect(await columns(db, 'airing_schedule'), contains('next_airing_at'));
       expect(
         (await db.raw.query('anilist_anime_extra')).single['characters_json'],
@@ -208,7 +211,7 @@ void main() {
       );
       addTearDown(db.close);
 
-      expect(await db.raw.getVersion(), 6);
+      expect(await db.raw.getVersion(), 7);
       expect((await db.raw.query('anime')).single['title'], 'Kept anime');
     });
 
@@ -221,7 +224,7 @@ void main() {
       );
       addTearDown(db.close);
 
-      expect(await db.raw.getVersion(), 6);
+      expect(await db.raw.getVersion(), 7);
       expect(await columns(db, 'anilist_works_progress'), {
         'source',
         'id',
@@ -251,7 +254,7 @@ void main() {
       );
       addTearDown(db.close);
 
-      expect(await db.raw.getVersion(), 6);
+      expect(await db.raw.getVersion(), 7);
       for (final table in [
         'anilist_character_media',
         'anilist_staff_media',
@@ -286,7 +289,7 @@ void main() {
       );
       addTearDown(db.close);
 
-      expect(await db.raw.getVersion(), 6);
+      expect(await db.raw.getVersion(), 7);
       expect(
         await columns(db, 'anime_detail'),
         containsAll(['pictures_json', 'videos_json']),
@@ -316,7 +319,7 @@ void main() {
       );
       addTearDown(db.close);
 
-      expect(await db.raw.getVersion(), 6);
+      expect(await db.raw.getVersion(), 7);
       expect(
         await columns(db, 'anime_detail'),
         containsAll(['pictures_json', 'videos_json']),
@@ -324,9 +327,45 @@ void main() {
     });
 
     test(
-      'a database already at v6 keeps its details and works lists',
+      'v6 gains the start year column and keeps its anime and details',
       () async {
         final path = await oldDatabase(6);
+
+        final db = await AppDatabase.open(
+          pathOverride: path,
+          runMigrations: false,
+        );
+        addTearDown(db.close);
+
+        expect(await db.raw.getVersion(), 7);
+        expect(await columns(db, 'anime'), contains('start_year'));
+        final anime = (await db.raw.query('anime')).single;
+        expect(anime['title'], 'Kept anime');
+        expect(anime['start_year'], isNull);
+        expect(await metaKeys(db), contains('detail_5'));
+      },
+    );
+
+    test('v6 is safe when the start year column already exists', () async {
+      final path = await oldDatabase(7);
+      final raw = await databaseFactory.openDatabase(path);
+      await raw.setVersion(6);
+      await raw.close();
+
+      final db = await AppDatabase.open(
+        pathOverride: path,
+        runMigrations: false,
+      );
+      addTearDown(db.close);
+
+      expect(await db.raw.getVersion(), 7);
+      expect(await columns(db, 'anime'), contains('start_year'));
+    });
+
+    test(
+      'a database already at v7 keeps its details and works lists',
+      () async {
+        final path = await oldDatabase(7);
 
         final db = await AppDatabase.open(
           pathOverride: path,

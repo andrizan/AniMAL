@@ -25,6 +25,7 @@ void main() {
         status: 'finished_airing',
         rating: 'r',
         mediaType: 'tv',
+        startYear: 2009,
         broadcast: Broadcast(dayOfWeek: 'sunday', startTime: '17:00'),
         alternativeTitles: AlternativeTitles(
           en: 'FMA: Brotherhood',

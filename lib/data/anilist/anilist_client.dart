@@ -358,6 +358,8 @@ class AniListClient {
               episodes: raw['episodes'] as int?,
               averageScore: (raw['averageScore'] as num?)?.toDouble(),
               format: raw['format'] as String?,
+              startYear:
+                  (raw['startDate'] as Map<String, dynamic>?)?['year'] as int?,
             );
           }(),
     ];

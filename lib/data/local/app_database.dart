@@ -16,7 +16,7 @@ class AppDatabase {
   /// frame need not. Tests await it to see its result.
   Future<void> get startupCleanup => _startupCleanup;
 
-  static const _schemaVersion = 6;
+  static const _schemaVersion = 7;
   static const _fileName = 'animal_cache.db';
 
   static Future<AppDatabase> open({
@@ -47,6 +47,9 @@ class AppDatabase {
         }
         if (oldVersion < 6) {
           await _migrateV5ToV6(db);
+        }
+        if (oldVersion < 7) {
+          await _migrateV6ToV7(db);
         }
       },
     );
@@ -206,6 +209,7 @@ class AppDatabase {
         status                  TEXT,
         rating                  TEXT,
         media_type              TEXT,
+        start_year              INTEGER,
         broadcast_day_of_week   TEXT,
         broadcast_start_time    TEXT,
         my_list_status_json     TEXT,
@@ -629,6 +633,17 @@ class AppDatabase {
       where: 'cache_key LIKE ?',
       whereArgs: ['detail_%'],
     );
+  }
+
+  /// An anime row gained the year it started, which the search filters on.
+  /// Rows stored before have none; they pick it up the next time a search
+  /// that asks MAL for it stores them.
+  static Future<void> _migrateV6ToV7(Database db) async {
+    final existing = (await db.rawQuery('PRAGMA table_info(anime)'))
+        .map((c) => c['name'])
+        .toSet();
+    if (existing.contains('start_year')) return;
+    await db.execute('ALTER TABLE anime ADD COLUMN start_year INTEGER');
   }
 
   static Future<void> _forgetWorksDetails(Database db) async {

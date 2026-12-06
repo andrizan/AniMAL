@@ -232,6 +232,7 @@ class AniListSearchHit {
     this.episodes,
     this.averageScore,
     this.format,
+    this.startYear,
   });
   final int malId;
   final String title;
@@ -243,6 +244,7 @@ class AniListSearchHit {
   final int? episodes;
   final double? averageScore;
   final String? format;
+  final int? startYear;
 }
 
 class AniListNextAiring {

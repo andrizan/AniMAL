@@ -9,12 +9,16 @@ class EmptyView extends StatelessWidget {
     super.key,
     this.hint,
     this.onRetry,
+    this.actionLabel = 'Retry',
+    this.actionIcon = Icons.refresh,
   });
 
   final IconData icon;
   final String message;
   final String? hint;
   final VoidCallback? onRetry;
+  final String actionLabel;
+  final IconData actionIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +51,8 @@ class EmptyView extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               FilledButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                icon: Icon(actionIcon),
+                label: Text(actionLabel),
               ),
             ],
           ],
