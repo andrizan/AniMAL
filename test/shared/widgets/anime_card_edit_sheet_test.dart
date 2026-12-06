@@ -83,6 +83,7 @@ class _Notifications extends Fake implements AnimeNotificationService {
     required String title,
     required int episode,
     required DateTime airingAt,
+    bool follow = true,
   }) async {
     scheduled.add((id: animeId, title: title, episode: episode, at: airingAt));
     if (result == ScheduleResult.scheduled) ids.add(animeId);

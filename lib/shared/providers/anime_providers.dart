@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/core/network/api_exception.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/core/utils/anilist_mappings.dart';
 import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/data/local/anime_cache.dart';
 import 'package:animal/data/local/sqlite_anime_cache.dart';
@@ -69,6 +70,9 @@ class AnimeRepository {
   // ---------- Search / Seasonal / Ranking (SWR over List<Anime>) ----------
 
   Future<List<Anime>> searchAnime(String query, {int limit = 20}) {
+    if (query.trim().length < ApiConstants.malSearchMinLength) {
+      return _searchShort(query.trim(), limit);
+    }
     final key = SqliteAnimeCache.searchKey(query, limit);
     return _swrList<Anime>(
       key: key,
@@ -77,6 +81,31 @@ class AnimeRepository {
       networkFetch: () => _api.searchAnime(query, limit: limit),
       writeCache: (list) => _cache.saveSearchResults(query, limit, list),
     );
+  }
+
+  final Map<String, ({DateTime at, List<Anime> results})> _shortSearches = {};
+
+  /// MAL refuses a query this short, so AniList answers it. A hit MAL data is
+  /// already stored for is shown from that, personal status included, so an
+  /// anime on the list never looks as if it were not. The results live in
+  /// memory only: stored, AniList's thinner data would replace MAL's.
+  Future<List<Anime>> _searchShort(String query, int limit) async {
+    final key = 'search_short:${query.toLowerCase()}:$limit';
+    final cached = _shortSearches[key];
+    if (cached != null && DateTime.now().difference(cached.at) < _ttlShort) {
+      return cached.results;
+    }
+    return _deduped<List<Anime>>(key, () async {
+      final anilist = _anilistApi;
+      if (anilist == null) return const <Anime>[];
+      final hits = await anilist.searchAnime(query, limit: limit);
+      final results = <Anime>[
+        for (final hit in hits)
+          await _cache.getCachedAnime(hit.malId) ?? animeFromSearchHit(hit),
+      ];
+      _shortSearches[key] = (at: DateTime.now(), results: results);
+      return results;
+    });
   }
 
   Future<List<Anime>> getSeasonalAnime({

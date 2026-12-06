@@ -28,12 +28,19 @@ void main() {
     addTearDown(container.dispose);
   });
 
-  test('a query under three letters is answered without asking MAL', () async {
-    expect(await container.read(animeSearchProvider('fx').future), isEmpty);
-    expect(await container.read(animeSearchProvider('  fx ').future), isEmpty);
+  test('a query under two letters is answered without asking anyone', () async {
+    expect(await container.read(animeSearchProvider('f').future), isEmpty);
+    expect(await container.read(animeSearchProvider('  f ').future), isEmpty);
     expect(await container.read(animeSearchProvider('').future), isEmpty);
 
     expect(repo.searches, isEmpty);
+  });
+
+  test('a query of two letters is searched', () async {
+    final result = await container.read(animeSearchProvider('fx').future);
+
+    expect(repo.searches, ['fx']);
+    expect(result.single.title, 'fx');
   });
 
   test('a query of three letters is searched', () async {

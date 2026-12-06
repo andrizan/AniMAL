@@ -39,7 +39,7 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
     final scheme = Theme.of(context).colorScheme;
     final typed = _query.trim();
     final tooShort =
-        typed.isNotEmpty && typed.length < ApiConstants.malSearchMinLength;
+        typed.isNotEmpty && typed.length < ApiConstants.searchMinLength;
     final asyncAnime = tooShort
         ? null
         : _query.isEmpty
@@ -103,9 +103,9 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
                   ? const EmptyView(
                       icon: Icons.search,
                       message:
-                          'Type at least ${ApiConstants.malSearchMinLength} '
+                          'Type at least ${ApiConstants.searchMinLength} '
                           'characters',
-                      hint: 'MyAnimeList cannot search for fewer letters.',
+                      hint: 'One letter matches too many titles.',
                     )
                   : asyncAnime.when(
                       skipLoadingOnReload: true,

@@ -102,6 +102,12 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - **Never make uncached API calls** in widget build methods — always go through a cached repository/provider.
 - **Avoid per-request methods** when a batched/cached alternative exists (e.g., use cached `getWeeklyAiringSchedule` instead of per-day queries).
 
+## Reminders
+
+- One notification per anime and episode: `AnimeNotificationService.reminderId(animeId, episode)`, with the anime id as the payload (an id with no payload is a reminder from before, and means the anime itself).
+- Turning a reminder on follows the anime (persisted in `anime_reminder_follow`). `AnimeNotificationNotifier.sync` asks AniList for the next four scheduled episodes of every followed anime and schedules each one, so reminders carry on without the app being opened in between. It runs at launch and on resume, at most every 30 minutes, and stops following an anime that has finished. There is no background work.
+- Reminders pending from before following existed are adopted at launch, so they carry on too.
+
 ## Logging
 
 - Use `appLogger` from `core/logger/app_logger.dart` (standardized `Logger` with PrettyPrinter).
@@ -117,7 +123,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - **Loading**: a full-area load is a centred `CircularProgressIndicator`; inside a card use a skeleton or `LinearProgressIndicator`.
 - **Chips**: `InfoChip` is the only pill (tonal by default, `dense` for cards). Status is never colour alone: `ListStatusChip` / `AiringStatusChip` in `shared/widgets/status_chip.dart` pair a tonal `StatusColors` container with an icon and a word; `CountdownBadge` switches to the alert icon and the dropped tint under six hours.
 - **Tabs**: `PillTabBar` takes `labels` (and `icons`) and builds the `Tab`s itself: the selected tab is the primary pill from `tabBarTheme`, the others get their own tonal pill; `segmented` swaps that for a tonal track with a raised card pill. Tests find tabs with `find.widgetWithText(Tab, label)`.
-- **Search**: no app bar; a tonal back button and the pill field share one row. Ranking cards carry `AnimeCard.rank` as a badge on the cover. MAL refuses a query under `ApiConstants.malSearchMinLength` (3) characters, so a shorter one shows a hint and is never sent; a failed search names its cause through `loadErrorMessage` (`core/network/load_error_message.dart`).
+- **Search**: no app bar; a tonal back button and the pill field share one row. Ranking cards carry `AnimeCard.rank` as a badge on the cover. MAL refuses a query under `ApiConstants.malSearchMinLength` (3) characters, so a query of two is answered by AniList instead (`AnimeRepository._searchShort`): hits without a MAL id are dropped, an anime MAL data is stored for is shown from that data (personal status included), and the results stay in memory because stored AniList data would replace MAL's. Under `ApiConstants.searchMinLength` (2) the page shows a hint and sends nothing. A failed search names its cause through `loadErrorMessage` (`core/network/load_error_message.dart`).
 - **Focus**: keyboard focus draws a 3px ring (`_focusRing` in `app_theme.dart`) on buttons, chips and segments and a primary tint on tabs and ink surfaces. Primary-filled buttons ring in `primaryContainer`; `TonalButton` (not `FilledButton.tonal`) is the tonal variant with its own primary ring.
 - **Motion**: every route is a 200 ms fade (`fadePage` in `core/router/app_router.dart`), zero when `MediaQuery.disableAnimations` is set; chart animations follow the same flag.
 - **Buttons**: primary `FilledButton` 52px, `TonalButton` for secondary actions, `TextButton` for inline ones; sort and filter are tonal menu pills (`Title ↑`, `All airing ▾`).
@@ -175,7 +181,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
   7. Characters & voice actors, then staff (AniList).
   8. Related anime, alternative titles, external links.
 - Broadcast is stored in JST by MAL; show it converted to the device zone (day included) via `convertJstBroadcastToLocal`.
-- Characters & staff from **AniList** (not MAL). Their descriptions are markdown: `cleanAniListDescription` tidies them and `LinkedText(markdown: true)` draws bold, italic, strike-through and links; MAL text stays plain.
+- Characters & staff from **AniList** (not MAL). Their descriptions are markdown: `cleanAniListDescription` tidies them and `LinkedText(markdown: true)` draws bold, italic, strike-through and links; MAL text stays plain. A link to an AniList character, staff member, studio or anime opens that page in the app (`aniListLink`; an anime goes through `AniListClient.getMalId`); anything else, or a lookup that fails, opens in the browser.
 - 4 items default, "See All" button to expand.
 - Cards that have nothing to show are left out, never rendered empty.
 

@@ -107,4 +107,70 @@ void main() {
       expect(id('animal://myanimelist.net/anime/5114'), isNull);
     });
   });
+
+  group('an AniList page', () {
+    ({AniListLinkKind kind, int id})? link(String url) =>
+        aniListLink(Uri.parse(url));
+
+    test('gives the kind and the AniList id', () {
+      expect(link('https://anilist.co/anime/21'), (
+        kind: AniListLinkKind.anime,
+        id: 21,
+      ));
+      expect(link('https://anilist.co/character/30'), (
+        kind: AniListLinkKind.character,
+        id: 30,
+      ));
+      expect(link('https://anilist.co/staff/95269'), (
+        kind: AniListLinkKind.staff,
+        id: 95269,
+      ));
+      expect(link('https://anilist.co/studio/858'), (
+        kind: AniListLinkKind.studio,
+        id: 858,
+      ));
+    });
+
+    test('ignores the slug, a sub page and the query', () {
+      expect(link('https://anilist.co/character/30/Gon-Freecss'), (
+        kind: AniListLinkKind.character,
+        id: 30,
+      ));
+      expect(link('https://anilist.co/anime/21/ONE-PIECE/characters?x=1#top'), (
+        kind: AniListLinkKind.anime,
+        id: 21,
+      ));
+    });
+
+    test('works on the www host and over http', () {
+      expect(link('https://www.anilist.co/staff/7'), (
+        kind: AniListLinkKind.staff,
+        id: 7,
+      ));
+      expect(link('http://anilist.co/studio/7'), (
+        kind: AniListLinkKind.studio,
+        id: 7,
+      ));
+    });
+
+    test('is not a page without a numeric id', () {
+      expect(link('https://anilist.co/anime'), isNull);
+      expect(link('https://anilist.co/anime/search'), isNull);
+      expect(link('https://anilist.co/anime/0'), isNull);
+      expect(link('https://anilist.co/character/-3'), isNull);
+    });
+
+    test('is not a page the app has no screen for', () {
+      expect(link('https://anilist.co/manga/30013'), isNull);
+      expect(link('https://anilist.co/user/someone'), isNull);
+      expect(link('https://anilist.co/search/anime'), isNull);
+    });
+
+    test('is not another site or scheme', () {
+      expect(link('https://example.com/anime/21'), isNull);
+      expect(link('https://notanilist.co/anime/21'), isNull);
+      expect(link('https://anilist.co.evil.test/anime/21'), isNull);
+      expect(link('animal://anilist.co/anime/21'), isNull);
+    });
+  });
 }

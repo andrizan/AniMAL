@@ -1,6 +1,12 @@
+import 'dart:async';
+
+import 'package:animal/core/router/deep_links.dart';
 import 'package:animal/core/utils/link_utils.dart';
 import 'package:animal/core/utils/markup_utils.dart';
+import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef _Piece = ({
@@ -92,10 +98,42 @@ class _LinkedTextState extends State<LinkedText> {
 
   Future<void> _open(String url) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final uri = Uri.tryParse(url);
+    final link = uri == null ? null : aniListLink(uri);
+    if (link != null && await _openInApp(link)) return;
     if (!await openExternalUrl(url)) {
       messenger?.showSnackBar(
         const SnackBar(content: Text('Could not open the link')),
       );
+    }
+  }
+
+  /// A link to an AniList character, staff member, studio or anime opens
+  /// that page in the app. False when it cannot, and the browser takes it.
+  Future<bool> _openInApp(({AniListLinkKind kind, int id}) link) async {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return false;
+    if (link.kind != AniListLinkKind.anime) {
+      final name = switch (link.kind) {
+        AniListLinkKind.character => 'characterProfile',
+        AniListLinkKind.staff => 'staffProfile',
+        _ => 'studioProfile',
+      };
+      unawaited(router.pushNamed(name, pathParameters: {'id': '${link.id}'}));
+      return true;
+    }
+    try {
+      final malId = await ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(anilistApiProvider).getMalId(link.id);
+      if (malId == null) return false;
+      unawaited(
+        router.pushNamed('animeDetail', pathParameters: {'id': '$malId'}),
+      );
+      return true;
+    } on Object {
+      return false;
     }
   }
 

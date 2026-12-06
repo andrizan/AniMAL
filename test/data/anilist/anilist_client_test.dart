@@ -226,4 +226,244 @@ void main() {
       expect(client.getNextAirings([1]), throwsA(isA<ApiException>()));
     });
   });
+
+  group('AniListClient upcoming episodes', () {
+    FakeAdapter adapter(Map<int, Map<String, dynamic>> media) =>
+        FakeAdapter((o) async {
+          final ids =
+              ((o.data as Map<String, dynamic>)['variables']
+                      as Map<String, dynamic>)['ids']
+                  as List<dynamic>;
+          return FakeResponse.json({
+            'data': {
+              'Page': {
+                'media': [
+                  for (final id in ids)
+                    if (media[id] != null) {'idMal': id, ...media[id]!},
+                ],
+              },
+            },
+          });
+        });
+
+    Map<String, dynamic> node(int episode, int at) => {
+      'episode': episode,
+      'airingAt': at,
+      'timeUntilAiring': 600,
+    };
+
+    test('maps each anime to its status and scheduled episodes', () async {
+      client.dio.httpClientAdapter = adapter({
+        1: {
+          'status': 'RELEASING',
+          'airingSchedule': {
+            'nodes': [node(4, 1700000000), node(5, 1700604800)],
+          },
+        },
+        2: {
+          'status': 'FINISHED',
+          'airingSchedule': {'nodes': <Object>[]},
+        },
+        3: {'status': 'RELEASING', 'airingSchedule': null},
+      });
+
+      final found = await client.getUpcomingEpisodes([1, 2, 3, 4]);
+
+      expect(found.keys, unorderedEquals([1, 2, 3]));
+      expect(found[1]!.status, 'RELEASING');
+      expect(found[1]!.episodes.map((e) => e.episode), [4, 5]);
+      expect(
+        found[1]!.episodes.first.airingAt,
+        DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000, isUtc: true),
+      );
+      expect(found[2]!.episodes, isEmpty);
+      expect(found[3]!.episodes, isEmpty);
+    });
+
+    test('asks for fifty ids at a time', () async {
+      final fake = adapter({});
+      client.dio.httpClientAdapter = fake;
+
+      await client.getUpcomingEpisodes([for (var i = 1; i <= 120; i++) i]);
+
+      expect(
+        [
+          for (final r in fake.requests)
+            (((r.data as Map<String, dynamic>)['variables']
+                        as Map<String, dynamic>)['ids']
+                    as List<dynamic>)
+                .length,
+        ],
+        [50, 50, 20],
+      );
+    });
+
+    test('makes no request without ids', () async {
+      final fake = adapter({});
+      client.dio.httpClientAdapter = fake;
+
+      expect(await client.getUpcomingEpisodes([]), isEmpty);
+      expect(fake.requests, isEmpty);
+    });
+
+    test('a failing request fails the call', () async {
+      client.dio.httpClientAdapter = FakeAdapter(
+        (_) async => const FakeResponse.json({}, status: 500),
+      );
+
+      expect(client.getUpcomingEpisodes([1]), throwsA(isA<ApiException>()));
+    });
+  });
+
+  group('AniListClient search', () {
+    Map<String, dynamic> media(int? idMal, String romaji, {String? english}) =>
+        {
+          'idMal': idMal,
+          'title': {'romaji': romaji, 'english': english, 'native': 'ネイティブ'},
+          'coverImage': {'medium': 'm.jpg', 'large': 'l.jpg'},
+          'status': 'RELEASING',
+          'episodes': 12,
+          'averageScore': 67,
+          'format': 'TV',
+        };
+
+    FakeAdapter reply(List<Map<String, dynamic>> items) => FakeAdapter(
+      (_) async => FakeResponse.json({
+        'data': {
+          'Page': {'media': items},
+        },
+      }),
+    );
+
+    test('maps a hit and sends the query and the page size', () async {
+      final fake = reply([
+        media(63337, 'FX Senshi Kurumi-chan', english: 'FX Fighter'),
+      ]);
+      client.dio.httpClientAdapter = fake;
+
+      final hits = await client.searchAnime('fx', limit: 7);
+
+      final variables =
+          (fake.requests.single.data as Map<String, dynamic>)['variables']
+              as Map<String, dynamic>;
+      expect(variables, {'search': 'fx', 'perPage': 7});
+      final hit = hits.single;
+      expect(hit.malId, 63337);
+      expect(hit.title, 'FX Senshi Kurumi-chan');
+      expect(hit.titleEnglish, 'FX Fighter');
+      expect(hit.titleNative, 'ネイティブ');
+      expect(hit.imageMedium, 'm.jpg');
+      expect(hit.imageLarge, 'l.jpg');
+      expect(hit.status, 'RELEASING');
+      expect(hit.episodes, 12);
+      expect(hit.averageScore, 67);
+      expect(hit.format, 'TV');
+    });
+
+    test('leaves out an anime with no MAL id', () async {
+      client.dio.httpClientAdapter = reply([
+        media(null, 'No MAL id'),
+        media(5, 'Has one'),
+      ]);
+
+      final hits = await client.searchAnime('fx');
+
+      expect(hits.map((h) => h.malId), [5]);
+    });
+
+    test('falls back to the English title when there is no romaji', () async {
+      client.dio.httpClientAdapter = reply([
+        {
+          'idMal': 9,
+          'title': {'romaji': null, 'english': 'Only English', 'native': null},
+        },
+      ]);
+
+      final hit = (await client.searchAnime('fx')).single;
+
+      expect(hit.title, 'Only English');
+      expect(hit.imageMedium, isNull);
+      expect(hit.averageScore, isNull);
+    });
+
+    test('finds nothing for nothing', () async {
+      client.dio.httpClientAdapter = reply([]);
+
+      expect(await client.searchAnime('zzzz'), isEmpty);
+    });
+
+    test('a failing request fails the call', () async {
+      client.dio.httpClientAdapter = FakeAdapter(
+        (_) async => const FakeResponse.json({}, status: 500),
+      );
+
+      expect(client.searchAnime('fx'), throwsA(isA<ApiException>()));
+    });
+  });
+
+  group('AniListClient MAL id', () {
+    FakeAdapter reply(Object? media) => FakeAdapter(
+      (_) async => FakeResponse.json({
+        'data': {'Media': media},
+      }),
+    );
+
+    test('maps an AniList anime to its MAL id', () async {
+      final fake = reply({'idMal': 21});
+      client.dio.httpClientAdapter = fake;
+
+      expect(await client.getMalId(21), 21);
+      final variables =
+          (fake.requests.single.data as Map<String, dynamic>)['variables']
+              as Map<String, dynamic>;
+      expect(variables, {'id': 21});
+    });
+
+    test('is null for an anime with no MAL id or none at all', () async {
+      client.dio.httpClientAdapter = reply({'idMal': null});
+      expect(await client.getMalId(1), isNull);
+
+      client.dio.httpClientAdapter = reply(null);
+      expect(await client.getMalId(2), isNull);
+    });
+
+    test('asks once per id for the whole session, answer or not', () async {
+      final fake = reply({'idMal': 21});
+      client.dio.httpClientAdapter = fake;
+
+      await client.getMalId(21);
+      await client.getMalId(21);
+      final none = reply({'idMal': null});
+      client.dio.httpClientAdapter = none;
+      await client.getMalId(3);
+      await client.getMalId(3);
+
+      expect(fake.requests, hasLength(1));
+      expect(none.requests, hasLength(1));
+    });
+
+    test('merges concurrent lookups into one request', () async {
+      final fake = reply({'idMal': 21});
+      client.dio.httpClientAdapter = fake;
+
+      final results = await Future.wait([
+        client.getMalId(21),
+        client.getMalId(21),
+      ]);
+
+      expect(results, [21, 21]);
+      expect(fake.requests, hasLength(1));
+    });
+
+    test('a failure is not remembered', () async {
+      client.dio.httpClientAdapter = FakeAdapter(
+        (_) async => const FakeResponse.json({}, status: 500),
+      );
+      await expectLater(client.getMalId(21), throwsA(isA<ApiException>()));
+
+      client.dio.httpClientAdapter = reply({'idMal': 21});
+
+      expect(await client.getMalId(21), 21);
+    });
+  });
 }

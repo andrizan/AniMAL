@@ -1,7 +1,11 @@
+import 'package:animal/data/anilist/anilist_client.dart';
+import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _show(
@@ -153,4 +157,203 @@ void main() {
       expect(_spans(tester).single.style?.fontWeight, FontWeight.w700);
     });
   });
+
+  group('AniList links open in the app', () {
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    late List<MethodCall> launched;
+    late _FakeAniList anilist;
+
+    setUp(() {
+      launched = [];
+      anilist = _FakeAniList();
+    });
+
+    Future<void> openRouted(
+      WidgetTester tester,
+      String text, {
+      bool withScope = true,
+    }) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (
+        call,
+      ) async {
+        launched.add(call);
+        return true;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          launcher,
+          null,
+        ),
+      );
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, _) =>
+                Scaffold(body: LinkedText(text, markdown: true)),
+          ),
+          GoRoute(
+            path: '/character/:id',
+            name: 'characterProfile',
+            builder: (context, s) =>
+                Scaffold(body: Text('CHARACTER ${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/staff/:id',
+            name: 'staffProfile',
+            builder: (context, s) =>
+                Scaffold(body: Text('STAFF ${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/studio/:id',
+            name: 'studioProfile',
+            builder: (context, s) =>
+                Scaffold(body: Text('STUDIO ${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/anime/:id',
+            name: 'animeDetail',
+            builder: (context, s) =>
+                Scaffold(body: Text('ANIME ${s.pathParameters['id']}')),
+          ),
+        ],
+      );
+      final app = MaterialApp.router(routerConfig: router);
+      await tester.pumpWidget(
+        withScope
+            ? ProviderScope(
+                overrides: [anilistApiProvider.overrideWithValue(anilist)],
+                child: app,
+              )
+            : app,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapLink(WidgetTester tester) async {
+      final link = _spans(tester).firstWhere((s) => s.recognizer != null);
+      (link.recognizer! as TapGestureRecognizer).onTap!();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a character page opens the character', (tester) async {
+      await openRouted(
+        tester,
+        '[Gon](https://anilist.co/character/30/Gon-Freecss)',
+      );
+
+      await tapLink(tester);
+
+      expect(find.text('CHARACTER 30'), findsOneWidget);
+      expect(launched, isEmpty);
+    });
+
+    testWidgets('a staff page opens the staff member', (tester) async {
+      await openRouted(tester, '[Saito](https://anilist.co/staff/95269)');
+
+      await tapLink(tester);
+
+      expect(find.text('STAFF 95269'), findsOneWidget);
+      expect(launched, isEmpty);
+    });
+
+    testWidgets('a studio page opens the studio', (tester) async {
+      await openRouted(tester, '[Madhouse](https://anilist.co/studio/11)');
+
+      await tapLink(tester);
+
+      expect(find.text('STUDIO 11'), findsOneWidget);
+      expect(launched, isEmpty);
+    });
+
+    testWidgets('an anime page opens the anime by its MAL id', (tester) async {
+      anilist.malIds[21] = 21;
+      anilist.malIds[16498] = 25777;
+      await openRouted(
+        tester,
+        '[Attack on Titan](https://anilist.co/anime/16498/Shingeki)',
+      );
+
+      await tapLink(tester);
+
+      expect(anilist.asked, [16498]);
+      expect(find.text('ANIME 25777'), findsOneWidget);
+      expect(launched, isEmpty);
+    });
+
+    testWidgets('an anime with no MAL id goes to the browser', (tester) async {
+      await openRouted(tester, '[Obscure](https://anilist.co/anime/999)');
+
+      await tapLink(tester);
+
+      expect(find.textContaining('ANIME'), findsNothing);
+      expect(
+        (launched.single.arguments as Map)['url'],
+        'https://anilist.co/anime/999',
+      );
+    });
+
+    testWidgets('a failed lookup goes to the browser too', (tester) async {
+      anilist.failure = Exception('offline');
+      await openRouted(tester, '[Show](https://anilist.co/anime/5)');
+
+      await tapLink(tester);
+
+      expect(
+        (launched.single.arguments as Map)['url'],
+        'https://anilist.co/anime/5',
+      );
+    });
+
+    testWidgets('a manga page goes to the browser', (tester) async {
+      await openRouted(tester, '[Manga](https://anilist.co/manga/30013)');
+
+      await tapLink(tester);
+
+      expect(launched, hasLength(1));
+      expect(find.textContaining('CHARACTER'), findsNothing);
+    });
+
+    testWidgets('another site goes to the browser', (tester) async {
+      await openRouted(tester, '[Site](https://example.com/character/30)');
+
+      await tapLink(tester);
+
+      expect(find.textContaining('CHARACTER'), findsNothing);
+      expect(
+        (launched.single.arguments as Map)['url'],
+        'https://example.com/character/30',
+      );
+    });
+
+    testWidgets('an anime link without providers goes to the browser', (
+      tester,
+    ) async {
+      await openRouted(
+        tester,
+        '[Show](https://anilist.co/anime/5)',
+        withScope: false,
+      );
+
+      await tapLink(tester);
+
+      expect(
+        (launched.single.arguments as Map)['url'],
+        'https://anilist.co/anime/5',
+      );
+    });
+  });
+}
+
+class _FakeAniList extends Fake implements AniListClient {
+  final asked = <int>[];
+  final malIds = <int, int?>{};
+  Object? failure;
+
+  @override
+  Future<int?> getMalId(int anilistId) async {
+    asked.add(anilistId);
+    if (failure != null) throw failure!;
+    return malIds[anilistId];
+  }
 }

@@ -46,6 +46,7 @@ class AniListClient {
   static const _batchSize = 50;
 
   final Map<String, Future<dynamic>> _inFlight = <String, Future<dynamic>>{};
+  final Map<int, int?> _malIds = <int, int?>{};
 
   // ---------- Internal: GraphQL with 429 handling ----------
 
@@ -293,6 +294,91 @@ class AniListClient {
       }
     }
     return result;
+  }
+
+  /// The status and the next episodes AniList has scheduled for each of
+  /// [malIds] it knows (up to four each), in one request per 50 ids.
+  Future<Map<int, ({String? status, List<AniListNextAiring> episodes})>>
+  getUpcomingEpisodes(List<int> malIds) async {
+    final result =
+        <int, ({String? status, List<AniListNextAiring> episodes})>{};
+    for (var i = 0; i < malIds.length; i += _batchSize) {
+      final ids = malIds.sublist(i, min(i + _batchSize, malIds.length));
+      final data = await _query(AniListQueries.upcomingEpisodesBatch, {
+        'ids': ids,
+      }) as Map<String, dynamic>;
+      final media = (data['Page'] as Map<String, dynamic>)['media'];
+      for (final raw in media as List<dynamic>) {
+        final item = raw as Map<String, dynamic>;
+        final malId = item['idMal'] as int?;
+        if (malId == null) continue;
+        final schedule = item['airingSchedule'] as Map<String, dynamic>?;
+        final nodes = schedule?['nodes'] as List<dynamic>? ?? const [];
+        result[malId] = (
+          status: item['status'] as String?,
+          episodes: [
+            for (final node in nodes)
+              AniListNextAiring(
+                airingAt: DateTime.fromMillisecondsSinceEpoch(
+                  ((node as Map<String, dynamic>)['airingAt'] as int) * 1000,
+                  isUtc: true,
+                ),
+                episode: node['episode'] as int,
+                timeUntilAiring: node['timeUntilAiring'] as int,
+              ),
+          ],
+        );
+      }
+    }
+    return result;
+  }
+
+  /// The anime AniList finds for [query], best match first, that have a MAL
+  /// id. AniList takes queries MAL refuses for being too short.
+  Future<List<AniListSearchHit>> searchAnime(
+    String query, {
+    int limit = 20,
+  }) async {
+    final data = await _query(AniListQueries.searchAnime, {
+      'search': query,
+      'perPage': limit,
+    }) as Map<String, dynamic>;
+    final media = (data['Page'] as Map<String, dynamic>)['media'];
+    return [
+      for (final raw in media as List<dynamic>)
+        if ((raw as Map<String, dynamic>)['idMal'] case final int malId)
+          () {
+            final title = raw['title'] as Map<String, dynamic>;
+            final cover = raw['coverImage'] as Map<String, dynamic>?;
+            return AniListSearchHit(
+              malId: malId,
+              title:
+                  (title['romaji'] ?? title['english'] ?? title['native'])
+                      as String,
+              titleEnglish: title['english'] as String?,
+              titleNative: title['native'] as String?,
+              imageMedium: cover?['medium'] as String?,
+              imageLarge: cover?['large'] as String?,
+              status: raw['status'] as String?,
+              episodes: raw['episodes'] as int?,
+              averageScore: (raw['averageScore'] as num?)?.toDouble(),
+              format: raw['format'] as String?,
+            );
+          }(),
+    ];
+  }
+
+  /// The MAL id of the anime with the AniList id [anilistId], or null when
+  /// it has none. Ids never change, so an answer is kept for the session.
+  Future<int?> getMalId(int anilistId) {
+    if (_malIds.containsKey(anilistId)) return Future.value(_malIds[anilistId]);
+    return _runDeduped('malId_$anilistId', () async {
+      final data = await _query(AniListQueries.animeMalId, {
+        'id': anilistId,
+      }) as Map<String, dynamic>;
+      final media = data['Media'] as Map<String, dynamic>?;
+      return _malIds[anilistId] = media?['idMal'] as int?;
+    });
   }
 
   // ---------- Anime extra ----------

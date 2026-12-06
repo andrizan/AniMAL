@@ -223,6 +223,32 @@ class AniListScheduleEntry {
   final int? nextTimeUntilAiring;
 }
 
+/// An anime found by an AniList search, with the MAL id it maps to.
+class AniListSearchHit {
+  const AniListSearchHit({
+    required this.malId,
+    required this.title,
+    this.titleEnglish,
+    this.titleNative,
+    this.imageMedium,
+    this.imageLarge,
+    this.status,
+    this.episodes,
+    this.averageScore,
+    this.format,
+  });
+  final int malId;
+  final String title;
+  final String? titleEnglish;
+  final String? titleNative;
+  final String? imageMedium;
+  final String? imageLarge;
+  final String? status;
+  final int? episodes;
+  final double? averageScore;
+  final String? format;
+}
+
 class AniListNextAiring {
   const AniListNextAiring({
     required this.airingAt,

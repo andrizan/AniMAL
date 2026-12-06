@@ -21,6 +21,8 @@ class _Native {
   Object? darwinPermission = true;
   Map<String, Object?>? launchDetails;
   List<int> pending = [];
+  final payloads = <int, String>{};
+  final bodies = <int, String>{};
   final calls = <MethodCall>[];
 
   Iterable<MethodCall> of(String method) =>
@@ -52,7 +54,12 @@ class _Native {
         if (failPending) throw PlatformException(code: 'pending_failed');
         return [
           for (final id in pending)
-            {'id': id, 'title': 't', 'body': 'b', 'payload': null},
+            {
+              'id': id,
+              'title': 't',
+              'body': bodies[id] ?? 'b',
+              'payload': payloads[id],
+            },
         ];
       default:
         return null;
@@ -88,12 +95,15 @@ void main() {
 
   Future<ScheduleResult> schedule({
     int animeId = 5,
+    int episode = 3,
+    bool follow = true,
     Duration airsIn = const Duration(hours: 2),
   }) => service.scheduleAnimeNotification(
     animeId: animeId,
     title: 'Frieren',
-    episode: 3,
+    episode: episode,
     airingAt: DateTime.now().add(airsIn),
+    follow: follow,
   );
 
   String? scheduleMode() {
@@ -138,7 +148,8 @@ void main() {
 
       final call = native.of('zonedSchedule').single;
       final args = call.arguments as Map<Object?, Object?>;
-      expect(args['id'], 5);
+      expect(args['id'], AnimeNotificationService.reminderId(5, 3));
+      expect(args['payload'], '5');
       expect(args['title'], 'Episode 3 Airing Soon');
       expect(args['body'], contains('Frieren'));
       expect(service.notificationIds, {5});
@@ -214,13 +225,155 @@ void main() {
     });
   });
 
-  group('cancelNotification', () {
-    test('cancels natively and forgets the anime', () async {
+  group('following an anime', () {
+    int id(int animeId, int episode) =>
+        AnimeNotificationService.reminderId(animeId, episode);
+
+    test('every episode gets its own reminder id', () async {
       await schedule();
+      await schedule(episode: 4);
+
+      final ids = native
+          .of('zonedSchedule')
+          .map((c) => (c.arguments as Map)['id'])
+          .toList();
+      expect(ids, [id(5, 3), id(5, 4)]);
+      expect(id(5, 3), isNot(id(6, 3)));
+      expect(id(5, 3), isNot(id(5, 4)));
+    });
+
+    test('the user schedules and follows, a sync schedules without', () async {
+      await schedule(animeId: 5);
+      await schedule(animeId: 6, follow: false);
+
+      expect(service.followedAnime, {5: 'Frieren'});
+      expect(service.notificationIds, {5, 6});
+    });
+
+    test('remembers who is followed across launches', () async {
+      await schedule();
+      final restarted = AnimeNotificationService(
+        logger: Logger(level: Level.off),
+      );
+
+      await restarted.initialize();
+
+      expect(restarted.followedAnime, {5: 'Frieren'});
+      expect(restarted.notificationIds, {5});
+    });
+
+    test('ignores a corrupted follow list', () async {
+      SharedPreferences.setMockInitialValues({
+        'anime_reminder_follow': 'not json',
+      });
+
+      await service.initialize();
+
+      expect(service.followedAnime, isEmpty);
+    });
+
+    test('is still scheduled with nothing pending while followed', () async {
+      await schedule();
+      native.pending = [];
+
+      expect(await service.isNotificationScheduled(5), isTrue);
+    });
+
+    test('cancelling every episode stops following', () async {
+      await schedule();
+      await schedule(animeId: 6);
+      native
+        ..pending = [id(5, 3), id(5, 4), id(6, 3)]
+        ..payloads.addAll({id(5, 3): '5', id(5, 4): '5', id(6, 3): '6'});
 
       await service.cancelNotification(5);
 
-      expect((native.of('cancel').single.arguments as Map)['id'], 5);
+      final cancelled = native
+          .of('cancel')
+          .map((c) => (c.arguments as Map)['id'])
+          .toSet();
+      expect(cancelled, containsAll([id(5, 3), id(5, 4)]));
+      expect(cancelled, isNot(contains(id(6, 3))));
+      expect(service.followedAnime, {6: 'Frieren'});
+      expect(service.notificationIds, {6});
+    });
+
+    test(
+      'keeps the wanted episodes and drops the rest, old ones included',
+      () async {
+        await schedule();
+        native
+          ..pending = [5, id(5, 3), id(5, 4), id(5, 9), id(6, 1)]
+          ..payloads.addAll({
+            id(5, 3): '5',
+            id(5, 4): '5',
+            id(5, 9): '5',
+            id(6, 1): '6',
+          });
+
+        await service.cancelOtherEpisodes(5, episodes: {3, 4});
+
+        final cancelled = native
+            .of('cancel')
+            .map((c) => (c.arguments as Map)['id'])
+            .toSet();
+        expect(cancelled, {5, id(5, 9)});
+        expect(service.followedAnime, {5: 'Frieren'});
+      },
+    );
+
+    test(
+      'with no episode left it keeps following but nothing is pending',
+      () async {
+        await schedule();
+        native
+          ..pending = [id(5, 3)]
+          ..payloads[id(5, 3)] = '5';
+
+        await service.cancelOtherEpisodes(5, episodes: {});
+
+        expect(
+          native.of('cancel').map((c) => (c.arguments as Map)['id']),
+          contains(id(5, 3)),
+        );
+        expect(service.followedAnime, {5: 'Frieren'});
+        expect(await storedIds(), isEmpty);
+      },
+    );
+  });
+
+  group('reminders from before following existed', () {
+    test('are followed so they carry on after their episode', () async {
+      native
+        ..pending = [7, 8, 9]
+        ..bodies.addAll({
+          7: 'Sousou no Frieren - Episode 3 starts in 15 minutes!',
+          8: 'something else',
+        })
+        ..bodies[9] = 'Dandadan - Episode 2 starts in 15 minutes!'
+        ..payloads[9] = '9';
+
+      await service.initialize();
+
+      expect(service.followedAnime, {7: 'Sousou no Frieren'});
+      expect(service.notificationIds, {7});
+    });
+  });
+
+  group('cancelNotification', () {
+    test('cancels natively and forgets the anime', () async {
+      await schedule();
+      final id = AnimeNotificationService.reminderId(5, 3);
+      native
+        ..pending = [id]
+        ..payloads[id] = '5';
+
+      await service.cancelNotification(5);
+
+      expect(
+        native.of('cancel').map((c) => (c.arguments as Map)['id']),
+        containsAll([5, id]),
+      );
       expect(service.notificationIds, isEmpty);
       expect(await storedIds(), isEmpty);
     });
@@ -257,15 +410,27 @@ void main() {
 
   group('cleanupStaleNotifications', () {
     test('drops ids whose notification already fired', () async {
-      await schedule();
-      await schedule(animeId: 6);
-      await schedule(animeId: 7);
-      native.pending = [6];
+      await schedule(follow: false);
+      await schedule(animeId: 6, follow: false);
+      await schedule(animeId: 7, follow: false);
+      native
+        ..pending = [AnimeNotificationService.reminderId(6, 3)]
+        ..payloads[AnimeNotificationService.reminderId(6, 3)] = '6';
 
       await service.cleanupStaleNotifications();
 
       expect(service.notificationIds, {6});
       expect(await storedIds(), ['6']);
+    });
+
+    test('keeps a followed anime whose notification already fired', () async {
+      await schedule();
+      native.pending = [];
+
+      await service.cleanupStaleNotifications();
+
+      expect(service.notificationIds, {5});
+      expect(service.followedAnime, {5: 'Frieren'});
     });
 
     test('keeps the ids when pending notifications cannot be read', () async {
@@ -326,6 +491,23 @@ void main() {
       expect(service.consumeLaunchAnimeId(), isNull);
     });
 
+    test('a launch from an episode reminder names its anime', () async {
+      native.launchDetails = {
+        'notificationLaunchedApp': true,
+        'notificationResponse': {
+          'notificationId': 5003,
+          'actionId': null,
+          'input': null,
+          'payload': '5',
+          'notificationResponseType': 0,
+        },
+      };
+
+      await service.initialize();
+
+      expect(service.consumeLaunchAnimeId(), 5);
+    });
+
     test('has no launch anime on a normal start', () async {
       await service.initialize();
 
@@ -334,22 +516,21 @@ void main() {
   });
 
   group('notification taps', () {
-    Future<void> tap(Object? id) => TestDefaultBinaryMessengerBinding
-        .instance
-        .defaultBinaryMessenger
-        .handlePlatformMessage(
-          _channel.name,
-          _channel.codec.encodeMethodCall(
-            MethodCall('didReceiveNotificationResponse', {
-              'notificationId': id,
-              'actionId': null,
-              'input': null,
-              'payload': null,
-              'notificationResponseType': 0,
-            }),
-          ),
-          (_) {},
-        );
+    Future<void> tap(Object? id, {String? payload}) =>
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .handlePlatformMessage(
+              _channel.name,
+              _channel.codec.encodeMethodCall(
+                MethodCall('didReceiveNotificationResponse', {
+                  'notificationId': id,
+                  'actionId': null,
+                  'input': null,
+                  'payload': payload,
+                  'notificationResponseType': 0,
+                }),
+              ),
+              (_) {},
+            );
 
     test('a tap is announced with the anime id', () async {
       await service.initialize();
@@ -362,6 +543,19 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(taps, [42, 7]);
+    });
+
+    test('the payload says which anime a reminder was for', () async {
+      await service.initialize();
+      final taps = <int>[];
+      final sub = service.onNotificationTapped.listen(taps.add);
+      addTearDown(sub.cancel);
+
+      await tap(5003, payload: '5');
+      await tap(42);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(taps, [5, 42]);
     });
 
     test('a tap without a usable id is ignored', () async {

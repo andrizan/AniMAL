@@ -13,7 +13,7 @@ final animeSearchProvider = FutureProvider.family<List<Anime>, String>((
   query,
 ) async {
   ref.watch(animeListVersionProvider);
-  if (query.trim().length < ApiConstants.malSearchMinLength) return [];
+  if (query.trim().length < ApiConstants.searchMinLength) return [];
 
   final completer = Completer<List<Anime>>();
   final timer = Timer(const Duration(milliseconds: 300), () async {

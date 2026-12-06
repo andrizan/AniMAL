@@ -128,12 +128,12 @@ void main() {
   });
 
   group('a short query', () {
-    testWidgets('is explained instead of sent to MyAnimeList', (tester) async {
+    testWidgets('one letter is explained instead of searched', (tester) async {
       await open(tester);
 
-      await search(tester, 'fx');
+      await search(tester, 'f');
 
-      expect(find.text('Type at least 3 characters'), findsOneWidget);
+      expect(find.text('Type at least 2 characters'), findsOneWidget);
       expect(find.text('Failed to load results'), findsNothing);
       expect(find.text('Top Ranked'), findsNothing);
       expect(repo.searches, isEmpty);
@@ -142,36 +142,44 @@ void main() {
     testWidgets('counts letters, not spaces around them', (tester) async {
       await open(tester);
 
-      await search(tester, '  fx ');
+      await search(tester, '  f ');
 
-      expect(find.text('Type at least 3 characters'), findsOneWidget);
+      expect(find.text('Type at least 2 characters'), findsOneWidget);
       expect(repo.searches, isEmpty);
     });
 
-    testWidgets('searches once it is long enough', (tester) async {
-      repo.results['fx s'] = [
-        const Anime(id: 1, title: 'FX Senshi Kurumi-chan'),
-      ];
+    testWidgets('two letters are searched', (tester) async {
+      repo.results['fx'] = [const Anime(id: 1, title: 'FX Senshi Kurumi-chan')];
       await open(tester);
+
       await search(tester, 'fx');
 
-      await search(tester, 'fx s');
-
-      expect(find.text('Type at least 3 characters'), findsNothing);
-      expect(repo.searches, ['fx s']);
+      expect(find.text('Type at least 2 characters'), findsNothing);
+      expect(repo.searches, ['fx']);
       expect(find.text('FX Senshi Kurumi-chan'), findsOneWidget);
+    });
+
+    testWidgets('searches once it is long enough', (tester) async {
+      repo.results['fx'] = [const Anime(id: 1, title: 'FX Senshi Kurumi-chan')];
+      await open(tester);
+      await search(tester, 'f');
+
+      await search(tester, 'fx');
+
+      expect(find.text('Type at least 2 characters'), findsNothing);
+      expect(repo.searches, ['fx']);
     });
 
     testWidgets('the clear button still brings back the ranking', (
       tester,
     ) async {
       await open(tester);
-      await search(tester, 'fx');
+      await search(tester, 'f');
 
       await tester.tap(find.byIcon(Icons.clear));
       await tester.pumpAndSettle();
 
-      expect(find.text('Type at least 3 characters'), findsNothing);
+      expect(find.text('Type at least 2 characters'), findsNothing);
       expect(find.text('Top Ranked'), findsOneWidget);
     });
   });

@@ -36,6 +36,12 @@ class _Notifications extends Fake implements AnimeNotificationService {
   int? launchId;
 
   @override
+  bool get permissionGranted => true;
+
+  @override
+  Map<int, String> get followedAnime => const {};
+
+  @override
   int? consumeLaunchAnimeId() {
     final id = launchId;
     launchId = null;

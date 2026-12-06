@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/core/logger/app_logger.dart';
@@ -19,7 +20,25 @@ class AnimeNotificationService {
   bool get permissionGranted => _permissionGranted;
 
   final _notificationIds = <int>{};
-  Set<int> get notificationIds => Set.unmodifiable(_notificationIds);
+  final _followed = <int, String>{};
+
+  /// The anime with a reminder pending or that the user asked to be reminded
+  /// of for every episode.
+  Set<int> get notificationIds =>
+      Set.unmodifiable({..._notificationIds, ..._followed.keys});
+
+  /// The anime the user wants a reminder for on every episode, with the title
+  /// to put in the notification.
+  Map<int, String> get followedAnime => Map.unmodifiable(_followed);
+
+  /// One notification per anime and episode, so several can be pending.
+  static int reminderId(int animeId, int episode) =>
+      animeId * 1000 + episode % 1000;
+
+  /// The anime a notification is for: its payload, or its id for a reminder
+  /// scheduled before episodes had ids of their own.
+  static int animeIdOf(int id, String? payload) =>
+      int.tryParse(payload ?? '') ?? id;
 
   final _notificationTapController = StreamController<int>.broadcast();
   Stream<int> get onNotificationTapped => _notificationTapController.stream;
@@ -36,6 +55,7 @@ class AnimeNotificationService {
   }
 
   static const _prefsKey = 'anime_notification_ids';
+  static const _followKey = 'anime_reminder_follow';
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings(
@@ -54,17 +74,23 @@ class AnimeNotificationService {
     await _plugin.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: (details) {
-        final animeId = details.id;
-        if (animeId != null && animeId > 0)
-          _notificationTapController.add(animeId);
+        final id = details.id;
+        if (id == null) return;
+        final animeId = animeIdOf(id, details.payload);
+        if (animeId > 0) _notificationTapController.add(animeId);
       },
     );
     final launchDetails = await _plugin.getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp ?? false) {
-      final animeId = launchDetails?.notificationResponse?.id;
-      if (animeId != null && animeId > 0) _launchAnimeId = animeId;
+      final response = launchDetails?.notificationResponse;
+      final id = response?.id;
+      if (id != null) {
+        final animeId = animeIdOf(id, response?.payload);
+        if (animeId > 0) _launchAnimeId = animeId;
+      }
     }
     await Future.wait([_initPermission(), _loadIds()]);
+    await _adoptLegacyReminders();
     await cleanupStaleNotifications();
   }
 
@@ -80,6 +106,42 @@ class AnimeNotificationService {
     } on FormatException {
       _notificationIds.clear();
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_followKey);
+      if (raw != null) {
+        final stored = jsonDecode(raw) as Map<String, dynamic>;
+        _followed.addAll({
+          for (final entry in stored.entries)
+            int.parse(entry.key): entry.value as String,
+        });
+      }
+    } on Object {
+      _followed.clear();
+    }
+  }
+
+  /// A reminder scheduled before anime could be followed has no payload and
+  /// carries its title in the text. Following it keeps the reminders going
+  /// after that episode.
+  Future<void> _adoptLegacyReminders() async {
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      var changed = false;
+      for (final request in pending) {
+        if ((request.payload ?? '').isNotEmpty) continue;
+        final title = RegExp(r'^(.+) - Episode \d+ starts in')
+            .firstMatch(request.body ?? '')
+            ?.group(1);
+        if (title == null || _followed.containsKey(request.id)) continue;
+        _followed[request.id] = title;
+        _notificationIds.add(request.id);
+        changed = true;
+      }
+      if (changed) await _saveIds();
+    } on Exception catch (e) {
+      _logger.w('Adopting old reminders: $e');
+    }
   }
 
   Future<void> _saveIds() async {
@@ -87,6 +149,12 @@ class AnimeNotificationService {
     await prefs.setStringList(
       _prefsKey,
       _notificationIds.map((id) => id.toString()).toList(),
+    );
+    await prefs.setString(
+      _followKey,
+      jsonEncode({
+        for (final entry in _followed.entries) '${entry.key}': entry.value,
+      }),
     );
   }
 
@@ -143,6 +211,7 @@ class AnimeNotificationService {
     required String title,
     required int episode,
     required DateTime airingAt,
+    bool follow = true,
   }) async {
     if (!_permissionGranted) {
       final g = await requestPermission();
@@ -166,7 +235,8 @@ class AnimeNotificationService {
               ?.canScheduleExactNotifications() ??
           false;
       await _plugin.zonedSchedule(
-        id: animeId,
+        id: reminderId(animeId, episode),
+        payload: '$animeId',
         title: 'Episode $episode Airing Soon',
         body: '$title - Episode $episode starts in 15 minutes!',
         scheduledDate: scheduledDate,
@@ -194,6 +264,7 @@ class AnimeNotificationService {
             : AndroidScheduleMode.inexactAllowWhileIdle,
       );
       _notificationIds.add(animeId);
+      if (follow) _followed[animeId] = title;
       await _saveIds();
       return ScheduleResult.scheduled;
     } on Exception catch (e) {
@@ -202,20 +273,54 @@ class AnimeNotificationService {
     }
   }
 
+  /// Cancels every pending reminder of the anime and stops following it.
   Future<void> cancelNotification(int animeId) async {
-    try {
-      await _plugin.cancel(id: animeId);
-    } on Exception catch (e) {
-      _logger.e('Failed to cancel: $animeId: $e');
-    }
+    await _cancelPending(animeId, keep: const {});
     _notificationIds.remove(animeId);
+    _followed.remove(animeId);
     await _saveIds();
+  }
+
+  /// Cancels the pending reminders of the anime that are not for one of
+  /// [episodes], and keeps following it.
+  Future<void> cancelOtherEpisodes(
+    int animeId, {
+    required Set<int> episodes,
+  }) async {
+    await _cancelPending(
+      animeId,
+      keep: {for (final episode in episodes) reminderId(animeId, episode)},
+    );
+    if (episodes.isEmpty) {
+      _notificationIds.remove(animeId);
+      await _saveIds();
+    }
+  }
+
+  Future<void> _cancelPending(int animeId, {required Set<int> keep}) async {
+    final ids = {animeId};
+    try {
+      for (final request in await _plugin.pendingNotificationRequests()) {
+        if (animeIdOf(request.id, request.payload) == animeId) {
+          ids.add(request.id);
+        }
+      }
+    } on Exception catch (e) {
+      _logger.w('Pending lookup before cancel: $e');
+    }
+    for (final id in ids.difference(keep)) {
+      try {
+        await _plugin.cancel(id: id);
+      } on Exception catch (e) {
+        _logger.e('Failed to cancel: $id: $e');
+      }
+    }
   }
 
   Future<void> cleanupStaleNotifications() async {
     try {
       final pending = await _plugin.pendingNotificationRequests();
-      final pendingIds = pending.map((n) => n.id).toSet();
+      final pendingIds = {for (final n in pending) animeIdOf(n.id, n.payload)};
       _notificationIds.removeWhere((id) => !pendingIds.contains(id));
       await _saveIds();
     } on Exception catch (e) {
@@ -223,10 +328,13 @@ class AnimeNotificationService {
     }
   }
 
+  /// Whether the anime has a reminder pending or is followed for every
+  /// episode.
   Future<bool> isNotificationScheduled(int animeId) async {
+    if (_followed.containsKey(animeId)) return true;
     try {
       final pending = await _plugin.pendingNotificationRequests();
-      return pending.any((n) => n.id == animeId);
+      return pending.any((n) => animeIdOf(n.id, n.payload) == animeId);
     } on Exception catch (e) {
       _logger.w('Pending check failed: $e');
       return _notificationIds.contains(animeId);

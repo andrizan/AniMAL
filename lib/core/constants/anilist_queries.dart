@@ -42,6 +42,42 @@ abstract final class AniListQueries {
     }
   ''';
 
+  static const animeMalId = r'''
+    query ($id: Int) {
+      Media(id: $id, type: ANIME) { idMal }
+    }
+  ''';
+
+  static const searchAnime = r'''
+    query ($search: String, $perPage: Int) {
+      Page(page: 1, perPage: $perPage) {
+        media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+          idMal
+          title { romaji english native }
+          coverImage { medium large }
+          status
+          episodes
+          averageScore
+          format
+        }
+      }
+    }
+  ''';
+
+  static const upcomingEpisodesBatch = r'''
+    query ($ids: [Int]) {
+      Page(page: 1, perPage: 50) {
+        media(idMal_in: $ids, type: ANIME) {
+          idMal
+          status
+          airingSchedule(notYetAired: true, perPage: 4) {
+            nodes { airingAt episode timeUntilAiring }
+          }
+        }
+      }
+    }
+  ''';
+
   static const animeExtra = r'''
     query ($idMal: Int) {
       Media(idMal: $idMal, type: ANIME) {

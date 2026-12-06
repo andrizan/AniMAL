@@ -4,11 +4,14 @@ import 'dart:typed_data';
 import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/core/network/api_exception.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/data/anilist/anilist_client.dart';
+import 'package:animal/data/local/anilist_cache.dart';
 import 'package:animal/data/local/anime_cache.dart';
 import 'package:animal/data/local/app_database.dart';
 import 'package:animal/data/local/sqlite_anime_cache.dart';
 import 'package:animal/data/mal/mal_api_client.dart';
 import 'package:animal/data/models/anime.dart';
+import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/season.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
@@ -95,12 +98,184 @@ void main() {
 
     test('merges concurrent identical searches into one request', () async {
       await Future.wait([
-        repo.searchAnime('x'),
-        repo.searchAnime('x'),
-        repo.searchAnime('x'),
+        repo.searchAnime('xxx'),
+        repo.searchAnime('xxx'),
+        repo.searchAnime('xxx'),
       ]);
 
       expect(calls('/anime'), 1);
+    });
+  });
+
+  group('short search through AniList', () {
+    late FakeAdapter anilistAdapter;
+    late AniListClient anilist;
+    late AnimeRepository withAniList;
+    var anilistMedia = <Map<String, dynamic>>[];
+
+    Map<String, dynamic> media(
+      int? idMal,
+      String romaji, {
+      String? english,
+      String? status = 'RELEASING',
+      int? episodes = 12,
+      num? score = 67,
+      String? format = 'TV',
+    }) => {
+      'idMal': idMal,
+      'title': {'romaji': romaji, 'english': english, 'native': 'ネイティブ'},
+      'coverImage': {'medium': 'm.jpg', 'large': 'l.jpg'},
+      'status': status,
+      'episodes': episodes,
+      'averageScore': score,
+      'format': format,
+    };
+
+    int anilistCalls() => anilistAdapter.requests.length;
+
+    setUp(() {
+      anilistMedia = [
+        media(
+          63337,
+          'FX Senshi Kurumi-chan',
+          english: 'FX Fighter Kurumi-chan',
+        ),
+      ];
+      anilistAdapter = FakeAdapter(
+        (o) async => FakeResponse.json({
+          'data': {
+            'Page': {'media': anilistMedia},
+          },
+        }),
+      );
+      anilist = AniListClient(cache: SqliteAniListCache(appDb));
+      anilist.dio.httpClientAdapter = anilistAdapter;
+      withAniList = container.read(
+        Provider<AnimeRepository>(
+          (ref) => AnimeRepository(
+            ref,
+            MalApiClient(fakeDio(adapter)),
+            cache,
+            null,
+            anilist,
+          ),
+        ),
+      );
+    });
+
+    test(
+      'a query under three letters goes to AniList and never to MAL',
+      () async {
+        final results = await withAniList.searchAnime('fx');
+
+        expect(anilistCalls(), 1);
+        expect(calls('/anime'), 0);
+        expect(results, hasLength(1));
+      },
+    );
+
+    test('a hit is shown in MAL terms', () async {
+      final hit = (await withAniList.searchAnime('fx')).single;
+
+      expect(hit.id, 63337);
+      expect(hit.title, 'FX Senshi Kurumi-chan');
+      expect(hit.alternativeTitles?.en, 'FX Fighter Kurumi-chan');
+      expect(hit.alternativeTitles?.ja, 'ネイティブ');
+      expect(hit.mainPicture?.large, 'l.jpg');
+      expect(hit.mean, 6.7);
+      expect(hit.numEpisodes, 12);
+      expect(hit.status, 'currently_airing');
+      expect(hit.mediaType, 'tv');
+      expect(hit.myListStatus, isNull);
+    });
+
+    test('an anime AniList cannot map to MAL is left out', () async {
+      anilistMedia = [media(null, 'No MAL id'), ...anilistMedia];
+
+      final results = await withAniList.searchAnime('fx');
+
+      expect(results.map((a) => a.id), [63337]);
+    });
+
+    test(
+      'an anime MAL data is stored for keeps that data, status included',
+      () async {
+        await cache.saveUserAnimeList('watching', 50, 0, [
+          const Anime(
+            id: 63337,
+            title: 'FX Senshi Kurumi-chan',
+            mean: 7.16,
+            numEpisodes: 12,
+            myListStatus: MyListStatus(
+              status: WatchStatus.watching,
+              numEpisodesWatched: 3,
+              score: 8,
+            ),
+          ),
+        ]);
+
+        final hit = (await withAniList.searchAnime('fx')).single;
+
+        expect(hit.mean, 7.16);
+        expect(hit.myListStatus?.status, WatchStatus.watching);
+        expect(hit.myListStatus?.numEpisodesWatched, 3);
+        expect(hit.myListStatus?.score, 8);
+      },
+    );
+
+    test('never writes AniList data over the stored anime', () async {
+      await withAniList.searchAnime('fx');
+
+      expect(await cache.getCachedAnime(63337), isNull);
+    });
+
+    test('is remembered for a minute, whatever the case or spacing', () async {
+      await withAniList.searchAnime('fx');
+      await withAniList.searchAnime(' FX ');
+
+      expect(anilistCalls(), 1);
+    });
+
+    test('merges concurrent identical searches into one request', () async {
+      await Future.wait([
+        withAniList.searchAnime('fx'),
+        withAniList.searchAnime('fx'),
+      ]);
+
+      expect(anilistCalls(), 1);
+    });
+
+    test('a different short query asks again', () async {
+      await withAniList.searchAnime('fx');
+      await withAniList.searchAnime('hz');
+
+      expect(anilistCalls(), 2);
+    });
+
+    test('a failing AniList surfaces as an API error', () async {
+      anilistAdapter = FakeAdapter(
+        (_) async => const FakeResponse.json({}, status: 500),
+      );
+      anilist.dio.httpClientAdapter = anilistAdapter;
+
+      expect(withAniList.searchAnime('fx'), throwsA(isA<ApiException>()));
+    });
+
+    test(
+      'without an AniList client it finds nothing and does not ask MAL',
+      () async {
+        final results = await repo.searchAnime('fx');
+
+        expect(results, isEmpty);
+        expect(calls('/anime'), 0);
+      },
+    );
+
+    test('three letters still go to MAL', () async {
+      await withAniList.searchAnime('fxx');
+
+      expect(calls('/anime'), 1);
+      expect(anilistCalls(), 0);
     });
   });
 
@@ -418,7 +593,7 @@ void main() {
       final broken = AnimeRepository(_ref(container), MalApiClient(dio), cache);
 
       await expectLater(
-        broken.searchAnime('x'),
+        broken.searchAnime('xxx'),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -429,7 +604,7 @@ void main() {
       final broken = AnimeRepository(_ref(container), MalApiClient(dio), cache);
 
       await expectLater(
-        broken.searchAnime('x'),
+        broken.searchAnime('xxx'),
         throwsA(isA<NetworkException>()),
       );
     });

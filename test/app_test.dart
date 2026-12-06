@@ -4,6 +4,8 @@ import 'package:animal/app.dart';
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/router/app_router.dart';
+import 'package:animal/data/anilist/anilist_client.dart';
+import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +24,17 @@ class _Notifications extends Fake implements AnimeNotificationService {
   _Notifications({this.launchId});
 
   int? launchId;
+  final followed = <int, String>{};
   final taps = StreamController<int>.broadcast();
+
+  @override
+  bool get permissionGranted => true;
+
+  @override
+  Map<int, String> get followedAnime => Map.unmodifiable(followed);
+
+  @override
+  Set<int> get notificationIds => followed.keys.toSet();
 
   @override
   int? consumeLaunchAnimeId() {
@@ -35,6 +47,17 @@ class _Notifications extends Fake implements AnimeNotificationService {
   Stream<int> get onNotificationTapped => taps.stream;
 }
 
+class _AniList extends Fake implements AniListClient {
+  final asked = <List<int>>[];
+
+  @override
+  Future<Map<int, ({String? status, List<AniListNextAiring> episodes})>>
+  getUpcomingEpisodes(List<int> malIds) async {
+    asked.add(malIds);
+    return {};
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -42,6 +65,7 @@ void main() {
   tearDownAll(restoreFontFetching);
 
   String? initialLink;
+  late _AniList anilist;
   MockStreamHandlerEventSink? linkSink;
   late List<String> visited;
   late List<MethodCall> launched;
@@ -53,6 +77,7 @@ void main() {
     releaseLookups = 0;
     latestRelease = () async => null;
     initialLink = null;
+    anilist = _AniList();
     linkSink = null;
     visited = [];
     SharedPreferences.setMockInitialValues({});
@@ -115,8 +140,10 @@ void main() {
     WidgetTester tester, {
     int? launchId,
     String version = '2.10.0',
+    Map<int, String> followed = const {},
   }) async {
-    final notifications = _Notifications(launchId: launchId);
+    final notifications = _Notifications(launchId: launchId)
+      ..followed.addAll(followed);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -124,6 +151,7 @@ void main() {
             FakeAuthRepository()..authenticated = true,
           ),
           notificationServiceProvider.overrideWithValue(notifications),
+          anilistApiProvider.overrideWithValue(anilist),
           routerProvider.overrideWithValue(fakeRouter()),
           latestReleaseProvider.overrideWithValue(() {
             releaseLookups++;
@@ -308,6 +336,50 @@ void main() {
       await tester.pump(const Duration(seconds: 13));
       await tester.pumpAndSettle();
       expect(find.text('AniMAL v2.11.0 is available'), findsNothing);
+    });
+  });
+
+  group('reminders', () {
+    testWidgets('are synced once the first screen is up', (tester) async {
+      await open(tester, followed: {1: 'One', 2: 'Two'});
+
+      expect(anilist.asked, [
+        [1, 2],
+      ]);
+    });
+
+    testWidgets('are not looked up when nobody is followed', (tester) async {
+      await open(tester);
+
+      expect(anilist.asked, isEmpty);
+    });
+
+    testWidgets('are synced again when the app comes back', (tester) async {
+      final notifications = await open(tester);
+      expect(anilist.asked, isEmpty);
+
+      notifications.followed[1] = 'One';
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(anilist.asked, [
+        [1],
+      ]);
+    });
+
+    testWidgets('are not asked about again right after coming back', (
+      tester,
+    ) async {
+      await open(tester, followed: {1: 'One'});
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(anilist.asked, hasLength(1));
     });
   });
 

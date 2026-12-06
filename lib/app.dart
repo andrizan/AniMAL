@@ -5,6 +5,7 @@ import 'package:animal/core/router/app_router.dart';
 import 'package:animal/core/router/deep_links.dart';
 import 'package:animal/core/theme/app_theme.dart';
 import 'package:animal/core/utils/update_check.dart';
+import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +19,7 @@ class App extends ConsumerStatefulWidget {
   ConsumerState<App> createState() => _AppState();
 }
 
-class _AppState extends ConsumerState<App> {
+class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   StreamSubscription<Uri>? _linkSubscription;
   StreamSubscription<int>? _notificationSubscription;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -32,13 +33,25 @@ class _AppState extends ConsumerState<App> {
     super.initState();
     unawaited(_initDeepLinks());
     _initNotificationListener();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_announceUpdate());
-    });
+    WidgetsBinding.instance
+      ..addObserver(this)
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_announceUpdate());
+        unawaited(ref.read(animeNotificationProvider.notifier).sync());
+      });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(animeNotificationProvider.notifier).sync());
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_linkSubscription?.cancel() ?? Future<void>.value());
     unawaited(_notificationSubscription?.cancel() ?? Future<void>.value());
     super.dispose();
