@@ -1,10 +1,15 @@
+import 'dart:async';
+
+import 'package:animal/core/network/api_exception.dart';
 import 'package:animal/core/network/api_health_tracker.dart';
+import 'package:animal/core/network/load_error_message.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:animal/shared/widgets/section_header.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -81,15 +86,20 @@ class _ApiStatusRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final status = _resolveStatus(health);
+    final hasDetails =
+        status == ApiStatus.error || status == ApiStatus.rateLimited;
     return ListTile(
       leading: Icon(_iconFor(status), color: _colorFor(status, context)),
       title: Text(apiSourceLabel(health.source)),
       subtitle: Text(
         _subtitleFor(health),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodySmall?.copyWith(
           color: _colorFor(status, context),
         ),
       ),
+      onTap: hasDetails ? () => _showDetails(context, health, status) : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -195,18 +205,10 @@ class _ApiStatusRow extends ConsumerWidget {
     }
     if (status == ApiStatus.error) {
       final code = health.lastStatusCode;
-      final msg = health.lastErrorMessage ?? 'Unknown error';
-      return 'Error ${code != null && code > 0 ? '($code) ' : ''}· $msg';
+      return 'Error ${code != null && code > 0 ? '($code) ' : ''}'
+          '· tap for details';
     }
     return 'No requests yet';
-  }
-
-  String _formatRelative(DateTime time) {
-    final diff = DateTime.now().difference(time);
-    if (diff.inSeconds < 60) return '${diff.inSeconds}s ago';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
   }
 
   String _formatRetryAfter(DateTime retryAfter) {
@@ -216,4 +218,74 @@ class _ApiStatusRow extends ConsumerWidget {
     if (diff.inMinutes < 60) return '${diff.inMinutes}m';
     return '${diff.inHours}h ${diff.inMinutes % 60}m';
   }
+}
+
+String _formatRelative(DateTime time) {
+  final diff = DateTime.now().difference(time);
+  if (diff.inSeconds < 60) return '${diff.inSeconds}s ago';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours < 24) return '${diff.inHours}h ago';
+  return '${diff.inDays}d ago';
+}
+
+void _showDetails(BuildContext context, ApiHealth health, ApiStatus status) {
+  final messenger = ScaffoldMessenger.of(context);
+  final report = _report(health, status);
+  unawaited(
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(
+          status == ApiStatus.error ? Icons.error : Icons.hourglass_top,
+          color: status == ApiStatus.error
+              ? Theme.of(ctx).colorScheme.error
+              : StatusColors.of(ctx).listOnHold,
+        ),
+        title: Text(
+          '${apiSourceLabel(health.source)} '
+          '${status == ApiStatus.error ? 'error' : 'rate limit'}',
+        ),
+        content: SingleChildScrollView(child: SelectableText(report)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: report));
+              if (ctx.mounted) Navigator.pop(ctx);
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Details copied')),
+              );
+            },
+            child: const Text('Copy'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+String _report(ApiHealth health, ApiStatus status) {
+  final code = health.lastStatusCode;
+  final meaning = code != null && code > 0
+      ? loadErrorMessage(
+          ApiException.server(statusCode: code, message: ''),
+          fallback: '',
+        )
+      : '';
+  final lines = <String>[
+    if (meaning.isNotEmpty) meaning,
+    if (status == ApiStatus.rateLimited)
+      'Rate limited (HTTP 429) ${health.totalRateLimited} time(s)'
+    else ...[
+      if (code != null && code > 0) 'Status code: $code',
+      'Message: ${health.lastErrorMessage ?? 'Unknown error'}',
+    ],
+    if (health.lastError case final at?) 'Last error: ${_formatRelative(at)}',
+    if (health.lastHit case final at?) 'Last success: ${_formatRelative(at)}',
+    'Requests: ${health.totalHits}, errors: ${health.totalErrors}',
+  ];
+  return lines.join('\n');
 }

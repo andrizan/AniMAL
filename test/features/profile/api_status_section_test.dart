@@ -4,6 +4,7 @@ import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/data/local/anilist_cache.dart';
 import 'package:animal/features/profile/presentation/widgets/api_status_section.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,159 @@ void main() {
     expect(find.byIcon(Icons.help_outline), findsNWidgets(2));
   });
 
+  group('error details', () {
+    final longMessage =
+        'This exception was thrown because the response has a status code of '
+            '400 and RequestOptions.validateStatus was configured to throw for '
+            'this status code. ' *
+        4;
+
+    Future<void> failMal(
+      WidgetTester tester, {
+      int code = 400,
+      String? message,
+    }) async {
+      await open(tester);
+      tracker()
+        ..recordSuccess(ApiSource.anilist)
+        ..recordError(ApiSource.mal, statusCode: code, message: message);
+      await tester.pump();
+    }
+
+    testWidgets('a long message never grows the row', (tester) async {
+      await failMal(tester, message: longMessage);
+
+      final errorRow = find.ancestor(
+        of: find.text('Error (400) · tap for details'),
+        matching: find.byType(ListTile),
+      );
+      final healthyRow = find.ancestor(
+        of: find.textContaining('OK · 1 hits'),
+        matching: find.byType(ListTile),
+      );
+      expect(
+        tester.getSize(errorRow).height,
+        tester.getSize(healthyRow).height,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tapping an error opens its details', (tester) async {
+      await failMal(tester, message: 'Boom happened');
+
+      await tester.tap(find.text('Error (400) · tap for details'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MyAnimeList error'), findsOneWidget);
+      expect(find.textContaining('Status code: 400'), findsOneWidget);
+      expect(find.textContaining('Message: Boom happened'), findsOneWidget);
+      expect(
+        find.textContaining('MyAnimeList did not accept that request.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Last error:'), findsOneWidget);
+      expect(find.textContaining('Requests: 0, errors: 1'), findsOneWidget);
+    });
+
+    testWidgets('the full long message is in the details', (tester) async {
+      await failMal(tester, message: longMessage);
+
+      await tester.tap(find.text('Error (400) · tap for details'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Message: This exception'), findsOneWidget);
+      expect(find.byType(SelectableText), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an error without a message says unknown', (tester) async {
+      await failMal(tester, code: 0);
+
+      await tester.tap(find.text('Error · tap for details'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Message: Unknown error'), findsOneWidget);
+      expect(find.textContaining('Status code'), findsNothing);
+    });
+
+    testWidgets('Close dismisses them', (tester) async {
+      await failMal(tester, message: 'Boom');
+      await tester.tap(find.text('Error (400) · tap for details'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MyAnimeList error'), findsNothing);
+    });
+
+    testWidgets('Copy puts the details on the clipboard', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await failMal(tester, message: 'Boom');
+      await tester.tap(find.text('Error (400) · tap for details'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Copy'));
+      await tester.pumpAndSettle();
+
+      expect(copied, contains('Message: Boom'));
+      expect(copied, contains('Status code: 400'));
+      expect(find.text('MyAnimeList error'), findsNothing);
+      expect(find.text('Details copied'), findsOneWidget);
+    });
+
+    testWidgets('a rate limit has details too', (tester) async {
+      await open(tester);
+      tracker().recordError(
+        ApiSource.anilist,
+        statusCode: 429,
+        headers: {
+          'retry-after': ['120'],
+        },
+      );
+      await tester.pump();
+
+      await tester.tap(find.textContaining('Rate limited (HTTP 429)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('AniList rate limit'), findsOneWidget);
+      expect(
+        find.textContaining('Too many requests. Wait a moment'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('1 time(s)'), findsWidgets);
+    });
+
+    testWidgets('a healthy or untouched source has nothing to open', (
+      tester,
+    ) async {
+      await open(tester);
+      tracker().recordSuccess(ApiSource.mal);
+      await tester.pump();
+
+      await tester.tap(find.textContaining('OK · 1 hits'));
+      await tester.tap(find.text('No requests yet'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+  });
+
   group('subtitles', () {
     testWidgets('a healthy source shows hits and when it was last used', (
       tester,
@@ -101,7 +255,9 @@ void main() {
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
     });
 
-    testWidgets('an error shows its code and message', (tester) async {
+    testWidgets('an error shows its code and points to the details', (
+      tester,
+    ) async {
       await open(tester);
 
       tracker().recordError(
@@ -111,7 +267,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Error (500) · Boom'), findsOneWidget);
+      expect(find.text('Error (500) · tap for details'), findsOneWidget);
+      expect(find.textContaining('Boom'), findsNothing);
       expect(find.byIcon(Icons.error), findsOneWidget);
     });
 
@@ -125,16 +282,19 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Error · Connection failed'), findsOneWidget);
+      expect(find.text('Error · tap for details'), findsOneWidget);
+      expect(find.textContaining('Connection failed'), findsNothing);
     });
 
-    testWidgets('an error without a message says unknown', (tester) async {
+    testWidgets('an error without a message still points to the details', (
+      tester,
+    ) async {
       await open(tester);
 
       tracker().recordError(ApiSource.mal, statusCode: 503);
       await tester.pump();
 
-      expect(find.text('Error (503) · Unknown error'), findsOneWidget);
+      expect(find.text('Error (503) · tap for details'), findsOneWidget);
     });
 
     testWidgets('rate limiting shows the count and the wait', (tester) async {
