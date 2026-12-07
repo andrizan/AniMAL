@@ -501,6 +501,83 @@ class _UpdateListStatusModalState
       borderSide: BorderSide.none,
     );
 
+    final reminder = widget.nextAiring == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md + 2,
+              vertical: AppSpacing.sm + 2,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    notifEnabled
+                        ? Icons.notifications_active
+                        : Icons.notifications_none,
+                    size: 20,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Notify me before Ep '
+                        '${widget.nextAiring!.episode}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '$leadMinutes minutes ahead',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: notifEnabled,
+                  onChanged: _saving
+                      ? null
+                      : (value) async {
+                          final episode = widget.nextAiring!.episode;
+                          final result = await ref
+                              .read(animeNotificationProvider.notifier)
+                              .toggle(
+                                animeId: widget.anime.id,
+                                title: widget.anime.title,
+                                episode: episode,
+                                airingAt: widget.nextAiring!.airingAt,
+                              );
+                          if (!result.changedState && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  result.message(
+                                    episode,
+                                    leadMinutes: leadMinutes,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                ),
+              ],
+            ),
+          );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,84 +732,6 @@ class _UpdateListStatusModalState
                   enabled: !_saving,
                   onChanged: (v) => setState(() => _selectedScore = v),
                 ),
-
-                if (widget.nextAiring != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md + 2,
-                      vertical: AppSpacing.sm + 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: scheme.primaryContainer,
-                          child: Icon(
-                            notifEnabled
-                                ? Icons.notifications_active
-                                : Icons.notifications_none,
-                            size: 20,
-                            color: scheme.onPrimaryContainer,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Notify me before Ep '
-                                '${widget.nextAiring!.episode}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                '$leadMinutes minutes ahead',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: notifEnabled,
-                          onChanged: _saving
-                              ? null
-                              : (value) async {
-                                  final episode = widget.nextAiring!.episode;
-                                  final result = await ref
-                                      .read(animeNotificationProvider.notifier)
-                                      .toggle(
-                                        animeId: widget.anime.id,
-                                        title: widget.anime.title,
-                                        episode: episode,
-                                        airingAt: widget.nextAiring!.airingAt,
-                                      );
-                                  if (!result.changedState && context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          result.message(
-                                            episode,
-                                            leadMinutes: leadMinutes,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -744,19 +743,28 @@ class _UpdateListStatusModalState
             AppSpacing.page,
             bottomInset + AppSpacing.lg,
           ),
-          child: SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save'),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (reminder != null) ...[
+                reminder,
+                const SizedBox(height: AppSpacing.md),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Save'),
+                ),
+              ),
+            ],
           ),
         ),
       ],

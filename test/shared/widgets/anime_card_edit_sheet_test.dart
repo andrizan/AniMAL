@@ -290,17 +290,16 @@ void main() {
       expect(save.top, greaterThanOrEqualTo(0));
     });
 
-    testWidgets('scrolled content can still reach the reminder', (
+    testWidgets('the reminder stays in view above Save without scrolling', (
       tester,
     ) async {
       await openOnPhone(tester, size: const Size(360, 600));
 
-      await tester.ensureVisible(find.byType(Switch));
-      await tester.pump();
-
       final reminder = tester.getRect(find.byType(Switch));
       final save = tester.getRect(find.widgetWithText(FilledButton, 'Save'));
+      expect(reminder.top, greaterThanOrEqualTo(0));
       expect(reminder.bottom, lessThanOrEqualTo(save.top));
+      expect(content(tester).maxScrollExtent, greaterThan(0));
     });
   });
 
