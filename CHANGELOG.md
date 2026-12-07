@@ -1,3 +1,22 @@
+## [2.20.0] - 2026-12-07
+
+### Bug Fixes
+
+- Show the reminder in its own tile on the next episode card
+- Keep the reminder in view above Save in the edit sheet
+
+### CI
+
+- Trim the workflows and add a trivy scan and dependabot
+
+### Chores
+
+- Bump version to 2.19.0+27 [skip ci]
+
+### Features
+
+- Add the image viewer, markdown release notes and snackbar design
+- Give the studio page the same hero as character and staff
 ## [2.19.0] - 2026-12-07
 
 ### Chores
