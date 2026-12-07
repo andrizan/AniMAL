@@ -15,6 +15,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// How far the 48px year pill reaches above and below the 22px title, so the
+/// title sits where it does on the other insight cards.
+const double _headerOverhang = (kMinInteractiveDimension - 22) / 2;
+
 class YearRecapCard extends ConsumerWidget {
   const new({super.key});
 
@@ -28,6 +32,7 @@ class YearRecapCard extends ConsumerWidget {
     final busiest = recap.busiestMonth;
 
     return SectionCard(
+      padding: const EdgeInsets.fromLTRB(18, 18 - _headerOverhang, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -44,7 +49,7 @@ class YearRecapCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 14 - _headerOverhang),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

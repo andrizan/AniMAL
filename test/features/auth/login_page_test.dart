@@ -7,11 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_auth_repository.dart';
+import '../../support/theme_fonts.dart';
 
 const _launcher = MethodChannel('plugins.flutter.io/url_launcher');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
 
   late FakeAuthRepository auth;
   late List<MethodCall> launcherCalls;

@@ -157,14 +157,107 @@ class StatusColors extends ThemeExtension<StatusColors> {
   }
 }
 
+// ── Accent presets ────────────────────────────────────────────
+
+/// The four colours an accent sets in one brightness: the fill and the link
+/// and active-label colour, the text on that fill, and the soft tonal pair.
+class AccentColors {
+  const new({
+    required this.primary,
+    required this.onPrimary,
+    required this.container,
+    required this.onContainer,
+  });
+
+  final Color primary;
+  final Color onPrimary;
+  final Color container;
+  final Color onContainer;
+}
+
+/// The accents the user can choose in Settings. Only the primary family of
+/// the colour scheme changes with them; the neutrals, the status colours,
+/// the chart palettes and the brand mark stay as they are.
+enum AccentPreset {
+  sky(
+    label: 'Sky',
+    light: AccentColors(
+      primary: Color(0xFF2B6CB0),
+      onPrimary: Color(0xFFFFFFFF),
+      container: Color(0xFFDDEBF9),
+      onContainer: Color(0xFF123E72),
+    ),
+    dark: AccentColors(
+      primary: Color(0xFF71A4FC),
+      onPrimary: Color(0xFF0B2848),
+      container: Color(0xFF1E3A5C),
+      onContainer: Color(0xFFD3E5FA),
+    ),
+  ),
+  rose(
+    label: 'Rose',
+    light: AccentColors(
+      primary: Color(0xFFBA3461),
+      onPrimary: Color(0xFFFFFFFF),
+      container: Color(0xFFFCE5EC),
+      onContainer: Color(0xFF7A1D3C),
+    ),
+    dark: AccentColors(
+      primary: Color(0xFFF58DAC),
+      onPrimary: Color(0xFF3B0F20),
+      container: Color(0xFF53202F),
+      onContainer: Color(0xFFFFD6E2),
+    ),
+  ),
+  apricot(
+    label: 'Apricot',
+    light: AccentColors(
+      primary: Color(0xFFA94A12),
+      onPrimary: Color(0xFFFFFFFF),
+      container: Color(0xFFFDE8D8),
+      onContainer: Color(0xFF6B2F08),
+    ),
+    dark: AccentColors(
+      primary: Color(0xFFF5A065),
+      onPrimary: Color(0xFF3A1A05),
+      container: Color(0xFF4F2B12),
+      onContainer: Color(0xFFFFDCC2),
+    ),
+  ),
+  sage(
+    label: 'Sage',
+    light: AccentColors(
+      primary: Color(0xFF266E51),
+      onPrimary: Color(0xFFFFFFFF),
+      container: Color(0xFFDDF1E7),
+      onContainer: Color(0xFF0F4A33),
+    ),
+    dark: AccentColors(
+      primary: Color(0xFF7BD4AE),
+      onPrimary: Color(0xFF0B2E20),
+      container: Color(0xFF1F4637),
+      onContainer: Color(0xFFCDF1E1),
+    ),
+  );
+
+  new({required this.label, required this.light, required this.dark});
+
+  final String label;
+  final AccentColors light;
+  final AccentColors dark;
+
+  AccentColors colorsFor(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+}
+
 // ── Color Palette ─────────────────────────────────────────────
 //
-// Warm cream neutrals by day, midnight neutrals by night, one Sky accent
-// that is both the button fill and the link and active-label colour, and
-// five status colours. Layers are told apart by tone and one soft shadow.
-// Every text pair in the schemes and the status pairs below was checked
-// against WCAG 2.2: 4.5:1 or better for text, 3:1 for icons, borders and
-// chart marks.
+// Warm cream neutrals by day, midnight neutrals by night, one accent (Sky
+// unless the user picks another, see AccentPreset) that is both the button
+// fill and the link and active-label colour, and five status colours. Layers
+// are told apart by tone and one soft shadow. Every text pair in the schemes
+// and the status pairs below was checked against WCAG 2.2: 4.5:1 or better
+// for text, 3:1 for icons, borders and chart marks.
 
 abstract final class AppColors {
   // ── Theme Extensions ──
@@ -240,7 +333,22 @@ abstract final class AppColors {
   static const iconLight = Color(0xFFFFFFFF);
   static const iconSubtle = Color(0x8AFFFFFF);
 
-  // ── Light ColorScheme ──
+  /// The Sky scheme of [brightness] with its primary family swapped for
+  /// [accent]. `surfaceTint` follows the primary and `inversePrimary` (the
+  /// snackbar action) the soft container, as in the Sky base.
+  static ColorScheme schemeFor(AccentPreset accent, Brightness brightness) {
+    final colors = accent.colorsFor(brightness);
+    return (brightness == Brightness.dark ? dark : light).copyWith(
+      primary: colors.primary,
+      onPrimary: colors.onPrimary,
+      primaryContainer: colors.container,
+      onPrimaryContainer: colors.onContainer,
+      surfaceTint: colors.primary,
+      inversePrimary: colors.container,
+    );
+  }
+
+  // ── Light ColorScheme (Sky) ──
   static const light = ColorScheme(
     brightness: Brightness.light,
     primary: Color(0xFF2B6CB0),
@@ -279,7 +387,7 @@ abstract final class AppColors {
     inversePrimary: Color(0xFFDDEBF9),
   );
 
-  // ── Dark ColorScheme ──
+  // ── Dark ColorScheme (Sky) ──
   static const dark = ColorScheme(
     brightness: Brightness.dark,
     primary: Color(0xFF71A4FC),

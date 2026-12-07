@@ -202,7 +202,7 @@ class _PersonScaffold extends StatelessWidget {
                       children: chips,
                     ),
                   if (hasDescription) ...[
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.md),
                     SectionCard(
                       title: 'About',
                       child: LinkedText(

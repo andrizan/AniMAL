@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/watch_status.dart';
-import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_card.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/score_picker.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:animal/shared/widgets/status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// The gap between the controls of a row in the card, 10px as drawn.
+const _pickerGap = 10.0;
 
 class MyListCard extends ConsumerStatefulWidget {
   const new({
@@ -252,9 +256,9 @@ class _MyListCardState extends ConsumerState<MyListCard> {
     final statusColors = listStatusColors(context, status.status);
     final canAdvance = total == null || watched < total;
 
-    return SectionCard(
+    return DetailCard(
       title: 'Your list',
-      padding: detailCardInsets,
+      headerGap: AppSpacing.lg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -264,17 +268,19 @@ class _MyListCardState extends ConsumerState<MyListCard> {
                 child: _PickerButton(
                   tooltip: 'Change status',
                   icon: listStatusIcon(status.status),
+                  iconSize: 14,
                   label: status.status.label,
                   background: statusColors.background,
                   foreground: statusColors.foreground,
                   onTap: _busy ? null : () => _showStatusPicker(context),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: _pickerGap),
               Expanded(
                 child: _PickerButton(
                   tooltip: 'Change score',
                   icon: Icons.star_rounded,
+                  iconSize: 15,
                   iconColor: StatusColors.of(context).star,
                   label: 'Score',
                   value: score == 0 ? 'None' : '$score',
@@ -291,9 +297,10 @@ class _MyListCardState extends ConsumerState<MyListCard> {
               Expanded(
                 child: Text(
                   'Episodes',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: AppTextStyles.withWeight(
+                    theme.textTheme.bodyMedium!,
+                    FontWeight.w600,
+                  ).copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
               Text(
@@ -312,7 +319,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
               semanticsLabel: '$watched of $total episodes watched',
             ),
           ],
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
               IconButton.filledTonal(
@@ -322,7 +329,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
                     ? null
                     : () => _updateEpisodes(watched - 1),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: _pickerGap),
               Expanded(
                 child: FilledButton(
                   onPressed: (_busy || !canAdvance)
@@ -344,7 +351,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: _pickerGap),
               IconButton.filledTonal(
                 tooltip: 'One episode more',
                 icon: const Icon(Icons.add),
@@ -354,7 +361,7 @@ class _MyListCardState extends ConsumerState<MyListCard> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.lg),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -380,11 +387,13 @@ class _MyListCardState extends ConsumerState<MyListCard> {
   }
 }
 
-/// A pill button that opens a picker sheet: icon, label, optional value.
+/// A pill button that opens a picker sheet: icon, label, optional value. The
+/// pill is drawn 40px high inside a 48px hit area.
 class _PickerButton extends StatelessWidget {
   const new({
     required this.tooltip,
     required this.icon,
+    required this.iconSize,
     required this.label,
     required this.background,
     required this.foreground,
@@ -395,6 +404,7 @@ class _PickerButton extends StatelessWidget {
 
   final String tooltip;
   final IconData icon;
+  final double iconSize;
   final Color? iconColor;
   final String label;
   final String? value;
@@ -408,40 +418,61 @@ class _PickerButton extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.pill);
     final style = theme.textTheme.labelLarge?.copyWith(color: foreground);
 
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: background,
-        borderRadius: radius,
-        child: InkWell(
+    return TapTarget(
+      onTap: onTap,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: background,
           borderRadius: radius,
-          onTap: onTap,
-          child: SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Row(
-                children: [
-                  Icon(icon, size: 18, color: iconColor ?? foreground),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: SizedBox(
+              height: 40,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Icon(icon, size: iconSize, color: iconColor ?? foreground),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: style,
+                              ),
+                            ),
+                            if (value != null) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                value!,
+                                style: style == null
+                                    ? null
+                                    : AppTextStyles.withWeight(
+                                        style,
+                                        FontWeight.w700,
+                                      ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  if (value != null) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      value!,
-                      style: style?.copyWith(fontWeight: FontWeight.w700),
+                    Icon(
+                      Icons.expand_more_rounded,
+                      size: 16,
+                      color: foreground,
                     ),
                   ],
-                  const SizedBox(width: AppSpacing.xs),
-                  Icon(Icons.expand_more_rounded, size: 18, color: foreground),
-                ],
+                ),
               ),
             ),
           ),
@@ -502,6 +533,7 @@ class _AddToListButtonState extends ConsumerState<AddToListButton> {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: SizedBox(
         width: double.infinity,
         height: 52,

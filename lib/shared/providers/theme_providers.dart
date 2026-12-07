@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,5 +43,36 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   void toggle() {
     final newMode = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     setThemeMode(newMode);
+  }
+}
+
+/// Accent colour provider.
+final accentProvider = NotifierProvider<AccentNotifier, AccentPreset>(
+  AccentNotifier.new,
+);
+
+class AccentNotifier extends Notifier<AccentPreset> {
+  static const _storageKey = 'accent';
+
+  @override
+  AccentPreset build() {
+    unawaited(_loadAccent());
+    return AccentPreset.sky;
+  }
+
+  Future<void> _loadAccent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = AccentPreset.values.asNameMap()[prefs.get(_storageKey)];
+    if (saved != null) state = saved;
+  }
+
+  void setAccent(AccentPreset accent) {
+    state = accent;
+    unawaited(_saveAccent(accent));
+  }
+
+  Future<void> _saveAccent(AccentPreset accent) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, accent.name);
   }
 }

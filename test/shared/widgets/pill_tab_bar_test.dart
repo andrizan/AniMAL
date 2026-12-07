@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 const _labels = ['Mon', 'Tue', 'Wed'];
 
 Future<TabController> _show(
@@ -52,6 +54,9 @@ bool _isFilled(WidgetTester tester, String label) {
 }
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   group('tabs', () {
     testWidgets('builds one real Tab per label, in order', (tester) async {
       await _show(tester);

@@ -20,11 +20,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _coverWidth = 84.0;
-const _coverHeight = 120.0;
 const _cardInset = 14.0;
 const _titleTopInset = 10.0;
 const double _infoRightInset = _cardInset - AppSpacing.xs;
+const _menuButtonSize = 48.0;
+const double _menuButtonReach = _menuButtonSize + AppSpacing.xs;
+const _menuIconReach = 38.0;
+const _chipGap = 10.0;
 const _numerals = [FontFeature.tabularFigures()];
 
 /// Unified anime card used across all pages.
@@ -37,18 +39,32 @@ class AnimeCard extends ConsumerWidget {
     required this.anime,
     super.key,
     this.header,
+    this.tag,
     this.trailing,
     this.nextAiring,
     this.rank,
     this.note,
     this.showListStatus = true,
+    this.coverSize = defaultCoverSize,
     this.onTap,
   });
+
+  /// The cover of every list card; [compactCoverSize] is the smaller one.
+  static const defaultCoverSize = Size(84, 120);
+
+  /// The smaller cover of the airing list.
+  static const compactCoverSize = Size(72, 104);
 
   final Anime anime;
 
   /// Optional line above the title, e.g. the airing time on the Airing page.
   final Widget? header;
+
+  /// Optional tag in the top row, at the end, before the ⋮ button, e.g. `Next
+  /// up` on the Airing page. It drops to a line of its own when the header (or
+  /// the title) and the tag do not fit side by side, so a narrow card never
+  /// squeezes the header or overflows.
+  final Widget? tag;
 
   /// Optional trailing widget in the footer row (e.g. countdown).
   final Widget? trailing;
@@ -64,6 +80,9 @@ class AnimeCard extends ConsumerWidget {
 
   /// Whether to show the list status chip; off where the list is implied.
   final bool showListStatus;
+
+  /// Size of the cover; the corners follow it (18, or 16 for the compact one).
+  final Size coverSize;
 
   /// Optional tap callback. When provided, replaces the default navigation.
   final VoidCallback? onTap;
@@ -155,7 +174,7 @@ class AnimeCard extends ConsumerWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(
-        vertical: AppSpacing.md / 2,
+        vertical: AppSpacing.sm,
         horizontal: AppSpacing.page,
       ),
       clipBehavior: Clip.antiAlias,
@@ -167,150 +186,169 @@ class AnimeCard extends ConsumerWidget {
               pathParameters: {'id': '${anime.id}'},
             ),
         onLongPress: onTap != null ? null : () => _showUpdateModal(context),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            _cardInset,
-            AppSpacing.xs,
-            AppSpacing.xs,
-            _cardInset,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: _titleTopInset),
-                child: _Cover(anime: anime, rank: rank),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                _cardInset,
+                AppSpacing.xs,
+                AppSpacing.xs,
+                _cardInset,
               ),
-              const SizedBox(width: _cardInset),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: _titleTopInset),
+                    child: _Cover(anime: anime, rank: rank, size: coverSize),
+                  ),
+                  const SizedBox(width: _cardInset),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: _titleTopInset),
-                            child: header ?? title,
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top: _titleTopInset,
+                            right: onTap != null
+                                ? _infoRightInset
+                                : header != null
+                                ? _menuIconReach
+                                : _menuButtonReach,
+                          ),
+                          child: tag == null
+                              ? header ?? title
+                              : SizedBox(
+                                  width: double.infinity,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: AppSpacing.sm,
+                                    runSpacing: 6,
+                                    children: [header ?? title, tag!],
+                                  ),
+                                ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: _infoRightInset,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (header != null) title,
+                              if (jaTitle != null && jaTitle.isNotEmpty)
+                                Text(
+                                  jaTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              if (stats.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Wrap(
+                                  spacing: _chipGap,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: stats,
+                                ),
+                              ],
+                              if (list != null && total != null) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: LinearProgressIndicator(
+                                        value: ((watched ?? 0) / total).clamp(
+                                          0.0,
+                                          1.0,
+                                        ),
+                                        minHeight: 10,
+                                        color: listStatusMark(
+                                          context,
+                                          list.status,
+                                        ),
+                                        backgroundColor:
+                                            scheme.surfaceContainer,
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.pill,
+                                        ),
+                                        semanticsLabel:
+                                            '${watched ?? 0} of $total '
+                                            'episodes watched',
+                                      ),
+                                    ),
+                                    const SizedBox(width: _chipGap),
+                                    Text(
+                                      '${watched ?? 0} / $total',
+                                      style: muted?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: _numerals,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ] else if (list != null && watched != null) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Text('$watched eps watched', style: muted),
+                              ] else if (list == null) ...[
+                                if (_meta(total) case final meta?) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(meta, style: muted),
+                                ],
+                              ],
+                              if (footer.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Wrap(
+                                  spacing: AppSpacing.md,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: footer,
+                                ),
+                              ],
+                              if (note case final note?) ...[
+                                const SizedBox(height: 6),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline_rounded,
+                                      size: 14,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Expanded(child: Text(note, style: muted)),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        if (onTap == null)
-                          SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: IconButton(
-                              padding: EdgeInsets.zero,
-                              iconSize: 20,
-                              tooltip: 'Edit list entry',
-                              icon: Icon(
-                                Icons.more_vert,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              onPressed: () => _showUpdateModal(context),
-                            ),
-                          )
-                        else
-                          const SizedBox(width: _infoRightInset),
                       ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: _infoRightInset),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (header != null) title,
-                          if (jaTitle != null && jaTitle.isNotEmpty)
-                            Text(
-                              jaTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          if (stats.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: stats,
-                            ),
-                          ],
-                          if (list != null && total != null) ...[
-                            const SizedBox(height: AppSpacing.sm),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: LinearProgressIndicator(
-                                    value: ((watched ?? 0) / total).clamp(
-                                      0.0,
-                                      1.0,
-                                    ),
-                                    minHeight: 10,
-                                    color: listStatusMark(context, list.status),
-                                    backgroundColor: scheme.surfaceContainer,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.pill,
-                                    ),
-                                    semanticsLabel:
-                                        '${watched ?? 0} of $total '
-                                        'episodes watched',
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm + 2),
-                                Text(
-                                  '${watched ?? 0} / $total',
-                                  style: muted?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: _numerals,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ] else if (list != null && watched != null) ...[
-                            const SizedBox(height: 6),
-                            Text('$watched eps watched', style: muted),
-                          ] else if (list == null) ...[
-                            if (_meta(total) case final meta?) ...[
-                              const SizedBox(height: 6),
-                              Text(meta, style: muted),
-                            ],
-                          ],
-                          if (footer.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.sm),
-                            Wrap(
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: footer,
-                            ),
-                          ],
-                          if (note case final note?) ...[
-                            const SizedBox(height: 6),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.info_outline_rounded,
-                                  size: 14,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: AppSpacing.xs),
-                                Expanded(child: Text(note, style: muted)),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            if (onTap == null)
+              Positioned(
+                top: AppSpacing.xs,
+                right: AppSpacing.xs,
+                width: _menuButtonSize,
+                height: _menuButtonSize,
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  iconSize: 20,
+                  tooltip: 'Edit list entry',
+                  icon: Icon(Icons.more_vert, color: scheme.onSurfaceVariant),
+                  onPressed: () => _showUpdateModal(context),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -802,17 +840,23 @@ class _StatusChoice extends StatelessWidget {
 
 /// Inset cover with rounded corners, a soft shadow and an optional rank badge.
 class _Cover extends StatelessWidget {
-  const new({required this.anime, this.rank});
+  const new({required this.anime, required this.size, this.rank});
 
   final Anime anime;
+  final Size size;
   final int? rank;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(
+      size.width < AnimeCard.defaultCoverSize.width
+          ? AppRadius.lg
+          : AppRadius.cover,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.cover),
+        borderRadius: radius,
         boxShadow: [
           BoxShadow(
             color: scheme.shadow.withValues(alpha: 0.16),
@@ -822,17 +866,17 @@ class _Cover extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.cover),
+        borderRadius: radius,
         child: SizedBox(
-          width: _coverWidth,
-          height: _coverHeight,
+          width: size.width,
+          height: size.height,
           child: Stack(
             fit: StackFit.expand,
             children: [
               AppCachedImage(
                 imageUrl: anime.mainPicture?.medium ?? '',
                 fallbackSize: 20,
-                memCacheWidth: decodeWidthFor(context, _coverWidth),
+                memCacheWidth: decodeWidthFor(context, size.width),
               ),
               if (rank case final rank?)
                 Positioned(

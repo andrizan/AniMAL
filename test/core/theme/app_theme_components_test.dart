@@ -265,57 +265,6 @@ void main() {
         });
       });
 
-      group('navigation bar', () {
-        final bar = theme.navigationBarTheme;
-
-        test('always shows its labels on a pill indicator', () {
-          expect(
-            bar.labelBehavior,
-            NavigationDestinationLabelBehavior.alwaysShow,
-          );
-          expect(bar.indicatorShape, isA<StadiumBorder>());
-          expect(bar.indicatorColor, scheme.primaryContainer);
-          expect(bar.backgroundColor, scheme.surfaceContainerLow);
-          expect(bar.height, 72);
-        });
-
-        test('the selected destination is darker and bolder', () {
-          final on = bar.labelTextStyle!.resolve(_selected)!;
-          final off = bar.labelTextStyle!.resolve(const {})!;
-
-          expect(on.fontWeight, FontWeight.w700);
-          expect(off.fontWeight, FontWeight.w600);
-          expect(on.color, scheme.onPrimaryContainer);
-          expect(off.color, scheme.onSurfaceVariant);
-          expect(
-            bar.iconTheme!.resolve(_selected)!.color,
-            scheme.onPrimaryContainer,
-          );
-          expect(
-            bar.iconTheme!.resolve(const {})!.color,
-            scheme.onSurfaceVariant,
-          );
-        });
-
-        test('labels are never smaller than 12px', () {
-          expect(
-            bar.labelTextStyle!.resolve(const {})!.fontSize,
-            greaterThanOrEqualTo(12),
-          );
-        });
-
-        test('labels and icons are readable on their surfaces', () {
-          expect(
-            _contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
-            greaterThanOrEqualTo(4.5),
-          );
-          expect(
-            _contrast(scheme.onSurfaceVariant, bar.backgroundColor!),
-            greaterThanOrEqualTo(4.5),
-          );
-        });
-      });
-
       group('tabs', () {
         final tabs = theme.tabBarTheme;
 

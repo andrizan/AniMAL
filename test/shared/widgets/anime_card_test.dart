@@ -2,6 +2,7 @@ import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_theme.dart';
 import 'package:animal/core/utils/date_utils.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart' show Genre;
@@ -12,11 +13,14 @@ import 'package:animal/features/detail/presentation/widgets/detail_sections.dart
     show broadcastLabel;
 import 'package:animal/shared/providers/airing_entry.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
+import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../support/theme_fonts.dart';
 
 class _Notifications extends Fake implements AnimeNotificationService {
   new(this.ids);
@@ -30,33 +34,64 @@ class _Notifications extends Fake implements AnimeNotificationService {
   Set<int> get notificationIds => Set.unmodifiable(ids);
 }
 
+class _AiringLikeHeader extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('20:00', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(width: AppSpacing.sm),
+        const Flexible(child: InfoChip(label: 'Episode 12', dense: true)),
+      ],
+    );
+  }
+}
+
 void main() {
   Future<void> pumpCard(
     WidgetTester tester,
     Anime anime, {
     Widget? header,
+    Widget? tag,
     Widget? trailing,
     AiringEntry? nextAiring,
     int? rank,
     String? note,
     bool showListStatus = true,
+    Size coverSize = AnimeCard.defaultCoverSize,
     VoidCallback? onTap,
     Set<int> notifying = const {},
     GoRouter? router,
+    ThemeData? theme,
+    double textScale = 1,
   }) async {
     final card = AnimeCard(
       anime: anime,
       header: header,
+      tag: tag,
       trailing: trailing,
       nextAiring: nextAiring,
       rank: rank,
       note: note,
       showListStatus: showListStatus,
+      coverSize: coverSize,
       onTap: onTap,
+    );
+    Widget scaled(BuildContext context, Widget? child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
     );
     final app = router != null
         ? MaterialApp.router(routerConfig: router)
-        : MaterialApp(home: Scaffold(body: card));
+        : MaterialApp(
+            theme: theme,
+            builder: scaled,
+            home: Scaffold(body: card),
+          );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -313,10 +348,65 @@ void main() {
     expect(
       tester.widget<Card>(find.byType(Card)).margin,
       const EdgeInsets.symmetric(
-        vertical: AppSpacing.md / 2,
+        vertical: AppSpacing.sm,
         horizontal: AppSpacing.page,
       ),
     );
+  });
+
+  testWidgets('two cards stand 16px apart', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          notificationServiceProvider.overrideWithValue(_Notifications({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                AnimeCard(anime: anime(title: 'First')),
+                AnimeCard(anime: anime(id: 2, title: 'Second')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Rect surface(int index) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(Card).at(index),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(surface(1).top - surface(0).bottom, 16);
+  });
+
+  testWidgets('the menu button is a 48px target in the top right corner', (
+    tester,
+  ) async {
+    await pumpCard(tester, anime());
+
+    final button = find.byTooltip('Edit list entry');
+    final surface = tester.getRect(
+      find
+          .descendant(of: find.byType(Card), matching: find.byType(Material))
+          .first,
+    );
+    expect(tester.getSize(button), const Size.square(48));
+    expect(surface.right - tester.getTopRight(button).dx, AppSpacing.xs);
+    expect(tester.getTopRight(button).dy - surface.top, AppSpacing.xs);
+  });
+
+  testWidgets('the menu button does not push the details down', (tester) async {
+    await pumpCard(tester, anime(mean: 8.1));
+
+    final title = tester.getRect(find.text('Frieren'));
+    final score = tester.getRect(find.text('8.1'));
+    expect(score.top - title.bottom, lessThan(12));
   });
 
   group('broadcast time', () {
@@ -524,6 +614,23 @@ void main() {
       expect(decoration.boxShadow, hasLength(1));
     });
 
+    testWidgets('the compact cover is 72x104 with 16px corners', (
+      tester,
+    ) async {
+      await pumpCard(tester, anime(), coverSize: AnimeCard.compactCoverSize);
+
+      final cover = find
+          .ancestor(
+            of: find.byType(ClipRRect),
+            matching: find.byType(DecoratedBox),
+          )
+          .first;
+      expect(tester.getSize(cover), const Size(72, 104));
+      final decoration =
+          tester.widget<DecoratedBox>(cover).decoration as BoxDecoration;
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.lg));
+    });
+
     for (final (ratio, width) in [(1.5, 126), (2.0, 168), (3.0, 252)]) {
       testWidgets('the cover is decoded at $width px on a $ratio× screen', (
         tester,
@@ -545,6 +652,176 @@ void main() {
 
       expect(find.text('Not on MyAnimeList yet'), findsOneWidget);
       expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    });
+  });
+
+  group('tag', () {
+    setUpAll(loadThemeFonts);
+    tearDownAll(restoreFontFetching);
+
+    const tag = InfoChip(
+      label: 'Next up',
+      icon: Icons.auto_awesome_rounded,
+      dense: true,
+    );
+    const header = _AiringLikeHeader();
+    final episode = find.widgetWithText(InfoChip, 'Episode 12');
+    final tagChip = find.widgetWithText(InfoChip, 'Next up');
+    final menuDots = find.byIcon(Icons.more_vert);
+
+    void screen(WidgetTester tester, double width) {
+      tester.view
+        ..physicalSize = Size(width, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Rect cardRect(WidgetTester tester) => tester.getRect(find.byType(Card));
+
+    testWidgets('is not on a card unless one is given', (tester) async {
+      await pumpCard(tester, anime(), header: header, theme: buildLightTheme());
+
+      expect(find.text('Next up'), findsNothing);
+      expect(find.byIcon(Icons.auto_awesome_rounded), findsNothing);
+    });
+
+    testWidgets('shows next to the header, before the menu button', (
+      tester,
+    ) async {
+      screen(tester, 900);
+      await pumpCard(
+        tester,
+        anime(),
+        header: header,
+        tag: tag,
+        theme: buildLightTheme(),
+      );
+
+      expect(find.text('Next up'), findsOneWidget);
+      expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+      expect(tester.getCenter(tagChip).dy, tester.getCenter(episode).dy);
+      expect(
+        tester.getTopLeft(tagChip).dx,
+        greaterThanOrEqualTo(tester.getTopRight(episode).dx + AppSpacing.sm),
+      );
+      expect(
+        tester.getTopRight(tagChip).dx,
+        lessThanOrEqualTo(tester.getTopLeft(menuDots).dx),
+      );
+      expect(
+        tester.getTopLeft(tagChip).dy,
+        lessThan(tester.getTopLeft(find.text('Frieren')).dy),
+      );
+    });
+
+    testWidgets('keeps to the right edge of a card that cannot be edited', (
+      tester,
+    ) async {
+      screen(tester, 900);
+      await pumpCard(
+        tester,
+        anime(),
+        header: header,
+        tag: tag,
+        onTap: () {},
+        theme: buildLightTheme(),
+      );
+
+      expect(menuDots, findsNothing);
+      expect(tester.getCenter(tagChip).dy, tester.getCenter(episode).dy);
+      expect(
+        cardRect(tester).right - tester.getTopRight(tagChip).dx,
+        lessThan(40),
+      );
+    });
+
+    testWidgets('drops to its own line on a narrow card, header untouched', (
+      tester,
+    ) async {
+      screen(tester, 360);
+      await pumpCard(tester, anime(), header: header, theme: buildLightTheme());
+      final plain = tester.getSize(episode);
+      final plainTitle = tester.getTopLeft(find.text('Frieren'));
+
+      await pumpCard(
+        tester,
+        anime(),
+        header: header,
+        tag: tag,
+        theme: buildLightTheme(),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(episode), plain);
+      expect(
+        tester.getTopLeft(tagChip).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(episode).dy),
+      );
+      expect(
+        tester.getTopLeft(tagChip).dx,
+        tester.getTopLeft(find.text('20:00')).dx,
+      );
+      expect(
+        tester.getTopLeft(find.text('Frieren')).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(tagChip).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Frieren')).dy,
+        greaterThan(plainTitle.dy),
+      );
+    });
+
+    for (final (width, scale) in [(360.0, 1.0), (360.0, 1.3), (320.0, 1.3)]) {
+      for (final dark in [false, true]) {
+        testWidgets('never overflows at $width px and text scale $scale'
+            '${dark ? ' in the dark theme' : ''}', (tester) async {
+          screen(tester, width);
+          for (final onTap in <VoidCallback?>[null, () {}]) {
+            await pumpCard(
+              tester,
+              anime(),
+              header: header,
+              tag: tag,
+              onTap: onTap,
+              theme: dark ? buildDarkTheme() : buildLightTheme(),
+              textScale: scale,
+            );
+
+            expect(tester.takeException(), isNull);
+            final card = cardRect(tester);
+            expect(
+              tester.getRect(tagChip).right,
+              lessThanOrEqualTo(card.right),
+            );
+            expect(
+              tester.getRect(tagChip).left,
+              greaterThanOrEqualTo(card.left),
+            );
+            if (onTap == null) {
+              expect(
+                tester.getRect(tagChip).overlaps(tester.getRect(menuDots)),
+                isFalse,
+              );
+            }
+          }
+        });
+      }
+    }
+
+    testWidgets('is announced with the card', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpCard(
+        tester,
+        anime(),
+        header: header,
+        tag: tag,
+        theme: buildLightTheme(),
+      );
+
+      final card = tester.getSemantics(find.byType(InkWell).first);
+      expect(card.label, contains('Next up'));
+      expect(card.label, contains('Episode 12'));
+      semantics.dispose();
     });
   });
 

@@ -117,6 +117,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 ## UI / UX Rules
 
 ### Shared UI
+- **Spacing between cards**: 16px in every list (`AnimeCard` has an 8px vertical margin) and 12px between the cards of the Detail and Profile pages; `SectionCard` pads 18 by default (`SectionCard.defaultPadding`).
 - **Cards**: use plain `Card`; the look (radius `AppRadius.card` = 24, `surfaceContainerLow` fill, no border, one soft warm shadow, quieter in dark mode) comes from `cardTheme` in `core/theme/app_theme.dart`. `SectionCard` is the one exception: section blocks round to `AppRadius.hero` (28). Do not override colour or shape per screen. Layers are separated by tone, never by borders.
 - **Error / empty states**: use `ErrorView` (message + optional Retry) and `EmptyView` (icon, message, optional hint/Retry) from `shared/widgets/`. Both draw the icon on a rounded-square `StateTile` (soft accent for empty, dropped tint for failure); there is no mascot or illustration anywhere in the app. Do not hand-roll icon + text + button columns.
 - **Section titles**: use `SectionHeader` (`titleLarge` slot, 17/22 w700, optional trailing caption such as a count).
@@ -128,8 +129,8 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - **Focus**: keyboard focus draws a 3px ring (`_focusRing` in `app_theme.dart`) on buttons, chips and segments and a primary tint on tabs and ink surfaces. Primary-filled buttons ring in `primaryContainer`; `TonalButton` (not `FilledButton.tonal`) is the tonal variant with its own primary ring.
 - **Motion**: every route is a 200 ms fade (`fadePage` in `core/router/app_router.dart`), zero when `MediaQuery.disableAnimations` is set; chart animations follow the same flag.
 - **Buttons**: primary `FilledButton` 52px (radius 18, soft accent glow), `TonalButton` for secondary actions, `TextButton` for inline ones; sort and filter are menu pills (`Title ↑`, `All airing ▾`; `MenuPill` in `shared/widgets/menu_pill.dart`). Progress bars are 10px rounded bars in the status colour.
-- **Navigation bar**: a floating rounded card 16px from the screen edges; the active destination is tinted `primaryContainer` with a heavier label, and labels are always shown.
-- **Controls on imagery**: `ScrimIconButton` (48px circle on `AppColors.overlayDarker`).
+- **Navigation bar**: `HomeNavBar` (`features/home/presentation/widgets/home_nav_bar.dart`), a floating rounded card 16px from the screen edges. It is custom, not Material's `NavigationBar`: the whole selected cell is tinted `primaryContainer` with a heavier label, labels are always shown, and each cell keeps the tab semantics (`Tab N of M`), a focus ring, a tooltip equal to its label and a 48px hit area. Find it in tests with `HomeNavBar.cardKey` / `HomeNavBar.cellKey(i)`.
+- **Controls on imagery**: `ScrimIconButton` (48px circle on `AppColors.overlayDarker`); `raised: true` gives the card-coloured circle with a shadow used on the Detail and people-page covers.
 - **Spacing and radius**: use `AppSpacing` (`xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32; `page` = 20 is the horizontal gutter of every page and list card) and `AppRadius` (`sm` 8, `md` 12, `lg` 16 inputs, `cover` 18, `card` 24, `hero` 28, `sheet` 32, `pill`) from `core/theme/app_spacing.dart` for page, card and container paddings and corners. Micro offsets inside a component may stay literal.
 - **Typography**: never set `fontSize`; pick a slot from `Theme.of(context).textTheme` and adjust only weight or colour. Change the weight with `AppTextStyles.withWeight(style, weight)`, not `copyWith(fontWeight:)` alone: google_fonts loads one file per weight, so `copyWith` keeps the slot's file and only fakes the weight. Colour goes through `copyWith`. `labelSmall` (12, w700) is the micro size for badges and chart labels; nothing is smaller than 12px. Titles and big numerals are w800. Tab labels come from `tabBarTheme`.
 - **Targets and semantics**: every control has a 48px hit area (`IconButton` inside a 44–48px box, `SizedBox(height: 48)` buttons). Icon-only buttons carry a `tooltip`; progress bars carry a `semanticsLabel` (the value must stay numeric, Flutter validates it).
@@ -168,10 +169,11 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - Urgent (< 6h): dropped tint plus the alert icon, never colour alone.
 - **No header info** above tabs.
 - Sort by airing time (earliest first).
+- **Next up**: exactly one entry of the week carries a `Next up` tag (a dense `InfoChip`, `AnimeCard.tag`): the earliest airing still in the future, ties to the lowest anime id (`GetNextUp`, `nextUpAiringProvider`). It derives from `weeklyAiringProvider` and the shared `clockProvider`, so it moves on by itself without new requests; nothing is tagged when the week has nothing left. The tag shares the header row only when it fits and otherwise sits on its own line under it.
 
 ### Detail Page
 - Cover image with gradient overlay (transparent top → surface bottom). The app bar title is hidden while the cover is expanded and fades in as it collapses (`_CollapsedTitle`), because the heading sits under the cover.
-- Back button: visible circle with white arrow (`ScrimIconButton`).
+- Back and share buttons: raised circles on the cover (`ScrimIconButton(raised: true)`).
 - **Full-screen image viewer** on cover tap (zoom supported).
 - Header, then nine cards 12 apart. Order = importance:
   1. Header: `headlineMedium` title (a semantic header) on a card that floats over the cover, Japanese title, type/episodes/status/rating chips, then three even stat tiles (score with its rating count, rank, popularity) through `HeroPanel`.
@@ -193,7 +195,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - Library donut centred over 44px legend rows (dot, label, count, share); time invested as one bar per status sorted by days; then insight charts: score distribution and activity label only their highlighted bar, top genres, formats. Insights are computed from the cached user lists by `GetProfileInsights` (`profileInsightsProvider`), never from extra API calls.
 - API status rows stay on one line whatever the error. An error or rate limit says `Error (400) · tap for details` and the tap opens a dialog with the code, the full message, the counts and a Copy button; never put the raw message in the row.
 - Year in review: a card in the Insights group after Activity (`YearRecapCard`), computed by `GetYearRecap` from the same cached lists as the insights (`profileListsProvider` loads the five lists once for both), never from extra API calls. MAL gives no start or finish dates in a list, so a year counts the titles whose last list update fell in it (local time), and the card says so (`Counted from each title's last list update in 2026.`). It shows titles updated, completed, mean score given, top genres, busiest month, episodes finished and the top three rated titles; a menu pill chooses the year (default: the latest year with activity) and the card is left out when no year has any.
-- Settings: the theme is a `SegmentedButton<ThemeMode>` (Light | Dark), styled by `segmentedButtonTheme`. Logout is a full-width tonal button in the dropped tint.
+- Settings: the theme is a `SegmentedButton<ThemeMode>` (Light | Dark), styled by `segmentedButtonTheme`, with the `Accent` swatches under it. Logout is a full-width tonal button in the dropped tint.
 - Charts are custom-painted widgets in `profile_charts.dart` (no chart dependency, to keep the APK small). Chart colours come from `AppColors` (`chartPalette`, status colours); bars that are not highlighted use `StatusColors.mark` and the highlighted one the primary colour.
 
 ## Font
@@ -211,6 +213,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - Material 3 with hand-tuned warm cream (light) and midnight (dark) neutrals and one Sky accent (`primary`, both the button fill and the link/active text colour); the schemes in `app_colors.dart` are explicit, not seeded.
 - Theme built in `core/theme/app_theme.dart` (not hardcoded in `app.dart`).
 - **Colors**: ALL colors MUST be defined in `lib/core/theme/app_colors.dart` — NEVER use raw `Colors.blue`, `Colors.green`, etc. Theme-aware colours come from `StatusColors.of(context)` (solid `list*` marks, `star`, and the `*Container` / `on*Container` pairs); static `AppColors.*` is only for overlays on imagery and the chart palettes.
+- **Accent**: Sky is the default; Rose, Apricot and Sage are chosen in Profile > Settings (`Accent` row of swatches, `accentProvider`, SharedPreferences key `accent`). `AccentPreset` and its light and dark sets live in `app_colors.dart`; `AppColors.schemeFor(accent, brightness)` swaps only the primary family (primary, onPrimary, primaryContainer, onPrimaryContainer, surfaceTint, inversePrimary). Neutrals, status colours, chart palette, `AppMark` and the launcher icon stay Sky-era fixed and do not follow the accent. Every accent must pass the contrast tests in both brightnesses.
 - **WCAG 2.2 AA**: every text pair is at least 4.5:1 and every icon, border or chart mark at least 3:1. When adding a colour, check it with the same formula and keep the five chart colours as a set (they are validated for colour-vision deficiency together).
 
 ## App icon

@@ -1,3 +1,4 @@
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The padding of the section cards of the detail page.
@@ -26,8 +27,9 @@ class DetailSubHeading extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: AppTextStyles.withWeight(
+                theme.textTheme.bodyLarge!,
+                FontWeight.w700,
               ),
             ),
           ),
@@ -35,10 +37,14 @@ class DetailSubHeading extends StatelessWidget {
         if (count != null)
           Text(
             count!,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
-            ),
+            style:
+                AppTextStyles.withWeight(
+                  theme.textTheme.labelMedium!,
+                  FontWeight.w700,
+                ).copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
           ),
       ],
     );

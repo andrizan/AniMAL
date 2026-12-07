@@ -2,6 +2,8 @@ import 'package:animal/features/profile/presentation/widgets/profile_charts.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 Future<void> _show(WidgetTester tester, Widget child, {double? width = 320}) =>
     tester.pumpWidget(
       MaterialApp(
@@ -14,6 +16,9 @@ Future<void> _show(WidgetTester tester, Widget child, {double? width = 320}) =>
     );
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   group('BarChart', () {
     const bars = [
       BarDatum(label: 'A', value: 2),

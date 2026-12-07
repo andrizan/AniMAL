@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/features/auth/providers/auth_providers.dart';
 import 'package:animal/shared/widgets/app_mark.dart';
 import 'package:animal/shared/widgets/tonal_button.dart';
@@ -19,6 +20,9 @@ class LoginPage extends ConsumerWidget {
   const new({super.key});
 
   static const _markSize = 112.0;
+  static const _markLift = 30.0;
+  static const _sectionGap = 18.0;
+  static const _buttonsGap = 38.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,9 +33,11 @@ class LoginPage extends ConsumerWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl + AppSpacing.xs,
-              vertical: AppSpacing.xxl,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl + AppSpacing.xs,
+              AppSpacing.xxl,
+              AppSpacing.xl + AppSpacing.xs,
+              AppSpacing.xxl + _markLift,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -45,14 +51,14 @@ class LoginPage extends ConsumerWidget {
                         color: AppColors.brandGradient.last.withValues(
                           alpha: 0.28,
                         ),
-                        blurRadius: 36,
+                        blurRadius: 18,
                         offset: const Offset(0, 12),
                       ),
                     ],
                   ),
                   child: const AppMark(size: _markSize),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: _sectionGap),
 
                 // Wordmark
                 Text.rich(
@@ -65,20 +71,18 @@ class LoginPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  style: theme.textTheme.displayLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: theme.textTheme.displayLarge?.copyWith(height: 1.02),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
                 Text(
                   'Unofficial MyAnimeList client',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: AppTextStyles.withWeight(
+                    theme.textTheme.titleMedium!,
+                    FontWeight.w500,
+                  ).copyWith(color: scheme.onSurfaceVariant, height: 1.5),
                 ),
-                const SizedBox(height: AppSpacing.xxl + AppSpacing.sm),
+                const SizedBox(height: _buttonsGap),
 
                 // Login button
                 SizedBox(
@@ -115,7 +119,7 @@ class LoginPage extends ConsumerWidget {
                     child: const Text('Enter code manually'),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
+                const SizedBox(height: _sectionGap),
 
                 // Info text
                 Text(

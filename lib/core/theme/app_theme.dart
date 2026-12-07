@@ -4,10 +4,17 @@ import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-ThemeData buildLightTheme() =>
-    _buildTheme(AppColors.light, AppColors.lightStatus);
+ThemeData buildLightTheme({AccentPreset accent = AccentPreset.sky}) =>
+    _buildTheme(
+      AppColors.schemeFor(accent, Brightness.light),
+      AppColors.lightStatus,
+    );
 
-ThemeData buildDarkTheme() => _buildTheme(AppColors.dark, AppColors.darkStatus);
+ThemeData buildDarkTheme({AccentPreset accent = AccentPreset.sky}) =>
+    _buildTheme(
+      AppColors.schemeFor(accent, Brightness.dark),
+      AppColors.darkStatus,
+    );
 
 /// A 3px ring drawn inside a control while it has keyboard focus.
 WidgetStateProperty<BorderSide?> _focusRing(Color color) =>
@@ -52,30 +59,6 @@ ThemeData _buildTheme(ColorScheme scheme, StatusColors status) {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleTextStyle: textTheme.titleLarge,
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      elevation: 0,
-      height: 72,
-      backgroundColor: scheme.surfaceContainerLow,
-      indicatorColor: scheme.primaryContainer,
-      indicatorShape: const StadiumBorder(),
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          color: states.contains(WidgetState.selected)
-              ? scheme.onPrimaryContainer
-              : scheme.onSurfaceVariant,
-        ),
-      ),
-      labelTextStyle: WidgetStateProperty.resolveWith((states) {
-        final selected = states.contains(WidgetState.selected);
-        return AppTextStyles.withWeight(
-          textTheme.labelSmall!,
-          selected ? FontWeight.w700 : FontWeight.w600,
-        ).copyWith(
-          color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-        );
-      }),
     ),
     tabBarTheme: TabBarThemeData(
       indicator: BoxDecoration(color: scheme.primary, borderRadius: pill),

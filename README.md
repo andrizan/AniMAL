@@ -31,7 +31,7 @@ AniMAL is an unofficial app and is not affiliated with or endorsed by MyAnimeLis
 - **Auth** — MAL OAuth2 PKCE with a manual-code fallback, secure token storage, token refresh on 401 (retried once), `animal://` deep links.
 - **MyAnimeList links** — On Android, `myanimelist.net/anime/<id>` links from the browser (or any app) can open that anime's page here. Android 12+ does not hand links of a site you do not own to an app by itself: tap *Profile → Settings → MyAnimeList links* and, on the page that opens, turn on *Open supported links* (or *Add link → myanimelist.net*). Browsers then offer *Open in app*.
 - **Offline** — Persistent SQLite cache survives cold start; cached screens work offline.
-- **Theme** — Material 3 with warm cream and midnight neutrals and a Sky accent that meets WCAG 2.2 AA, dark by default, switchable and remembered.
+- **Theme** — Material 3 with warm cream and midnight neutrals and a Sky accent (Rose, Apricot or Sage on request) that meets WCAG 2.2 AA, dark by default, switchable and remembered.
 
 ---
 

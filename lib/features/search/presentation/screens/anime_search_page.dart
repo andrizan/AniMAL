@@ -12,7 +12,7 @@ import 'package:animal/features/search/providers/search_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
-import 'package:animal/shared/widgets/section_header.dart';
+import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,10 +110,10 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
                 AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.page,
-                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.lg,
               ),
               child: Row(
                 children: [
@@ -127,7 +127,7 @@ class _AnimeSearchPageState extends ConsumerState<AnimeSearchPage> {
                     icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: () => Navigator.maybePop(context),
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Card(
                       margin: EdgeInsets.zero,
@@ -217,6 +217,37 @@ class _ResultList extends StatelessWidget {
   }
 }
 
+class _RankingHeader extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        6,
+      ),
+      child: Row(
+        children: [
+          Flexible(
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Top ranking',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const InfoChip(label: 'MyAnimeList', dense: true),
+        ],
+      ),
+    );
+  }
+}
+
 class _RankingView extends StatelessWidget {
   const new({
     required this.ranking,
@@ -260,20 +291,7 @@ class _RankingView extends StatelessWidget {
                   ),
                 ]
               : [
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpacing.page + AppSpacing.xs,
-                        AppSpacing.xs,
-                        AppSpacing.page + AppSpacing.xs,
-                        AppSpacing.xs,
-                      ),
-                      child: SectionHeader(
-                        'Top ranking',
-                        trailing: 'MyAnimeList',
-                      ),
-                    ),
-                  ),
+                  const SliverToBoxAdapter(child: _RankingHeader()),
                   SliverPadding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     sliver: SliverList.builder(

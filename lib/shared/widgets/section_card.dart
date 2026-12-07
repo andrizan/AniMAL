@@ -11,8 +11,10 @@ class SectionCard extends StatelessWidget {
     this.title,
     this.trailing,
     this.color,
-    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.padding = defaultPadding,
   });
+
+  static const defaultPadding = EdgeInsets.all(18);
 
   final String? title;
   final String? trailing;

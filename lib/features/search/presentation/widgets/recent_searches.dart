@@ -24,7 +24,7 @@ class RecentSearches extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page + AppSpacing.xs,
+            AppSpacing.page,
             AppSpacing.xs,
             AppSpacing.sm,
             0,

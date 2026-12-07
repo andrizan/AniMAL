@@ -77,7 +77,7 @@ class StudioProfilePage extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
-                    AppSpacing.xs,
+                    AppSpacing.lg,
                     AppSpacing.page,
                     0,
                   ),

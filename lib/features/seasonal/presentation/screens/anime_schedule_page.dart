@@ -1,4 +1,5 @@
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/data/models/season.dart';
 import 'package:animal/features/seasonal/providers/seasonal_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
@@ -132,9 +133,9 @@ class _AnimeSchedulePageState extends ConsumerState<AnimeSchedulePage>
         // Season + Later tabs
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
             AppSpacing.xs,
           ),
           child: PillTabBar(
@@ -309,8 +310,6 @@ class _SeasonAnimeList extends ConsumerWidget {
           onRefresh: () => _refresh(context, ref),
           child: CustomScrollView(
             slivers: [
-              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.sm)),
-
               // Anime grouped by day
               for (int i = 0; i < _days.length; i++) ...[
                 if (grouped[_days[i]]!.isNotEmpty) ...[
@@ -419,20 +418,23 @@ class _DayHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page + AppSpacing.xs,
-        AppSpacing.md,
+        AppSpacing.lg,
         AppSpacing.page,
-        AppSpacing.xs,
+        AppSpacing.sm,
       ),
       child: Semantics(
         header: true,
         child: Text(
           day.toUpperCase(),
           semanticsLabel: day,
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.3,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style:
+              AppTextStyles.withWeight(
+                theme.textTheme.labelMedium!,
+                FontWeight.w800,
+              ).copyWith(
+                letterSpacing: 1.3,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
         ),
       ),
     );

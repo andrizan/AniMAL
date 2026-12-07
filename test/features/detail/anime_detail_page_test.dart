@@ -22,6 +22,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 class _Repo extends Fake implements AnimeRepository {
   final updates = <Map<String, Object?>>[];
   int removals = 0;
@@ -131,6 +133,9 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) =>
     );
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   late _Repo repo;
 
   Future<void> open(

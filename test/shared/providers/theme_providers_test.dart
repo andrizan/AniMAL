@@ -1,3 +1,4 @@
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,5 +74,92 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(await saved(), 'light');
+  });
+
+  group('accent', () {
+    Future<ProviderContainer> startAccent([
+      Map<String, Object> stored = const {},
+    ]) async {
+      SharedPreferences.setMockInitialValues(stored);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(accentProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return container;
+    }
+
+    Future<String?> savedAccent() async =>
+        (await SharedPreferences.getInstance()).getString('accent');
+
+    AccentPreset accent(ProviderContainer c) => c.read(accentProvider);
+
+    test('starts on Sky on a fresh install and stores nothing', () async {
+      final c = await startAccent();
+
+      expect(accent(c), AccentPreset.sky);
+      expect(await savedAccent(), isNull);
+    });
+
+    test('restores every saved accent', () async {
+      for (final preset in AccentPreset.values) {
+        final c = await startAccent({'accent': preset.name});
+
+        expect(accent(c), preset, reason: preset.name);
+      }
+    });
+
+    test('falls back to Sky for a value it does not know', () async {
+      for (final unknown in ['purple', '', 'Rose', 'ROSE', '2']) {
+        final c = await startAccent({'accent': unknown});
+
+        expect(accent(c), AccentPreset.sky, reason: '"$unknown"');
+      }
+    });
+
+    test('falls back to Sky when the stored value is not a string', () async {
+      final c = await startAccent({'accent': 3});
+
+      expect(accent(c), AccentPreset.sky);
+    });
+
+    test('setAccent applies immediately and persists the name', () async {
+      final c = await startAccent();
+
+      c.read(accentProvider.notifier).setAccent(AccentPreset.apricot);
+      expect(accent(c), AccentPreset.apricot);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(await savedAccent(), 'apricot');
+    });
+
+    test('a choice survives a restart', () async {
+      final first = await startAccent();
+      first.read(accentProvider.notifier).setAccent(AccentPreset.sage);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final second = ProviderContainer();
+      addTearDown(second.dispose);
+      second.listen(accentProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(accent(second), AccentPreset.sage);
+    });
+
+    test(
+      'choosing Sky again stores it and leaves the theme mode alone',
+      () async {
+        final c = await startAccent({'theme_mode': 'light', 'accent': 'rose'});
+        c.listen(themeModeProvider, (_, _) {});
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        c.read(accentProvider.notifier).setAccent(AccentPreset.sky);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(accent(c), AccentPreset.sky);
+        expect(await savedAccent(), 'sky');
+        expect(mode(c), ThemeMode.light);
+        expect(await saved(), 'light');
+      },
+    );
   });
 }

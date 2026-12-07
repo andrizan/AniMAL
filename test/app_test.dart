@@ -4,8 +4,10 @@ import 'package:animal/app.dart';
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/router/app_router.dart';
+import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
+import 'package:animal/shared/providers/theme_providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -190,6 +192,63 @@ void main() {
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.light,
     );
+  });
+
+  group('accent', () {
+    MaterialApp app(WidgetTester tester) =>
+        tester.widget<MaterialApp>(find.byType(MaterialApp));
+
+    testWidgets('is Sky in both themes by default', (tester) async {
+      await open(tester);
+
+      expect(
+        app(tester).theme!.colorScheme.primary,
+        AccentPreset.sky.light.primary,
+      );
+      expect(
+        app(tester).darkTheme!.colorScheme.primary,
+        AccentPreset.sky.dark.primary,
+      );
+    });
+
+    testWidgets('uses a saved accent in both themes', (tester) async {
+      SharedPreferences.setMockInitialValues({'accent': 'sage'});
+      await open(tester);
+      await tester.pumpAndSettle();
+
+      expect(
+        app(tester).theme!.colorScheme.primary,
+        AccentPreset.sage.light.primary,
+      );
+      expect(
+        app(tester).darkTheme!.colorScheme.primary,
+        AccentPreset.sage.dark.primary,
+      );
+    });
+
+    testWidgets('rebuilds the theme when the accent changes', (tester) async {
+      await open(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(App)),
+      );
+
+      container.read(accentProvider.notifier).setAccent(AccentPreset.rose);
+      await tester.pumpAndSettle();
+
+      expect(
+        app(tester).theme!.colorScheme.primary,
+        AccentPreset.rose.light.primary,
+      );
+      expect(
+        app(tester).darkTheme!.colorScheme.primary,
+        AccentPreset.rose.dark.primary,
+      );
+      expect(
+        Theme.of(tester.element(find.text('START'))).colorScheme.primary,
+        AccentPreset.rose.dark.primary,
+      );
+      expect(find.text('START'), findsOneWidget);
+    });
   });
 
   group('update notice', () {

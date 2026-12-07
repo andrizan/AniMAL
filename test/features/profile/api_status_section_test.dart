@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_adapter.dart';
+import '../../support/theme_fonts.dart';
 
 class _NoCache extends Fake implements AniListCache;
 
@@ -35,6 +36,9 @@ class _Seeded extends ApiHealthTracker {
 }
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   late ProviderContainer container;
   late FakeAdapter mal;
   late FakeAdapter anilist;

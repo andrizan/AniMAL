@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _chartAnimation = Duration(milliseconds: 650);
@@ -240,13 +241,15 @@ class BarChart extends StatelessWidget {
     final peak = bars.fold<num>(0, (m, b) => math.max(m, b.value));
     final maxBar =
         height - _labelHeight - _labelGap - (showCounts ? _countHeight : 0);
-    final labelStyle = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    TextStyle? emphasis(BarDatum bar) => labelStyle?.copyWith(
-      fontWeight: bar.highlight ? FontWeight.w800 : FontWeight.w600,
-      color: bar.highlight ? theme.colorScheme.onSurface : null,
-    );
+    TextStyle emphasis(BarDatum bar) =>
+        AppTextStyles.withWeight(
+          theme.textTheme.labelSmall!,
+          bar.highlight ? FontWeight.w800 : FontWeight.w600,
+        ).copyWith(
+          color: bar.highlight
+              ? theme.colorScheme.onSurface
+              : theme.colorScheme.onSurfaceVariant,
+        );
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -333,8 +336,9 @@ class HorizontalBars extends StatelessWidget {
     final theme = Theme.of(context);
     final track = theme.colorScheme.surfaceContainer;
     final peak = bars.fold<num>(0, (m, b) => math.max(m, b.value));
-    final rowStyle = theme.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
+    final rowStyle = AppTextStyles.withWeight(
+      theme.textTheme.bodyMedium!,
+      FontWeight.w600,
     );
 
     Color colorOf(BarDatum bar) =>
@@ -394,7 +398,7 @@ class HorizontalBars extends StatelessWidget {
                   child: Text(
                     bar.valueLabel ?? '${bar.value}',
                     textAlign: TextAlign.end,
-                    style: rowStyle?.copyWith(
+                    style: rowStyle.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

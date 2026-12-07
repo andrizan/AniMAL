@@ -17,6 +17,10 @@ const _text = 4.5;
 const _enhancedText = 7.0;
 const _nonText = 3.0;
 
+/// Sky light's primary on its soft container (4.47:1), the weakest accent
+/// text pair the app shipped with. No accent may do worse.
+const _skyLightOnContainer = 4.45;
+
 void main() {
   test('the contrast helper matches the WCAG reference values', () {
     expect(_contrast(Colors.black, Colors.white), closeTo(21, 0.001));
@@ -420,6 +424,185 @@ void main() {
         }),
       );
     });
+  });
+
+  group('accent presets', () {
+    test('offer Sky, Rose, Apricot and Sage in that order, Sky first', () {
+      expect(AccentPreset.values, [
+        AccentPreset.sky,
+        AccentPreset.rose,
+        AccentPreset.apricot,
+        AccentPreset.sage,
+      ]);
+      expect(
+        [for (final accent in AccentPreset.values) accent.label],
+        ['Sky', 'Rose', 'Apricot', 'Sage'],
+      );
+    });
+
+    test('Sky is the scheme the app has always had', () {
+      expect(
+        AppColors.schemeFor(AccentPreset.sky, Brightness.light),
+        AppColors.light,
+      );
+      expect(
+        AppColors.schemeFor(AccentPreset.sky, Brightness.dark),
+        AppColors.dark,
+      );
+    });
+
+    test('colorsFor picks the set of the brightness', () {
+      for (final accent in AccentPreset.values) {
+        expect(accent.colorsFor(Brightness.light), same(accent.light));
+        expect(accent.colorsFor(Brightness.dark), same(accent.dark));
+      }
+    });
+
+    test('every accent has its own primary in each brightness', () {
+      for (final brightness in Brightness.values) {
+        final primaries = {
+          for (final accent in AccentPreset.values)
+            accent.colorsFor(brightness).primary,
+        };
+
+        expect(primaries, hasLength(AccentPreset.values.length));
+      }
+    });
+
+    test('the four hues stay at least 40 degrees apart', () {
+      for (final brightness in Brightness.values) {
+        final hues = [
+          for (final accent in AccentPreset.values)
+            HSLColor.fromColor(accent.colorsFor(brightness).primary).hue,
+        ];
+        for (var i = 0; i < hues.length; i++) {
+          for (var j = i + 1; j < hues.length; j++) {
+            final gap = (hues[i] - hues[j]).abs();
+            expect(
+              gap > 180 ? 360 - gap : gap,
+              greaterThanOrEqualTo(40),
+              reason:
+                  '${AccentPreset.values[i].label} and '
+                  '${AccentPreset.values[j].label} in ${brightness.name}',
+            );
+          }
+        }
+      }
+    });
+
+    for (final accent in AccentPreset.values) {
+      for (final brightness in Brightness.values) {
+        final name = '${accent.label} ${brightness.name}';
+        final scheme = AppColors.schemeFor(accent, brightness);
+
+        group(name, () {
+          final surfaces = <(String, Color)>[
+            ('surface', scheme.surface),
+            ('surfaceContainerLow', scheme.surfaceContainerLow),
+            ('surfaceContainer', scheme.surfaceContainer),
+          ];
+
+          test('only the primary family differs from the Sky scheme', () {
+            final sky = brightness == Brightness.dark
+                ? AppColors.dark
+                : AppColors.light;
+            final colors = accent.colorsFor(brightness);
+
+            expect(scheme.primary, colors.primary);
+            expect(scheme.onPrimary, colors.onPrimary);
+            expect(scheme.primaryContainer, colors.container);
+            expect(scheme.onPrimaryContainer, colors.onContainer);
+            expect(scheme.surfaceTint, colors.primary);
+            expect(scheme.inversePrimary, colors.container);
+            expect(
+              scheme.copyWith(
+                primary: sky.primary,
+                onPrimary: sky.onPrimary,
+                primaryContainer: sky.primaryContainer,
+                onPrimaryContainer: sky.onPrimaryContainer,
+                surfaceTint: sky.surfaceTint,
+                inversePrimary: sky.inversePrimary,
+              ),
+              sky,
+            );
+          });
+
+          test('the accent reads as text on the page, card and tonal fill', () {
+            for (final (surfaceName, surface) in surfaces) {
+              expect(
+                _contrast(scheme.primary, surface),
+                greaterThanOrEqualTo(_text),
+                reason: 'primary on $surfaceName',
+              );
+            }
+          });
+
+          test('the accent label reads on the accent fill', () {
+            expect(
+              _contrast(scheme.onPrimary, scheme.primary),
+              greaterThanOrEqualTo(_text),
+            );
+          });
+
+          test(
+            'the soft pair reads at AAA and keeps the page text legible',
+            () {
+              expect(
+                _contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+                greaterThanOrEqualTo(_enhancedText),
+              );
+              expect(
+                _contrast(scheme.onSurface, scheme.primaryContainer),
+                greaterThanOrEqualTo(_enhancedText),
+              );
+              expect(
+                _contrast(scheme.onSurfaceVariant, scheme.primaryContainer),
+                greaterThanOrEqualTo(_text),
+              );
+            },
+          );
+
+          test('the accent as text on its soft container is no worse than Sky '
+              'light, the weakest pair the app shipped with', () {
+            expect(
+              _contrast(scheme.primary, scheme.primaryContainer),
+              greaterThanOrEqualTo(_skyLightOnContainer),
+            );
+          });
+
+          test(
+            'focus rings and swatches clear 3:1 on the card and the page',
+            () {
+              expect(
+                _contrast(scheme.primary, scheme.surfaceContainerLow),
+                greaterThanOrEqualTo(_nonText),
+              );
+              expect(
+                _contrast(scheme.primary, scheme.surface),
+                greaterThanOrEqualTo(_nonText),
+              );
+              expect(
+                _contrast(scheme.primaryContainer, scheme.primary),
+                greaterThanOrEqualTo(_nonText),
+                reason: 'the focus ring of a filled button on its fill',
+              );
+              expect(
+                _contrast(scheme.onSurface, scheme.surfaceContainerLow),
+                greaterThanOrEqualTo(_nonText),
+                reason: 'the ring around the selected swatch',
+              );
+            },
+          );
+
+          test('the snackbar action reads on the inverse surface', () {
+            expect(
+              _contrast(scheme.inversePrimary, scheme.inverseSurface),
+              greaterThanOrEqualTo(_text),
+            );
+          });
+        });
+      }
+    }
   });
 
   group('overlays on imagery', () {

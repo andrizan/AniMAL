@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
@@ -173,6 +174,26 @@ void main() {
       expect(find.byType(AnimeCard), findsNWidgets(3));
       expect(find.text('Anime 1'), findsOneWidget);
       expect(api.requested, isEmpty);
+    });
+
+    testWidgets('the header sits on the page gutter with the count aside', (
+      tester,
+    ) async {
+      await show(tester, first: _works(1, 3));
+
+      final title = tester.getTopLeft(find.text('Works'));
+      final card = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(AnimeCard).first,
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(title.dx, AppSpacing.page);
+      expect(title.dx, card.left);
+      expect(tester.getTopRight(find.text('3 titles')).dx, card.right);
+      expect(title.dy, AppSpacing.md);
     });
 
     testWidgets('a short list shows no spinner and asks for nothing', (

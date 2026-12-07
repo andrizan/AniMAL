@@ -1,8 +1,9 @@
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_card.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
-import 'package:animal/shared/widgets/section_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,9 +81,10 @@ class _PeopleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
+    return DetailCard(
       title: title,
       trailing: '$total',
+      headerGap: AppSpacing.sm,
       padding: const EdgeInsets.fromLTRB(
         detailCardPadding,
         detailCardPadding,
@@ -115,14 +117,13 @@ class _PeopleCard extends StatelessWidget {
 String _roleLabel(String role) =>
     role.isEmpty ? role : role[0] + role.substring(1).toLowerCase();
 
-TextStyle? _nameStyle(ThemeData theme) =>
-    theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600);
+TextStyle _nameStyle(ThemeData theme) =>
+    AppTextStyles.withWeight(theme.textTheme.bodyLarge!, FontWeight.w600);
 
-TextStyle? _captionStyle(ThemeData theme) =>
-    theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w500,
-    );
+TextStyle _captionStyle(ThemeData theme) => AppTextStyles.withWeight(
+  theme.textTheme.bodySmall!,
+  FontWeight.w500,
+).copyWith(color: theme.colorScheme.onSurfaceVariant);
 
 class _CharacterRow extends StatelessWidget {
   const new({required this.character});
@@ -147,25 +148,34 @@ class _CharacterRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: [
-              _Avatar(imageUrl: character.imageUrl, fallbackIcon: Icons.person),
-              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(
-                      character.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _nameStyle(theme),
+                    _Avatar(
+                      imageUrl: character.imageUrl,
+                      fallbackIcon: Icons.person,
                     ),
-                    if (character.role != null)
-                      Text(
-                        _roleLabel(character.role!),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _captionStyle(theme),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            character.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _nameStyle(theme),
+                          ),
+                          if (character.role != null)
+                            Text(
+                              _roleLabel(character.role!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _captionStyle(theme),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),

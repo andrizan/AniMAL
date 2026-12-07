@@ -12,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 const _stats = AnimeStatistics(
   numDaysWatched: 30.76,
   numDaysWatching: 2,
@@ -77,6 +79,9 @@ Anime _anime(
 );
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   group('LibrarySection', () {
     testWidgets('shows the total and each status with its share', (
       tester,

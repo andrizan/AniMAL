@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 class _Repo extends Fake implements AnimeRepository {
   final calls = <({int year, Season season})>[];
   final failing = <({int year, Season season})>{};
@@ -75,6 +77,9 @@ Anime _anime(int id, {String? day, String? time}) => Anime(
 );
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   final now = DateTime.now();
   final year = now.year;
   final season = Season.fromDate(now);

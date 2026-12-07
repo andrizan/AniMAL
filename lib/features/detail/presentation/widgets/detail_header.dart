@@ -90,6 +90,7 @@ class DetailBarDelegate extends SliverPersistentHeaderDelegate {
             child: Row(
               children: [
                 ScrimIconButton(
+                  raised: true,
                   icon: Icons.arrow_back_rounded,
                   tooltip: 'Back',
                   onPressed: onBack,
@@ -111,6 +112,7 @@ class DetailBarDelegate extends SliverPersistentHeaderDelegate {
                   ),
                 ),
                 ScrimIconButton(
+                  raised: true,
                   icon: Icons.share_rounded,
                   tooltip: 'Share',
                   onPressed: onShare,
@@ -216,12 +218,16 @@ class _TitleCard extends StatelessWidget {
 
     final chips = <Widget>[
       if (detail.mediaType != null)
-        InfoChip(label: AnimeLabels.mediaTypeLabel(detail.mediaType)),
+        InfoChip(
+          label: AnimeLabels.mediaTypeLabel(detail.mediaType),
+          dense: true,
+        ),
       if (detail.numEpisodes != null && detail.numEpisodes != 0)
-        InfoChip(label: '${detail.numEpisodes} eps'),
-      if (detail.status != null) AiringStatusChip(status: detail.status),
+        InfoChip(label: '${detail.numEpisodes} eps', dense: true),
+      if (detail.status != null)
+        AiringStatusChip(status: detail.status, dense: true),
       if (detail.rating != null)
-        InfoChip(label: AnimeLabels.ratingLabel(detail.rating)),
+        InfoChip(label: AnimeLabels.ratingLabel(detail.rating), dense: true),
     ];
 
     return HeroPanel(
@@ -236,14 +242,12 @@ class _TitleCard extends StatelessWidget {
               header: true,
               child: SelectableText(
                 detail.title,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.headlineMedium,
               ),
             ),
             if (native != null && native.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                padding: const EdgeInsets.only(top: 6),
                 child: SelectableText(
                   native,
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -252,7 +256,7 @@ class _TitleCard extends StatelessWidget {
                 ),
               ),
             if (chips.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 14),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,

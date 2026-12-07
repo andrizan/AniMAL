@@ -9,6 +9,7 @@ import 'package:animal/features/search/presentation/widgets/recent_searches.dart
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
+import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,9 +91,29 @@ void main() {
     expect(find.text('Search anime'), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.text('Top ranking'), findsOneWidget);
+    expect(find.text('MyAnimeList'), findsOneWidget);
     expect(find.text('Top Ranked'), findsOneWidget);
     expect(find.text('#1'), findsOneWidget);
     expect(repo.searches, isEmpty);
+  });
+
+  testWidgets('the ranking heading is a section title next to a chip', (
+    tester,
+  ) async {
+    await open(tester);
+
+    final theme = Theme.of(tester.element(find.text('Top ranking')));
+    expect(
+      tester.widget<Text>(find.text('Top ranking')).style?.fontSize,
+      theme.textTheme.headlineSmall?.fontSize,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('MyAnimeList'),
+        matching: find.byType(InfoChip),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the ranking badge uses the MAL rank when known', (tester) async {

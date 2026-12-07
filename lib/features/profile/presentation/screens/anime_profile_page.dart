@@ -6,6 +6,7 @@ import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/utils/link_settings.dart';
 import 'package:animal/core/utils/version_utils.dart';
+import 'package:animal/features/profile/presentation/widgets/accent_swatches.dart';
 import 'package:animal/features/profile/presentation/widgets/api_status_section.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_header.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
@@ -33,6 +34,7 @@ class AnimeProfilePage extends ConsumerWidget {
     final signedIn =
         ref.watch(authControllerProvider) == AuthStatus.authenticated;
     final themeMode = ref.watch(themeModeProvider);
+    final accent = ref.watch(accentProvider);
     final statusColors = StatusColors.of(context);
 
     return SingleChildScrollView(
@@ -66,6 +68,7 @@ class AnimeProfilePage extends ConsumerWidget {
                           icon: Icons.check_circle,
                           color: statusColors.onAiringContainer,
                           background: statusColors.airingContainer,
+                          dense: true,
                         )
                       : const _Chevron(),
                   onTap: () {
@@ -80,6 +83,9 @@ class AnimeProfilePage extends ConsumerWidget {
                   title: 'Theme',
                   subtitle: 'Light or dark',
                   trailing: SegmentedButton<ThemeMode>(
+                    style: SegmentedButton.styleFrom(
+                      visualDensity: VisualDensity.standard,
+                    ),
                     showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(
@@ -92,6 +98,16 @@ class AnimeProfilePage extends ConsumerWidget {
                     onSelectionChanged: (selection) => ref
                         .read(themeModeProvider.notifier)
                         .setThemeMode(selection.first),
+                  ),
+                ),
+                const _SettingsDivider(),
+                _SettingsRow(
+                  icon: Icons.palette_outlined,
+                  title: 'Accent',
+                  subtitle: accent.label,
+                  footer: AccentSwatches(
+                    selected: accent,
+                    onSelected: ref.read(accentProvider.notifier).setAccent,
                   ),
                 ),
                 if (defaultTargetPlatform == TargetPlatform.android) ...[
@@ -210,30 +226,27 @@ class _SettingsRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.trailing,
+    this.trailing,
+    this.footer,
     this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final Widget trailing;
+  final Widget? trailing;
+  final Widget? footer;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListTile(
+    final tile = ListTile(
       contentPadding: EdgeInsets.zero,
       horizontalTitleGap: 12,
       minTileHeight: 64,
       leading: ProfileIconTile(icon: icon),
-      title: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+      title: Text(title, style: theme.textTheme.titleSmall),
       subtitle: Text(
         subtitle,
         style: theme.textTheme.bodySmall?.copyWith(
@@ -242,6 +255,11 @@ class _SettingsRow extends StatelessWidget {
       ),
       trailing: trailing,
       onTap: onTap,
+    );
+    if (footer == null) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [tile, footer!],
     );
   }
 }
@@ -282,12 +300,7 @@ class _SignInCard extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(height: 12),
-              Text(
-                'Connect MyAnimeList',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text('Connect MyAnimeList', style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
                 'Log in to see your library stats and charts.',

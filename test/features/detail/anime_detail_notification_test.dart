@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 class _FakeNotificationService extends Fake
     implements AnimeNotificationService {
   new(this.result);
@@ -64,6 +66,9 @@ List<Override> _overrides(ScheduleResult result) => [
 ];
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   testWidgets('a too-late schedule is not reported as "disabled"', (
     tester,
   ) async {

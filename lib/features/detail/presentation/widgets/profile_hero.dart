@@ -3,6 +3,10 @@ import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/shared/widgets/scrim_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The back button sits one gutter from the edge, as on the detail page, and
+/// the collapsed name starts a step after it.
+const double _nameInset = AppSpacing.lg + 48 + AppSpacing.md;
+
 /// The pinned bar of a character, staff or studio page: a hero with the name
 /// over its bottom edge and a back button on a scrim. The name moves into the
 /// bar as the hero collapses.
@@ -38,60 +42,72 @@ class ProfileSliverAppBar extends StatelessWidget {
       pinned: true,
       foregroundColor: AppColors.iconLight,
       backgroundColor: surface,
-      leading: ScrimIconButton(
-        icon: Icons.arrow_back_rounded,
-        tooltip: 'Back',
-        onPressed: () => Navigator.pop(context),
-      ),
-      flexibleSpace: FlexibleSpaceBar(
-        centerTitle: false,
-        titlePadding: const EdgeInsetsDirectional.only(
-          start: 64,
-          end: AppSpacing.lg,
-          bottom: 18,
-        ),
-        title: CollapsedTitle(name),
-        background: Stack(
-          fit: StackFit.expand,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: onVisualTap,
-              child: visual,
+      automaticallyImplyLeading: false,
+      flexibleSpace: Stack(
+        fit: StackFit.expand,
+        children: [
+          FlexibleSpaceBar(
+            centerTitle: false,
+            titlePadding: const EdgeInsetsDirectional.only(
+              start: _nameInset,
+              end: AppSpacing.lg,
+              bottom: 18,
             ),
-            if (fade)
-              IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.overlayDarker.withValues(alpha: 0.2),
-                        surface.withValues(alpha: 0),
-                        surface,
-                      ],
-                      stops: const [0.0, 0.4, 1.0],
+            title: CollapsedTitle(name),
+            background: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: onVisualTap,
+                  child: visual,
+                ),
+                if (fade)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.overlayDarker.withValues(alpha: 0.2),
+                            surface.withValues(alpha: 0),
+                            surface,
+                          ],
+                          stops: const [0.0, 0.4, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: AppSpacing.page,
+                  right: AppSpacing.page,
+                  bottom: 14,
+                  child: Semantics(
+                    header: true,
+                    child: SelectableText(
+                      name,
+                      style: theme.textTheme.headlineMedium,
                     ),
                   ),
                 ),
-              ),
-            Positioned(
-              left: AppSpacing.page,
-              right: AppSpacing.page,
-              bottom: 14,
-              child: Semantics(
-                header: true,
-                child: SelectableText(
-                  name,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + (kToolbarHeight - 48) / 2,
+            left: AppSpacing.lg,
+            child: SizedBox.square(
+              dimension: 48,
+              child: ScrimIconButton(
+                raised: true,
+                icon: Icons.arrow_back_rounded,
+                tooltip: 'Back',
+                onPressed: () => Navigator.pop(context),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

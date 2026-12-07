@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/theme_fonts.dart';
+
 class _FakeRepo extends Fake implements AnimeRepository {
   new(this.ref, this.anime);
 
@@ -96,6 +98,9 @@ List<Anime> _library() => [
 ];
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   late _FakeRepo repo;
 
   Future<void> pumpApp(

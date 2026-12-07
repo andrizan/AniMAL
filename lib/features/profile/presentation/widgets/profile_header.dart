@@ -1,12 +1,11 @@
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/core/utils/format_utils.dart';
 import 'package:animal/data/models/mal_user.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
-
-const _headerPadding = EdgeInsets.all(18);
 
 class ProfileHeader extends StatelessWidget {
   const new({required this.user, super.key});
@@ -26,7 +25,6 @@ class ProfileHeader extends StatelessWidget {
     ].join(' · ');
 
     return SectionCard(
-      padding: _headerPadding,
       child: Column(
         children: [
           Row(
@@ -61,9 +59,7 @@ class ProfileHeader extends StatelessWidget {
                       user.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: theme.textTheme.titleLarge,
                     ),
                     if (caption.isNotEmpty)
                       Padding(
@@ -147,9 +143,10 @@ class ProfileStatTile extends StatelessWidget {
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: AppTextStyles.withWeight(
+              theme.textTheme.labelSmall!,
+              FontWeight.w600,
+            ).copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -177,7 +174,6 @@ class ProfileHeaderPlaceholder extends StatelessWidget {
     return Semantics(
       label: 'Loading profile',
       child: SectionCard(
-        padding: _headerPadding,
         child: Column(
           children: [
             Row(
@@ -232,7 +228,6 @@ class ProfileHeaderError extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = StatusColors.of(context);
     return SectionCard(
-      padding: _headerPadding,
       child: Row(
         children: [
           Container(

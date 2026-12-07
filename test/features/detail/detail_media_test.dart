@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/theme_fonts.dart';
+
 const _launcher = MethodChannel('plugins.flutter.io/url_launcher');
 
 /// The viewer's spinner never stops, so `pumpAndSettle` would time out.
@@ -20,6 +22,9 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late List<MethodCall> launched;

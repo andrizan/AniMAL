@@ -121,6 +121,78 @@ void main() {
     });
   }
 
+  group('accent', () {
+    test('Sky is the default in both brightnesses', () {
+      expect(buildLightTheme().colorScheme, AppColors.light);
+      expect(buildDarkTheme().colorScheme, AppColors.dark);
+    });
+
+    for (final accent in AccentPreset.values) {
+      for (final (name, build, brightness) in [
+        ('light', buildLightTheme, Brightness.light),
+        ('dark', buildDarkTheme, Brightness.dark),
+      ]) {
+        test('${accent.label} $name theme carries the accent primary', () {
+          final theme = build(accent: accent);
+          final colors = accent.colorsFor(brightness);
+          final scheme = theme.colorScheme;
+
+          expect(scheme.brightness, brightness);
+          expect(scheme.primary, colors.primary);
+          expect(scheme.onPrimary, colors.onPrimary);
+          expect(scheme.primaryContainer, colors.container);
+          expect(scheme.onPrimaryContainer, colors.onContainer);
+          expect(scheme.surfaceTint, colors.primary);
+          expect(scheme.inversePrimary, colors.container);
+        });
+
+        test('${accent.label} $name controls follow the accent', () {
+          final theme = build(accent: accent);
+          final colors = accent.colorsFor(brightness);
+          final tabs = theme.tabBarTheme.indicator! as BoxDecoration;
+
+          expect(tabs.color, colors.primary);
+          expect(theme.tabBarTheme.labelColor, colors.onPrimary);
+          expect(theme.chipTheme.selectedColor, colors.primary);
+          expect(theme.chipTheme.checkmarkColor, colors.onPrimary);
+          expect(theme.progressIndicatorTheme.color, colors.primary);
+          expect(
+            theme.switchTheme.trackColor!.resolve({WidgetState.selected}),
+            colors.primary,
+          );
+          expect(
+            theme.filledButtonTheme.style!.side!.resolve({WidgetState.focused}),
+            BorderSide(color: colors.container, width: 3),
+          );
+          expect(theme.snackBarTheme.actionTextColor, colors.container);
+        });
+
+        test(
+          '${accent.label} $name leaves neutrals, status and text alone',
+          () {
+            final theme = build(accent: accent);
+            final sky = build();
+
+            expect(theme.scaffoldBackgroundColor, sky.scaffoldBackgroundColor);
+            expect(theme.cardTheme.color, sky.cardTheme.color);
+            expect(
+              theme.extension<StatusColors>(),
+              sky.extension<StatusColors>(),
+            );
+            expect(theme.colorScheme.surface, sky.colorScheme.surface);
+            expect(theme.colorScheme.outline, sky.colorScheme.outline);
+            expect(theme.colorScheme.tertiary, sky.colorScheme.tertiary);
+            expect(theme.colorScheme.error, sky.colorScheme.error);
+            expect(
+              theme.textTheme.bodyLarge!.color,
+              sky.textTheme.bodyLarge!.color,
+            );
+          },
+        );
+      }
+    }
+  });
+
   test('light cards carry a soft warm shadow, dark cards a subtler one', () {
     final light = buildLightTheme().cardTheme;
     final dark = buildDarkTheme().cardTheme;

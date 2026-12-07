@@ -165,17 +165,18 @@ class _AnimeAiringPageState extends ConsumerState<AnimeAiringPage>
   }
 }
 
-/// Airing card: airing time and episode above the title, countdown below.
-class _AiringCard extends StatefulWidget {
+/// Airing card: airing time and episode above the title, countdown below. The
+/// entry that airs next in the whole week also carries the `Next up` tag.
+class _AiringCard extends ConsumerStatefulWidget {
   const new({required this.entry, super.key});
 
   final AiringEntry entry;
 
   @override
-  State<_AiringCard> createState() => _AiringCardState();
+  ConsumerState<_AiringCard> createState() => _AiringCardState();
 }
 
-class _AiringCardState extends State<_AiringCard> {
+class _AiringCardState extends ConsumerState<_AiringCard> {
   late Anime _anime;
   late final VoidCallback? _onTap;
 
@@ -226,15 +227,25 @@ class _AiringCardState extends State<_AiringCard> {
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
+    final isNextUp = ref.watch(
+      nextUpAiringProvider.select(
+        (next) =>
+            next != null &&
+            next.anilistId == entry.anilistId &&
+            next.episode == entry.episode,
+      ),
+    );
     return AnimeCard(
       anime: _anime,
       header: _AiringHeader(airingAt: entry.airingAt, episode: entry.episode),
+      tag: isNextUp ? const _NextUpTag() : null,
       trailing: CountdownBadge(
         airingAt: entry.airingAt,
         episode: entry.episode,
         showEpisode: false,
       ),
       note: entry.malId == null ? 'Not on MyAnimeList yet' : null,
+      coverSize: AnimeCard.compactCoverSize,
       onTap: _onTap,
     );
   }
@@ -252,17 +263,34 @@ class _AiringHeader extends StatelessWidget {
     final time = resolveAirSlot(nextAiringAt: airingAt)!.time;
 
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           time,
-          style: theme.textTheme.titleLarge?.copyWith(
+          style: theme.textTheme.headlineSmall?.copyWith(
             color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
         Flexible(child: InfoChip(label: 'Episode $episode', dense: true)),
       ],
+    );
+  }
+}
+
+class _NextUpTag extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InfoChip(
+      dense: true,
+      icon: Icons.auto_awesome_rounded,
+      label: 'Next up',
+      color: scheme.onPrimaryContainer,
+      background: scheme.primaryContainer,
     );
   }
 }

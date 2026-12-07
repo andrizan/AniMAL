@@ -70,18 +70,9 @@ class WorksSliver extends ConsumerWidget {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page + AppSpacing.xs,
-              AppSpacing.xl,
-              AppSpacing.page + AppSpacing.xs,
-              2,
-            ),
-            child: SectionHeader(
-              title,
-              trailing: '${items.length}${state.hasMore ? '+' : ''} titles',
-              bottomPadding: 2,
-            ),
+          child: _Header(
+            title: title,
+            count: '${items.length}${state.hasMore ? '+' : ''} titles',
           ),
         ),
         SliverList.builder(
@@ -99,6 +90,39 @@ class WorksSliver extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const new({required this.title, required this.count});
+
+  final String title;
+  final String count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.md,
+        AppSpacing.page,
+        AppSpacing.xs,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: theme.textTheme.titleLarge),
+            ),
+          ),
+          Text(count, style: SectionHeader.countStyle(theme)),
+        ],
+      ),
     );
   }
 }

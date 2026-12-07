@@ -49,6 +49,23 @@ void main() {
       );
     });
 
+    testWidgets('pads its content by 18px unless told otherwise', (
+      tester,
+    ) async {
+      await _show(tester, const SectionCard(child: Text('content')));
+
+      expect(SectionCard.defaultPadding, const EdgeInsets.all(18));
+      expect(
+        find.descendant(
+          of: find.byType(Card),
+          matching: find.byWidgetPredicate(
+            (w) => w is Padding && w.padding == SectionCard.defaultPadding,
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('has no outer margin so pages control the spacing', (
       tester,
     ) async {

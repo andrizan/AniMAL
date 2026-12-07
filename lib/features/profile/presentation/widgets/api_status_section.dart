@@ -95,9 +95,7 @@ class _ApiStatusRow extends ConsumerWidget {
       ),
       title: Text(
         apiSourceLabel(health.source),
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
+        style: theme.textTheme.titleSmall,
       ),
       subtitle: Text(
         _subtitleFor(health),

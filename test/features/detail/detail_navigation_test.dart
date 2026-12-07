@@ -2,12 +2,16 @@ import 'package:animal/core/utils/format_utils.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_card.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_people.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_sections.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../support/theme_fonts.dart';
 
 AniListCharacter _character(
   int id, {
@@ -24,6 +28,9 @@ AniListVoiceActor _va(int id, [String? name]) =>
     AniListVoiceActor(id: id, name: name ?? 'Voice $id');
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   late List<String> opened;
 
   Future<void> show(WidgetTester tester, Widget child) async {
@@ -90,6 +97,28 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(opened, ['staff 21']);
+    });
+
+    testWidgets('a voice actor name has half of the row to itself', (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(360, 800);
+      addTearDown(tester.view.reset);
+      await show(
+        tester,
+        CharactersCard(
+          characters: [
+            _character(7, voiceActors: [_va(21, 'Aoi Hayase')]),
+          ],
+        ),
+      );
+
+      final name = tester.renderObject<RenderParagraph>(
+        find.text('Aoi Hayase'),
+      );
+      expect(name.didExceedMaxLines, isFalse);
     });
 
     testWidgets('only the first voice actor is shown', (tester) async {
@@ -221,6 +250,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(opened, ['studio 6']);
+    });
+
+    testWidgets('the studio link is a 48px target, not just its text', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        InfoCard(
+          detail: detail(start: '2023-09-29'),
+          studios: const [
+            AniListStudio(id: 5, name: 'Madhouse', isAnimationStudio: true),
+          ],
+        ),
+      );
+
+      final link = find.ancestor(
+        of: find.text('Madhouse'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(link).height, greaterThanOrEqualTo(48));
+
+      final text = tester.getCenter(find.text('Madhouse'));
+      await tester.tapAt(text + const Offset(0, 20));
+      await tester.pumpAndSettle();
+
+      expect(opened, ['studio 5']);
     });
 
     testWidgets('an anime that only has an end date says Ended', (
@@ -464,6 +519,41 @@ void main() {
       final args = launched.single.arguments as Map;
       expect(launched.single.method, 'launch');
       expect(args['url'], 'https://crunchyroll.test/frieren');
+    });
+
+    testWidgets('a link is drawn 40px high and opens from a 48px box', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        const LinksCard(
+          links: [
+            AniListExternalLink(
+              id: 1,
+              url: 'https://crunchyroll.test/frieren',
+              site: 'Crunchyroll',
+              type: 'STREAMING',
+            ),
+          ],
+        ),
+      );
+
+      final pill = find.ancestor(
+        of: find.text('Crunchyroll'),
+        matching: find.byType(Material),
+      );
+      expect(tester.getSize(pill.first).height, 40);
+      final target = find.ancestor(
+        of: find.text('Crunchyroll'),
+        matching: find.byType(TapTarget),
+      );
+      expect(tester.getSize(target).height, 48);
+
+      final text = tester.getCenter(find.text('Crunchyroll'));
+      await tester.tapAt(text + const Offset(0, 22));
+      await tester.pumpAndSettle();
+
+      expect(launched, hasLength(1));
     });
 
     testWidgets('links are announced as links', (tester) async {

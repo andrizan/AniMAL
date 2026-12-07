@@ -2,16 +2,21 @@ import 'dart:async';
 
 import 'package:animal/core/config/env.dart';
 import 'package:animal/core/providers.dart';
+import 'package:animal/core/theme/app_colors.dart';
+import 'package:animal/core/theme/app_theme.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/mal_user.dart';
 import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/profile/domain/entities/profile_insights.dart';
 import 'package:animal/features/profile/presentation/screens/anime_profile_page.dart';
+import 'package:animal/features/profile/presentation/widgets/accent_swatches.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_header.dart';
+import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_sections.dart';
 import 'package:animal/features/profile/providers/profile_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
+import 'package:animal/shared/providers/theme_providers.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
@@ -24,6 +29,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_auth_repository.dart';
+import '../../support/theme_fonts.dart';
 
 const _stats = AnimeStatistics(
   numDaysWatched: 30.76,
@@ -51,6 +57,9 @@ const _noInsights = ProfileInsights(
 class _Repo extends Fake implements AnimeRepository;
 
 void main() {
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
+
   late FakeAuthRepository auth;
   late _Repo repo;
   String? openedRoute;
@@ -64,6 +73,8 @@ void main() {
     Map<String, Object> prefs = const {},
     ProfileInsights insights = _noInsights,
     List<Anime> lists = const [],
+    ThemeData? theme,
+    Brightness? followAccent,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
     PackageInfo.setMockInitialValues(
@@ -112,7 +123,19 @@ void main() {
       ProviderScope(
         retry: noProviderRetry,
         overrides: overrides,
-        child: MaterialApp.router(routerConfig: router),
+        child: Consumer(
+          builder: (context, ref, _) {
+            final accent = ref.watch(accentProvider);
+            return MaterialApp.router(
+              theme: switch (followAccent) {
+                Brightness.light => buildLightTheme(accent: accent),
+                Brightness.dark => buildDarkTheme(accent: accent),
+                null => theme,
+              },
+              routerConfig: router,
+            );
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -429,10 +452,211 @@ void main() {
       );
     });
 
+    testWidgets('the theme segments are a 48px target in the app theme', (
+      tester,
+    ) async {
+      await open(tester, theme: buildLightTheme());
+
+      expect(
+        tester.getSize(find.byType(SegmentedButton<ThemeMode>)).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
     testWidgets('a saved light theme is shown', (tester) async {
       await open(tester, prefs: {'theme_mode': 'light'});
 
       expect(selectedTheme(tester), {ThemeMode.light});
+    });
+
+    Finder swatch(AccentPreset preset) => find.byWidgetPredicate(
+      (widget) => widget is Tooltip && widget.message == preset.label,
+    );
+
+    Future<String?> savedAccent() async =>
+        (await SharedPreferences.getInstance()).getString('accent');
+
+    testWidgets('keeps every settings row and adds Accent under Theme', (
+      tester,
+    ) async {
+      await open(tester);
+
+      for (final title in [
+        'MyAnimeList Account',
+        'Theme',
+        'Accent',
+        'About',
+        'GitHub',
+        'Check for Update',
+      ]) {
+        expect(find.text(title), findsOneWidget, reason: title);
+      }
+      final theme = tester.getTopLeft(find.text('Theme')).dy;
+      final accent = tester.getTopLeft(find.text('Accent')).dy;
+      final about = tester.getTopLeft(find.text('About')).dy;
+      expect(accent, greaterThan(theme));
+      expect(accent, lessThan(about));
+      expect(find.text('Light or dark'), findsOneWidget);
+    });
+
+    testWidgets('the accent row has a palette tile and names Sky', (
+      tester,
+    ) async {
+      await open(tester);
+
+      final tile = find.ancestor(
+        of: find.byIcon(Icons.palette_outlined),
+        matching: find.byType(ProfileIconTile),
+      );
+      expect(tile, findsOneWidget);
+      expect(tester.getSize(tile), const Size.square(40));
+      expect(find.text('Sky'), findsOneWidget);
+      expect(find.byType(AccentSwatches), findsOneWidget);
+      for (final preset in AccentPreset.values) {
+        expect(swatch(preset), findsOneWidget, reason: preset.label);
+      }
+      expect(
+        find.descendant(
+          of: find.byType(AccentSwatches),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a swatch picks the accent, names it and remembers it', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(await savedAccent(), isNull);
+
+      await tapVisible(tester, swatch(AccentPreset.rose));
+
+      expect(find.text('Rose'), findsOneWidget);
+      expect(find.text('Sky'), findsNothing);
+      expect(await savedAccent(), 'rose');
+      expect(
+        find.descendant(
+          of: swatch(AccentPreset.rose),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    });
+
+    testWidgets('the selected swatch is announced as selected', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, prefs: {'accent': 'apricot'});
+
+      Finder button(AccentPreset preset) => find.descendant(
+        of: swatch(preset),
+        matching: find.byType(IconButton),
+      );
+      await tester.ensureVisible(swatch(AccentPreset.apricot));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(button(AccentPreset.apricot)),
+        matchesSemantics(
+          label: 'Apricot',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          isSelected: true,
+          hasEnabledState: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(button(AccentPreset.sky)),
+        matchesSemantics(
+          label: 'Sky',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a saved accent is shown', (tester) async {
+      await open(tester, prefs: {'accent': 'sage'});
+
+      expect(find.text('Sage'), findsOneWidget);
+      expect(find.text('Sky'), findsNothing);
+    });
+
+    testWidgets('an unknown saved accent shows Sky', (tester) async {
+      await open(tester, prefs: {'accent': 'purple'});
+
+      expect(find.text('Sky'), findsOneWidget);
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('the page theme follows the accent in ${brightness.name}', (
+        tester,
+      ) async {
+        await open(tester, followAccent: brightness);
+        Color primary() =>
+            Theme.of(tester.element(find.byType(AnimeProfilePage)))
+                .colorScheme
+                .primary;
+        expect(primary(), AccentPreset.sky.colorsFor(brightness).primary);
+
+        for (final preset in AccentPreset.values.skip(1)) {
+          await tapVisible(tester, swatch(preset));
+
+          expect(
+            primary(),
+            preset.colorsFor(brightness).primary,
+            reason: preset.label,
+          );
+        }
+        await tapVisible(tester, swatch(AccentPreset.sky));
+        expect(primary(), AccentPreset.sky.colorsFor(brightness).primary);
+      });
+    }
+
+    testWidgets('the accent does not move the theme mode', (tester) async {
+      await open(tester);
+
+      await tapVisible(tester, swatch(AccentPreset.apricot));
+
+      expect(selectedTheme(tester), {ThemeMode.dark});
+      expect(
+        (await SharedPreferences.getInstance()).getString('theme_mode'),
+        isNull,
+      );
+    });
+
+    testWidgets('fits a 360px wide phone in one row without overflow', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester, theme: buildLightTheme());
+      await tester.ensureVisible(swatch(AccentPreset.sage));
+      await tester.pumpAndSettle();
+
+      final tops = {
+        for (final preset in AccentPreset.values)
+          tester.getTopLeft(swatch(preset)).dy,
+      };
+      expect(tops, hasLength(1));
+      expect(
+        tester.getTopRight(swatch(AccentPreset.sage)).dx,
+        lessThanOrEqualTo(360 - 20 - 18),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('About shows the installed version', (tester) async {

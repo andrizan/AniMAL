@@ -1,5 +1,6 @@
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/core/utils/anime_labels.dart';
 import 'package:animal/core/utils/date_utils.dart';
 import 'package:animal/core/utils/format_utils.dart';
@@ -7,13 +8,13 @@ import 'package:animal/data/anilist/anilist_client.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/data/models/broadcast.dart';
+import 'package:animal/features/detail/presentation/widgets/detail_card.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/clock_provider.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
-import 'package:animal/shared/widgets/section_card.dart';
 import 'package:animal/shared/widgets/section_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,9 +73,9 @@ class _AboutCardState extends State<AboutCard> {
     final synopsis = detail.synopsis ?? '';
     final collapsible = synopsis.length > _longSynopsis;
 
-    return SectionCard(
+    return DetailCard(
       title: synopsis.isNotEmpty ? 'Synopsis' : 'Genres',
-      padding: detailCardInsets,
+      headerGap: AppSpacing.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -95,10 +96,12 @@ class _AboutCardState extends State<AboutCard> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                for (final genre in detail.genres) InfoChip(label: genre.name),
+                for (final genre in detail.genres)
+                  InfoChip(label: genre.name, dense: true),
               ],
             ),
-          if (synopsis.isNotEmpty && collapsible)
+          if (synopsis.isNotEmpty && collapsible) ...[
+            const SizedBox(height: AppSpacing.md),
             TextButton(
               onPressed: () => setState(() => _expanded = !_expanded),
               style: TextButton.styleFrom(
@@ -108,6 +111,7 @@ class _AboutCardState extends State<AboutCard> {
               ),
               child: Text(_expanded ? 'Show less' : 'Read more'),
             ),
+          ],
         ],
       ),
     );
@@ -130,10 +134,16 @@ class InfoCard extends StatelessWidget {
 
   List<({String label, Widget value})> _facts(BuildContext context) {
     final theme = Theme.of(context);
-    Widget text(String value) => Text(
-      value,
-      textAlign: TextAlign.end,
-      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+    Widget text(String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Text(
+        value,
+        textAlign: TextAlign.end,
+        style: AppTextStyles.withWeight(
+          theme.textTheme.bodyLarge!,
+          FontWeight.w600,
+        ),
+      ),
     );
 
     final start = detail.startDate;
@@ -178,7 +188,6 @@ class InfoCard extends StatelessWidget {
           value: Wrap(
             alignment: WrapAlignment.end,
             spacing: AppSpacing.md,
-            runSpacing: AppSpacing.xs,
             children: [for (final studio in studios) _StudioLink(studio)],
           ),
         ),
@@ -222,8 +231,9 @@ class InfoCard extends StatelessWidget {
     final facts = _facts(context);
     final alternatives = _altTitles();
 
-    return SectionCard(
+    return DetailCard(
       title: 'Information',
+      headerGap: 6,
       padding: const EdgeInsets.fromLTRB(
         detailCardPadding,
         detailCardPadding,
@@ -236,32 +246,28 @@ class InfoCard extends StatelessWidget {
             if (i > 0) const Divider(height: 1),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    Text(
-                      fact.label,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+              child: Row(
+                children: [
+                  Text(
+                    fact.label,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: fact.value,
-                      ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: fact.value,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],
           if (alternatives.isNotEmpty) ...[
-            if (facts.isNotEmpty) const Divider(height: 1),
             const Padding(
-              padding: EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.xs),
+              padding: EdgeInsets.fromLTRB(0, 20, 0, AppSpacing.sm),
               child: DetailSubHeading('Alternative Titles'),
             ),
             for (final (i, row) in alternatives.indexed) ...[
@@ -276,17 +282,18 @@ class InfoCard extends StatelessWidget {
                       width: 76,
                       child: Text(
                         row.label,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTextStyles.withWeight(
+                          theme.textTheme.labelMedium!,
+                          FontWeight.w700,
+                        ).copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ),
                     Expanded(
                       child: SelectableText(
                         row.title,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
+                        style: AppTextStyles.withWeight(
+                          theme.textTheme.bodyLarge!,
+                          FontWeight.w500,
                         ),
                       ),
                     ),
@@ -315,17 +322,17 @@ class _StudioLink extends StatelessWidget {
         'studioProfile',
         pathParameters: {'id': '${studio.id}'},
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               studio.name,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTextStyles.withWeight(
+                theme.textTheme.bodyLarge!,
+                FontWeight.w700,
+              ).copyWith(color: theme.colorScheme.primary),
             ),
             Icon(
               Icons.chevron_right_rounded,
@@ -469,6 +476,7 @@ class NextEpisodeCard extends ConsumerWidget {
               ListTileTheme.merge(
                 horizontalTitleGap: AppSpacing.md,
                 minLeadingWidth: 24,
+                minTileHeight: 50,
                 child: SwitchListTile(
                   value: reminderOn,
                   onChanged: (_) => _toggleReminder(context, ref),
@@ -490,8 +498,9 @@ class NextEpisodeCard extends ConsumerWidget {
                     reminderOn
                         ? 'Reminder on for episode ${next.episode}'
                         : 'Remind me before it airs',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    style: AppTextStyles.withWeight(
+                      theme.textTheme.bodyLarge!,
+                      FontWeight.w600,
                     ),
                   ),
                 ),
@@ -513,9 +522,10 @@ class RelatedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return SectionCard(
+    return DetailCard(
       title: 'Related Anime',
       trailing: '${related.length}',
+      headerGap: AppSpacing.sm,
       padding: const EdgeInsets.fromLTRB(
         detailCardPadding,
         detailCardPadding,
@@ -553,17 +563,18 @@ class RelatedCard extends StatelessWidget {
                               item.node.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.w600,
+                              style: AppTextStyles.withWeight(
+                                theme.textTheme.bodyLarge!,
+                                FontWeight.w600,
                               ),
                             ),
                             if ((item.relationTypeFormatted ?? '').isNotEmpty)
                               Text(
                                 item.relationTypeFormatted!,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: AppTextStyles.withWeight(
+                                  theme.textTheme.labelMedium!,
+                                  FontWeight.w700,
+                                ).copyWith(color: theme.colorScheme.primary),
                               ),
                           ],
                         ),
@@ -617,9 +628,8 @@ class LinksCard extends StatelessWidget {
       ),
     };
 
-    return SectionCard(
+    return DetailCard(
       title: 'External Links',
-      padding: detailCardInsets,
       child: Wrap(
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
@@ -654,37 +664,42 @@ class _LinkChip extends StatelessWidget {
   final Color color;
   final Color textColor;
 
+  Future<void> _open() async {
+    await launchUrl(Uri.parse(url));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       link: true,
-      child: Material(
-        color: color,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () async {
-            await launchUrl(Uri.parse(url));
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 16, color: textColor),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(color: textColor),
+      child: TapTarget(
+        onTap: _open,
+        child: Material(
+          color: color,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _open,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16, color: textColor),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: textColor),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

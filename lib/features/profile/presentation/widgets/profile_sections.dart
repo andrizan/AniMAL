@@ -1,5 +1,6 @@
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/core/utils/format_utils.dart';
 import 'package:animal/data/models/mal_user.dart';
 import 'package:animal/data/models/watch_status.dart';
@@ -13,6 +14,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _topGenreCount = 6;
+
+/// The donut is drawn 146px across inside a 168px box, as on the canvas.
+const _donutBox = 168.0;
+const _donutSize = 146.0;
 
 Color _statusColor(BuildContext context, WatchStatus status) {
   final colors = StatusColors.of(context);
@@ -55,35 +60,39 @@ class LibrarySection extends StatelessWidget {
       trailing: '${formatCount(total)} anime',
       child: Column(
         children: [
-          Center(
-            child: DonutChart(
-              size: 168,
-              strokeWidth: 24,
-              semanticsLabel: [
-                for (final s in WatchStatus.values) '${s.label} ${counts[s]}',
-              ].join(', '),
-              segments: [
-                for (final status in WatchStatus.values)
-                  ChartSegment(
-                    label: status.label,
-                    value: counts[status]!.toDouble(),
-                    color: _statusColor(context, status),
-                  ),
-              ],
-              center: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    formatCount(total),
-                    style: theme.textTheme.headlineMedium,
-                  ),
-                  Text(
-                    'anime',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+          SizedBox.square(
+            dimension: _donutBox,
+            child: Center(
+              child: DonutChart(
+                size: _donutSize,
+                strokeWidth: 24,
+                semanticsLabel: [
+                  for (final s in WatchStatus.values) '${s.label} ${counts[s]}',
+                ].join(', '),
+                segments: [
+                  for (final status in WatchStatus.values)
+                    ChartSegment(
+                      label: status.label,
+                      value: counts[status]!.toDouble(),
+                      color: _statusColor(context, status),
                     ),
-                  ),
                 ],
+                center: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatCount(total),
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                    Text(
+                      'anime',
+                      style: AppTextStyles.withWeight(
+                        theme.textTheme.labelSmall!,
+                        FontWeight.w600,
+                      ).copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -117,8 +126,9 @@ class _LegendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
+    final style = AppTextStyles.withWeight(
+      theme.textTheme.bodyMedium!,
+      FontWeight.w600,
     );
     return SizedBox(
       height: 44,
@@ -139,12 +149,13 @@ class _LegendRow extends StatelessWidget {
             ),
           ),
           Text(formatCount(count), style: style),
-          SizedBox(
-            width: 44,
+          const SizedBox(width: AppSpacing.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 38),
             child: Text(
               '${percent.round()}%',
               textAlign: TextAlign.end,
-              style: style?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: style.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -283,7 +294,7 @@ class _InsightsHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm, left: AppSpacing.xs),
+      padding: const EdgeInsets.only(top: 10, left: AppSpacing.xs),
       child: Semantics(
         header: true,
         child: Text(
@@ -333,7 +344,7 @@ class _ScoreCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 14),
                 Text(
                   'Most given score: $top '
                   '(${insights.scoreCounts[top! - 1]} titles)',
@@ -405,7 +416,7 @@ class _FormatsCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 14),
           Wrap(
             spacing: AppSpacing.lg,
             runSpacing: AppSpacing.sm,
@@ -458,7 +469,7 @@ class _ActivityCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 14),
           Text(
             'Titles by last update · busiest: '
             '${shortMonthName(months[busiest].month.month)} '

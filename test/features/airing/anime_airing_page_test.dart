@@ -7,6 +7,7 @@ import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/airing/presentation/screens/anime_airing_page.dart';
 import 'package:animal/shared/providers/airing_entry.dart';
+import 'package:animal/shared/providers/clock_provider.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
 import 'package:animal/shared/widgets/countdown_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,10 +52,11 @@ AiringEntry _entry(
   int id, {
   Duration airsIn = const Duration(hours: 3),
   int episode = 4,
+  bool mal = true,
   MyListStatus? list,
 }) => AiringEntry(
   anilistId: id,
-  malId: id,
+  malId: mal ? id : null,
   title: 'Show $id',
   airingAt: DateTime.now().toUtc().add(airsIn),
   episode: episode,
@@ -75,8 +77,9 @@ void main() {
 
   Future<void> open(
     WidgetTester tester,
-    FutureOr<Map<String, List<AiringEntry>>> Function() schedule,
-  ) async {
+    FutureOr<Map<String, List<AiringEntry>>> Function() schedule, {
+    Stream<DateTime>? clock,
+  }) async {
     airing = _Airing();
     today = _days[DateTime.now().toUtc().weekday - 1];
     await tester.pumpWidget(
@@ -86,6 +89,7 @@ void main() {
           notificationServiceProvider.overrideWithValue(_Notifications()),
           airingRepositoryProvider.overrideWithValue(airing),
           weeklyAiringProvider.overrideWith((ref) async => await schedule()),
+          if (clock != null) clockProvider.overrideWith((ref) => clock),
         ],
         child: const MaterialApp(home: Scaffold(body: AnimeAiringPage())),
       ),
@@ -140,6 +144,26 @@ void main() {
     expect(find.byType(CountdownBadge), findsNWidgets(2));
     expect(find.text('Episode 4'), findsNWidgets(2));
     expect(find.textContaining('Ep 4'), findsNothing);
+  });
+
+  testWidgets('cards use the compact cover and a 24px time in the accent', (
+    tester,
+  ) async {
+    await open(tester, () => week(onToday: [_entry(1)]));
+
+    expect(
+      tester.widget<AnimeCard>(find.byType(AnimeCard)).coverSize,
+      AnimeCard.compactCoverSize,
+    );
+    final time = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(AnimeCard),
+        matching: find.textContaining(RegExp(r'^\d\d:\d\d$')),
+      ),
+    );
+    final theme = Theme.of(tester.element(find.byType(AnimeCard)));
+    expect(time.style?.fontSize, theme.textTheme.headlineSmall?.fontSize);
+    expect(time.style?.color, theme.colorScheme.primary);
   });
 
   testWidgets('the card shows the local airing time, converted only once', (
@@ -232,6 +256,206 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No anime on $label'), findsOneWidget);
+  });
+
+  group('next up', () {
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    Finder cardOf(String title) =>
+        find.ancestor(of: find.text(title), matching: find.byType(AnimeCard));
+
+    Finder tagOn(String title) =>
+        find.descendant(of: cardOf(title), matching: find.text('Next up'));
+
+    testWidgets('tags exactly one card: the one airing first', (tester) async {
+      await open(
+        tester,
+        () => week(
+          onToday: [
+            _entry(1, airsIn: const Duration(hours: 5)),
+            _entry(2, airsIn: const Duration(hours: 1)),
+            _entry(3, airsIn: const Duration(hours: 4)),
+          ],
+        ),
+      );
+
+      expect(find.byType(AnimeCard), findsNWidgets(3));
+      expect(find.text('Next up'), findsOneWidget);
+      expect(tagOn('Show 2'), findsOneWidget);
+      expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+    });
+
+    testWidgets('leaves out an entry that has already aired', (tester) async {
+      await open(
+        tester,
+        () => week(
+          onToday: [
+            _entry(1, airsIn: const Duration(hours: -2)),
+            _entry(2, airsIn: const Duration(hours: 2)),
+          ],
+        ),
+      );
+
+      expect(tagOn('Show 1'), findsNothing);
+      expect(tagOn('Show 2'), findsOneWidget);
+    });
+
+    testWidgets('shows no tag when nothing is left to air this week', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        () => week(
+          onToday: [
+            _entry(1, airsIn: const Duration(hours: -2)),
+            _entry(2, airsIn: const Duration(minutes: -5)),
+          ],
+        ),
+      );
+
+      expect(find.byType(AnimeCard), findsNWidgets(2));
+      expect(find.text('Next up'), findsNothing);
+    });
+
+    testWidgets('can tag an entry that is not on MyAnimeList', (tester) async {
+      await open(
+        tester,
+        () => week(
+          onToday: [
+            _entry(1, airsIn: const Duration(hours: 4)),
+            _entry(2, airsIn: const Duration(hours: 1), mal: false),
+          ],
+        ),
+      );
+
+      expect(tagOn('Show 2'), findsOneWidget);
+      expect(find.text('Next up'), findsOneWidget);
+    });
+
+    testWidgets('picks the lowest anime id when two air together', (
+      tester,
+    ) async {
+      final at = DateTime.now().toUtc().add(const Duration(hours: 2));
+      AiringEntry same(int id) => AiringEntry(
+        anilistId: id,
+        malId: id,
+        title: 'Show $id',
+        airingAt: at,
+        episode: 1,
+        timeUntilAiring: const Duration(hours: 2).inSeconds,
+      );
+      await open(tester, () => week(onToday: [same(8), same(3), same(5)]));
+
+      expect(find.text('Next up'), findsOneWidget);
+      expect(tagOn('Show 3'), findsOneWidget);
+    });
+
+    testWidgets('shows on the day tab the entry belongs to', (tester) async {
+      await open(
+        tester,
+        () => week(
+          onToday: [_entry(1, airsIn: const Duration(hours: 6))],
+          other: {
+            _days[DateTime.now().toUtc().weekday % 7]: [
+              _entry(2, airsIn: const Duration(hours: 2)),
+            ],
+          },
+        ),
+      );
+
+      expect(find.text('Show 1'), findsOneWidget);
+      expect(find.text('Next up'), findsNothing);
+
+      await tester.tap(
+        find.widgetWithText(Tab, labels[DateTime.now().toUtc().weekday % 7]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Show 2'), findsOneWidget);
+      expect(tagOn('Show 2'), findsOneWidget);
+      expect(find.text('Next up'), findsOneWidget);
+    });
+
+    testWidgets('moves on by itself when the clock passes an airing time', (
+      tester,
+    ) async {
+      final clock = StreamController<DateTime>();
+      addTearDown(clock.close);
+      final now = DateTime.now().toUtc();
+      await open(
+        tester,
+        () => week(
+          onToday: [
+            _entry(1, airsIn: const Duration(hours: 1)),
+            _entry(2, airsIn: const Duration(hours: 4)),
+          ],
+        ),
+        clock: clock.stream,
+      );
+      expect(tagOn('Show 1'), findsOneWidget);
+      expect(tagOn('Show 2'), findsNothing);
+
+      clock.add(now.add(const Duration(minutes: 30)));
+      await tester.pumpAndSettle();
+      expect(tagOn('Show 1'), findsOneWidget);
+
+      clock.add(now.add(const Duration(hours: 2)));
+      await tester.pumpAndSettle();
+      expect(tagOn('Show 1'), findsNothing);
+      expect(tagOn('Show 2'), findsOneWidget);
+      expect(find.text('Next up'), findsOneWidget);
+
+      clock.add(now.add(const Duration(hours: 5)));
+      await tester.pumpAndSettle();
+      expect(find.text('Next up'), findsNothing);
+    });
+
+    testWidgets('moves on to a card on another day tab', (tester) async {
+      final clock = StreamController<DateTime>();
+      addTearDown(clock.close);
+      final now = DateTime.now().toUtc();
+      final tomorrow = DateTime.now().toUtc().weekday % 7;
+      await open(
+        tester,
+        () => week(
+          onToday: [_entry(1, airsIn: const Duration(hours: 1))],
+          other: {
+            _days[tomorrow]: [_entry(2, airsIn: const Duration(hours: 20))],
+          },
+        ),
+        clock: clock.stream,
+      );
+      expect(tagOn('Show 1'), findsOneWidget);
+
+      clock.add(now.add(const Duration(hours: 2)));
+      await tester.pumpAndSettle();
+      expect(find.text('Next up'), findsNothing);
+
+      await tester.tap(find.widgetWithText(Tab, labels[tomorrow]));
+      await tester.pumpAndSettle();
+      expect(tagOn('Show 2'), findsOneWidget);
+    });
+
+    testWidgets('does not ask for the schedule again as the clock ticks', (
+      tester,
+    ) async {
+      final clock = StreamController<DateTime>();
+      addTearDown(clock.close);
+      final now = DateTime.now().toUtc();
+      var loads = 0;
+      await open(tester, () {
+        loads++;
+        return week(onToday: [_entry(1, airsIn: const Duration(hours: 1))]);
+      }, clock: clock.stream);
+
+      for (var minute = 1; minute <= 5; minute++) {
+        clock.add(now.add(Duration(minutes: minute * 30)));
+        await tester.pumpAndSettle();
+      }
+
+      expect(loads, 1);
+      expect(airing.refreshes, 0);
+    });
   });
 
   group('when the week is empty', () {

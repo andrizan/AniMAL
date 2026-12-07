@@ -1,4 +1,5 @@
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A [TabBar] drawn as pills: the selected tab gets the primary pill from
@@ -66,7 +67,12 @@ class PillTabBar extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 )
               : null,
-          unselectedLabelStyle: segmented ? theme.textTheme.labelSmall : null,
+          unselectedLabelStyle: segmented
+              ? AppTextStyles.withWeight(
+                  theme.textTheme.labelSmall!,
+                  FontWeight.w600,
+                )
+              : null,
           tabs: [
             for (final (i, label) in labels.indexed)
               Tab(

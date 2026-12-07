@@ -6,9 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_auth_repository.dart';
+import '../../support/theme_fonts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadThemeFonts);
+  tearDownAll(restoreFontFetching);
 
   late FakeAuthRepository repo;
   late ProviderContainer container;
