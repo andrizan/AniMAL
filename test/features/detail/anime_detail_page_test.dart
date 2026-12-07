@@ -901,7 +901,7 @@ void main() {
       expect(find.text('Episode 7'), findsOneWidget);
       expect(find.textContaining('2h 0m'), findsOneWidget);
       expect(find.text('Remind me before it airs'), findsOneWidget);
-      expect(find.byType(SwitchListTile), findsOneWidget);
+      expect(find.byType(Switch), findsOneWidget);
     });
 
     testWidgets('counts down from the air time, not from the stored seconds', (

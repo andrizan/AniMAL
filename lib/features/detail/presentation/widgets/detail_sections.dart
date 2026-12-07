@@ -424,89 +424,120 @@ class NextEpisodeCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SectionHeader('Next Episode', bottomPadding: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Episode ${next.episode}',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        Text(
-                          date,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Episode ${next.episode}',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          Text(
+                            date,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * 0.5,
+                      ),
+                      child: Semantics(
+                        label: aired ? 'Aired' : 'in $countdown',
+                        excludeSemantics: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (aired || urgent) ...[
+                                Icon(
+                                  aired
+                                      ? Icons.check_rounded
+                                      : Icons.warning_amber_rounded,
+                                  size: 32,
+                                  color: countdownColor,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                              ],
+                              Text(
+                                aired ? 'Aired' : countdown,
+                                style: theme.textTheme.displayMedium?.copyWith(
+                                  color: countdownColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Flexible(
-                    child: Semantics(
-                      label: aired ? 'Aired' : 'in $countdown',
-                      excludeSemantics: true,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Material(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                clipBehavior: Clip.antiAlias,
+                child: MergeSemantics(
+                  child: InkWell(
+                    onTap: () => _toggleReminder(context, ref),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 50),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (aired || urgent) ...[
-                              Icon(
-                                aired
-                                    ? Icons.check_rounded
-                                    : Icons.warning_amber_rounded,
-                                size: 32,
-                                color: countdownColor,
+                            Icon(
+                              reminderOn
+                                  ? Icons.notifications_active
+                                  : Icons.notifications_none,
+                              size: 22,
+                              color: reminderOn
+                                  ? colors.star
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                reminderOn
+                                    ? 'Reminder on for episode ${next.episode}'
+                                    : 'Remind me before it airs',
+                                style: AppTextStyles.withWeight(
+                                  theme.textTheme.bodyLarge!,
+                                  FontWeight.w600,
+                                ),
                               ),
-                              const SizedBox(width: AppSpacing.xs),
-                            ],
-                            Text(
-                              aired ? 'Aired' : countdown,
-                              style: theme.textTheme.displayMedium?.copyWith(
-                                color: countdownColor,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            SizedBox(
+                              width: 50,
+                              height: 30,
+                              child: FittedBox(
+                                child: Switch(
+                                  value: reminderOn,
+                                  onChanged: (_) =>
+                                      _toggleReminder(context, ref),
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ListTileTheme.merge(
-                horizontalTitleGap: AppSpacing.md,
-                minLeadingWidth: 24,
-                minTileHeight: 50,
-                child: SwitchListTile(
-                  value: reminderOn,
-                  onChanged: (_) => _toggleReminder(context, ref),
-                  tileColor: scheme.surfaceContainerLow,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: AppSpacing.xs,
-                  ),
-                  secondary: Icon(
-                    reminderOn
-                        ? Icons.notifications_active
-                        : Icons.notifications_none,
-                    color: reminderOn ? colors.star : scheme.onSurfaceVariant,
-                  ),
-                  title: Text(
-                    reminderOn
-                        ? 'Reminder on for episode ${next.episode}'
-                        : 'Remind me before it airs',
-                    style: AppTextStyles.withWeight(
-                      theme.textTheme.bodyLarge!,
-                      FontWeight.w600,
                     ),
                   ),
                 ),

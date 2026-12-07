@@ -181,7 +181,7 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 - Header, then nine cards 12 apart. Order = importance:
   1. Header: `headlineMedium` title (a semantic header) on a card that floats over the cover, Japanese title, type/episodes/status/rating chips, then three even stat tiles (score with its rating count, rank, popularity) through `HeroPanel`.
   2. Your list: `MyListCard` (status and score picker buttons, `watched / total` with a progress bar, −/"Mark episode N watched"/+ row, remove) or the Add button (`Add to Watching`, or `Add to Plan to Watch` while the anime has not aired yet). The page edits the list only through these; typing an episode number is done from a list card's edit sheet.
-  3. Next episode (AniList, when airing) with the reminder `SwitchListTile`; there is no bell in the app bar.
+  3. Next episode (AniList, when airing): the soft-accent gradient card with the episode, its local air time and the big countdown, and under them the reminder as a white tile of its own (bell, label on one line, a 50×30 `Switch`; the whole tile toggles it); there is no bell in the app bar.
   4. Synopsis with genres (long synopsis collapses behind Read more).
   5. Information: aired/airing, season, broadcast (`Fridays, 23:30 your time`), duration (`24 min per episode`), source, studios, with Alternative Titles (English, synonyms) as a sub-section of the same card.
   6. Characters & voice actors (character on the left, voice actor on the right, side by side), then staff (AniList).
