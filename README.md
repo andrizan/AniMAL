@@ -23,15 +23,15 @@ AniMAL is an unofficial app and is not affiliated with or endorsed by MyAnimeLis
 - **Home** — Your lists by status (Watching / Plan to Watch / On Hold / Completed / Dropped) with sort and airing filter, one card UI everywhere, and an edit modal (status, episodes typed or stepped, score, reminder). Complete lists are fetched page by page, and editing keeps your scroll position.
 - **Airing** — Weekly schedule grouped by day (Mon–Sun) with countdown (`2d 5h`, `45m`, urgent <6h in red), merged from AniList and MAL scores. Refresh fetches both sources.
 - **Calendar** — Seasonal browser (Winter / Spring / Summer / Fall) with a year picker (current − 50 → current + 1). The **Later** tab lists upcoming anime that have no start date yet.
-- **Search & Ranking** — Debounced full-text search with format, status and year filters, your recent searches, and MAL rankings, all with local cache.
+- **Search & Ranking** — Debounced full-text search with format, status and year filters, your recent searches, and MAL rankings, all with local cache. The Library has a find-in-list field and sorts by title, score, episodes, airing time, your own score or last update.
 - **Detail** — Ordered by importance: score / rank / popularity summary, your list card (status, progress bar, episode stepper, score, remove) or *Add to Watching*, next episode, synopsis with genres, information (aired, season, broadcast in your local time, duration, source, studios), characters & voice actors, staff, related anime, alternative titles, external links. Cover with gradient and full-screen viewer. Characters, voice actors, staff and studios have their own pages that scroll through every title they worked on. The air time is the same on the card, the airing list and the detail page.
 - **Profile** — Header with your MAL stats, a status donut, time invested, and charts built from your own list: score distribution, top genres, formats and activity over the last 12 months, plus a year in review. Also API health, theme, update check and logout.
-- **Notifications** — Per-anime reminder 15 minutes before the next episode airs.
+- **Notifications** — Per-anime reminders before the next episodes air (5, 15, 30 or 60 minutes ahead, your choice), with an option to follow everything you are watching.
 - **Updates** — On launch the app looks up the latest GitHub release and, when a newer version exists, shows a notice with a Download button. It appears once per launch, goes away by itself, and stays silent when you are offline. The profile page can also check by hand.
 - **Auth** — MAL OAuth2 PKCE with a manual-code fallback, secure token storage, token refresh on 401 (retried once), `animal://` deep links.
 - **MyAnimeList links** — On Android, `myanimelist.net/anime/<id>` links from the browser (or any app) can open that anime's page here. Android 12+ does not hand links of a site you do not own to an app by itself: tap *Profile → Settings → MyAnimeList links* and, on the page that opens, turn on *Open supported links* (or *Add link → myanimelist.net*). Browsers then offer *Open in app*.
 - **Offline** — Persistent SQLite cache survives cold start; cached screens work offline.
-- **Theme** — Material 3 with warm cream and midnight neutrals and a Sky accent (Rose, Apricot or Sage on request) that meets WCAG 2.2 AA, dark by default, switchable and remembered.
+- **Theme** — Material 3 with warm cream and midnight neutrals and a Sky accent (Rose, Apricot or Sage on request) that meets WCAG 2.2 AA, dark by default (with a pure black option), switchable and remembered.
 
 ---
 
