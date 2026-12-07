@@ -1,3 +1,19 @@
+## [2.19.0] - 2026-12-07
+
+### Chores
+
+- Bump version to 2.18.0+26 [skip ci]
+
+### Documentation
+
+- Record the library find, reminder settings and pure black
+
+### Features
+
+- Finish the design details and add a next up tag and accent choice
+- Find in the list and sort by your score or last update
+- Choose the lead time and follow what you are watching
+- Add a pure black option for OLED screens
 ## [2.18.0] - 2026-12-06
 
 ### Bug Fixes
