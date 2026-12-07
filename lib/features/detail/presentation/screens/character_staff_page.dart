@@ -13,8 +13,6 @@ import 'package:animal/shared/widgets/works_sliver.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _heroHeight = 320.0;
-
 /// Profile page for an AniList character.
 class CharacterProfilePage extends ConsumerWidget {
   const new({required this.characterId, super.key});
@@ -156,7 +154,7 @@ class _PersonScaffold extends StatelessWidget {
         slivers: [
           ProfileSliverAppBar(
             name: name,
-            expandedHeight: _heroHeight,
+            expandedHeight: profileHeroHeight,
             visual: AppCachedImage(
               imageUrl: imageUrl ?? '',
               fallbackIcon: Icons.person,

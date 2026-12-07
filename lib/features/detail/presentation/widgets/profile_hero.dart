@@ -3,6 +3,9 @@ import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/shared/widgets/scrim_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// How tall the hero of a character, staff or studio page is when expanded.
+const double profileHeroHeight = 320;
+
 /// The back button sits one gutter from the edge, as on the detail page, and
 /// the collapsed name starts a step after it.
 const double _nameInset = AppSpacing.lg + 48 + AppSpacing.md;

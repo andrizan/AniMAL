@@ -36,13 +36,13 @@ class StudioProfilePage extends ConsumerWidget {
             slivers: [
               ProfileSliverAppBar(
                 name: studio.name,
-                expandedHeight: 240,
+                expandedHeight: profileHeroHeight,
                 fade: false,
                 visual: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
                       colors: [scheme.primaryContainer, scheme.surface],
                     ),
                   ),
@@ -77,7 +77,7 @@ class StudioProfilePage extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
-                    AppSpacing.lg,
+                    AppSpacing.md,
                     AppSpacing.page,
                     0,
                   ),
