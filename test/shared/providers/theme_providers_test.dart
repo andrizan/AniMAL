@@ -162,4 +162,89 @@ void main() {
       },
     );
   });
+
+  group('pure black', () {
+    Future<ProviderContainer> startAmoled([
+      Map<String, Object> stored = const {},
+    ]) async {
+      SharedPreferences.setMockInitialValues(stored);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(amoledProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return container;
+    }
+
+    Future<bool?> savedAmoled() async =>
+        (await SharedPreferences.getInstance()).getBool('amoled');
+
+    bool amoled(ProviderContainer c) => c.read(amoledProvider);
+
+    test('is off on a fresh install and stores nothing', () async {
+      final c = await startAmoled();
+
+      expect(amoled(c), isFalse);
+      expect(await savedAmoled(), isNull);
+    });
+
+    test('restores a saved on and a saved off', () async {
+      expect(amoled(await startAmoled({'amoled': true})), isTrue);
+      expect(amoled(await startAmoled({'amoled': false})), isFalse);
+    });
+
+    test('stays off for a value that is not a boolean', () async {
+      for (final unknown in <Object>['true', 'on', 1, '']) {
+        final c = await startAmoled({'amoled': unknown});
+
+        expect(amoled(c), isFalse, reason: '"$unknown"');
+      }
+    });
+
+    test('setAmoled applies immediately and persists the value', () async {
+      final c = await startAmoled();
+
+      c.read(amoledProvider.notifier).setAmoled(value: true);
+      expect(amoled(c), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(await savedAmoled(), isTrue);
+
+      c.read(amoledProvider.notifier).setAmoled(value: false);
+      expect(amoled(c), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(await savedAmoled(), isFalse);
+    });
+
+    test('a choice survives a restart', () async {
+      final first = await startAmoled();
+      first.read(amoledProvider.notifier).setAmoled(value: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final second = ProviderContainer();
+      addTearDown(second.dispose);
+      second.listen(amoledProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(amoled(second), isTrue);
+    });
+
+    test('leaves the theme mode and the accent alone', () async {
+      final c = await startAmoled({'theme_mode': 'light', 'accent': 'rose'});
+      c
+        ..listen(themeModeProvider, (_, _) {})
+        ..listen(accentProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      c.read(amoledProvider.notifier).setAmoled(value: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(amoled(c), isTrue);
+      expect(mode(c), ThemeMode.light);
+      expect(c.read(accentProvider), AccentPreset.rose);
+      expect(await saved(), 'light');
+      expect(
+        (await SharedPreferences.getInstance()).getString('accent'),
+        'rose',
+      );
+    });
+  });
 }

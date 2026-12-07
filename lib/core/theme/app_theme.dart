@@ -10,11 +10,13 @@ ThemeData buildLightTheme({AccentPreset accent = AccentPreset.sky}) =>
       AppColors.lightStatus,
     );
 
-ThemeData buildDarkTheme({AccentPreset accent = AccentPreset.sky}) =>
-    _buildTheme(
-      AppColors.schemeFor(accent, Brightness.dark),
-      AppColors.darkStatus,
-    );
+ThemeData buildDarkTheme({
+  AccentPreset accent = AccentPreset.sky,
+  bool amoled = false,
+}) => _buildTheme(
+  AppColors.schemeFor(accent, Brightness.dark, amoled: amoled),
+  AppColors.darkStatus,
+);
 
 /// A 3px ring drawn inside a control while it has keyboard focus.
 WidgetStateProperty<BorderSide?> _focusRing(Color color) =>

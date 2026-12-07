@@ -335,10 +335,20 @@ abstract final class AppColors {
 
   /// The Sky scheme of [brightness] with its primary family swapped for
   /// [accent]. `surfaceTint` follows the primary and `inversePrimary` (the
-  /// snackbar action) the soft container, as in the Sky base.
-  static ColorScheme schemeFor(AccentPreset accent, Brightness brightness) {
+  /// snackbar action) the soft container, as in the Sky base. [amoled] puts
+  /// the dark scheme on pure black ([darkAmoled]) and leaves the light one
+  /// alone.
+  static ColorScheme schemeFor(
+    AccentPreset accent,
+    Brightness brightness, {
+    bool amoled = false,
+  }) {
     final colors = accent.colorsFor(brightness);
-    return (brightness == Brightness.dark ? dark : light).copyWith(
+    final base = switch (brightness) {
+      Brightness.light => light,
+      Brightness.dark => amoled ? darkAmoled : dark,
+    };
+    return base.copyWith(
       primary: colors.primary,
       onPrimary: colors.onPrimary,
       primaryContainer: colors.container,
@@ -347,6 +357,20 @@ abstract final class AppColors {
       inversePrimary: colors.container,
     );
   }
+
+  // ── Pure black (AMOLED) surfaces ──
+  //
+  // The midnight hue of the dark neutrals, each step darker. The page is black
+  // and every layer above it is told apart by tone alone, with a contrast
+  // ratio of 1.1 to 1.2 between neighbours as in the dark ladder. All of them
+  // are darker than the dark surfaces, so every light-on-dark pair gains
+  // contrast; the contrast test still checks each accent on them.
+  static const amoledSurface = Color(0xFF000000);
+  static const amoledCard = Color(0xFF0F1116);
+  static const amoledTonal = Color(0xFF191C24);
+  static const amoledHigh = Color(0xFF242833);
+  static const amoledHighest = Color(0xFF303443);
+  static const amoledOutlineVariant = Color(0xFF20232D);
 
   // ── Light ColorScheme (Sky) ──
   static const light = ColorScheme(
@@ -424,5 +448,20 @@ abstract final class AppColors {
     inverseSurface: Color(0xFFF4EFE9),
     onInverseSurface: Color(0xFF14161D),
     inversePrimary: Color(0xFF1E3A5C),
+  );
+
+  /// The dark scheme (Sky) on pure black: only the surfaces, the tonal
+  /// secondary container that mirrors them and the hairline colour change.
+  static final ColorScheme darkAmoled = dark.copyWith(
+    surface: amoledSurface,
+    surfaceDim: amoledSurface,
+    surfaceBright: amoledCard,
+    surfaceContainerLowest: amoledCard,
+    surfaceContainerLow: amoledCard,
+    surfaceContainer: amoledTonal,
+    surfaceContainerHigh: amoledHigh,
+    surfaceContainerHighest: amoledHighest,
+    secondaryContainer: amoledTonal,
+    outlineVariant: amoledOutlineVariant,
   );
 }

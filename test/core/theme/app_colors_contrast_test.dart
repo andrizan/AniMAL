@@ -605,6 +605,286 @@ void main() {
     }
   });
 
+  group('pure black dark scheme', () {
+    ColorScheme amoled(AccentPreset accent) =>
+        AppColors.schemeFor(accent, Brightness.dark, amoled: true);
+
+    test('the page is #000000 and the steps climb in tone', () {
+      final scheme = amoled(AccentPreset.sky);
+      final steps = [
+        scheme.surface,
+        scheme.surfaceContainerLow,
+        scheme.surfaceContainer,
+        scheme.surfaceContainerHigh,
+        scheme.surfaceContainerHighest,
+      ];
+
+      expect(scheme.surface, const Color(0xFF000000));
+      for (var i = 0; i < steps.length - 1; i++) {
+        final ratio = _contrast(steps[i], steps[i + 1]);
+        expect(
+          steps[i + 1].computeLuminance(),
+          greaterThan(steps[i].computeLuminance()),
+        );
+        expect(ratio, inInclusiveRange(1.08, 1.25), reason: 'step $i');
+      }
+    });
+
+    test('every surface is darker than its dark counterpart', () {
+      final scheme = amoled(AccentPreset.sky);
+      final pairs = <(String, Color, Color)>[
+        ('surface', scheme.surface, AppColors.dark.surface),
+        (
+          'card',
+          scheme.surfaceContainerLow,
+          AppColors.dark.surfaceContainerLow,
+        ),
+        ('tonal', scheme.surfaceContainer, AppColors.dark.surfaceContainer),
+        (
+          'high',
+          scheme.surfaceContainerHigh,
+          AppColors.dark.surfaceContainerHigh,
+        ),
+        (
+          'highest',
+          scheme.surfaceContainerHighest,
+          AppColors.dark.surfaceContainerHighest,
+        ),
+      ];
+
+      for (final (label, black, dark) in pairs) {
+        expect(
+          black.computeLuminance(),
+          lessThan(dark.computeLuminance()),
+          reason: label,
+        );
+      }
+    });
+
+    test('keeps the ladder aliases of the dark scheme', () {
+      final scheme = amoled(AccentPreset.sky);
+
+      expect(scheme.surfaceBright, scheme.surfaceContainerLow);
+      expect(scheme.surfaceContainerLowest, scheme.surfaceContainerLow);
+      expect(scheme.secondaryContainer, scheme.surfaceContainer);
+      expect(scheme.surfaceDim, scheme.surface);
+    });
+
+    test('the hairline stays subtle: lighter than the card, below the high '
+        'step', () {
+      final scheme = amoled(AccentPreset.sky);
+
+      expect(
+        _contrast(scheme.outlineVariant, scheme.surfaceContainerLow),
+        inInclusiveRange(1.1, 1.3),
+      );
+      expect(
+        scheme.outlineVariant.computeLuminance(),
+        lessThan(scheme.surfaceContainerHigh.computeLuminance()),
+      );
+    });
+
+    test('only the surfaces, the tonal container and the hairline change', () {
+      final scheme = amoled(AccentPreset.sky);
+
+      expect(
+        scheme.copyWith(
+          surface: AppColors.dark.surface,
+          surfaceDim: AppColors.dark.surfaceDim,
+          surfaceBright: AppColors.dark.surfaceBright,
+          surfaceContainerLowest: AppColors.dark.surfaceContainerLowest,
+          surfaceContainerLow: AppColors.dark.surfaceContainerLow,
+          surfaceContainer: AppColors.dark.surfaceContainer,
+          surfaceContainerHigh: AppColors.dark.surfaceContainerHigh,
+          surfaceContainerHighest: AppColors.dark.surfaceContainerHighest,
+          secondaryContainer: AppColors.dark.secondaryContainer,
+          outlineVariant: AppColors.dark.outlineVariant,
+        ),
+        AppColors.dark,
+      );
+      expect(AppColors.darkAmoled, scheme);
+    });
+
+    test('the light scheme and the default dark scheme are untouched', () {
+      for (final accent in AccentPreset.values) {
+        expect(
+          AppColors.schemeFor(accent, Brightness.light, amoled: true),
+          AppColors.schemeFor(accent, Brightness.light),
+          reason: '${accent.label} light',
+        );
+        expect(
+          AppColors.schemeFor(accent, Brightness.dark),
+          isNot(amoled(accent)),
+          reason: '${accent.label} dark',
+        );
+      }
+      expect(
+        AppColors.schemeFor(AccentPreset.sky, Brightness.dark),
+        AppColors.dark,
+      );
+    });
+
+    for (final accent in AccentPreset.values) {
+      group(accent.label, () {
+        final scheme = amoled(accent);
+        final colors = accent.colorsFor(Brightness.dark);
+        final surfaces = <(String, Color)>[
+          ('page', scheme.surface),
+          ('card', scheme.surfaceContainerLow),
+          ('tonal fill', scheme.surfaceContainer),
+          ('high fill', scheme.surfaceContainerHigh),
+        ];
+
+        test('keeps its own primary family', () {
+          expect(scheme.primary, colors.primary);
+          expect(scheme.onPrimary, colors.onPrimary);
+          expect(scheme.primaryContainer, colors.container);
+          expect(scheme.onPrimaryContainer, colors.onContainer);
+          expect(scheme.surfaceTint, colors.primary);
+          expect(scheme.inversePrimary, colors.container);
+        });
+
+        test('page text reads at AAA and secondary text at AA', () {
+          for (final (name, surface) in [
+            ...surfaces,
+            ('highest fill', scheme.surfaceContainerHighest),
+          ]) {
+            expect(
+              _contrast(scheme.onSurface, surface),
+              greaterThanOrEqualTo(_enhancedText),
+              reason: 'onSurface on $name',
+            );
+            expect(
+              _contrast(scheme.onSurfaceVariant, surface),
+              greaterThanOrEqualTo(_text),
+              reason: 'onSurfaceVariant on $name',
+            );
+          }
+        });
+
+        test('the accent and error read as text on every surface', () {
+          for (final (name, surface) in surfaces) {
+            expect(
+              _contrast(scheme.primary, surface),
+              greaterThanOrEqualTo(_text),
+              reason: 'primary on $name',
+            );
+            expect(
+              _contrast(scheme.error, surface),
+              greaterThanOrEqualTo(_text),
+              reason: 'error on $name',
+            );
+          }
+        });
+
+        test('the accent pairs keep their ratios', () {
+          expect(
+            _contrast(scheme.onPrimary, scheme.primary),
+            greaterThanOrEqualTo(_text),
+          );
+          expect(
+            _contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+          expect(
+            _contrast(scheme.onSurface, scheme.primaryContainer),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+          expect(
+            _contrast(scheme.onSurfaceVariant, scheme.primaryContainer),
+            greaterThanOrEqualTo(_text),
+          );
+          expect(
+            _contrast(scheme.inversePrimary, scheme.inverseSurface),
+            greaterThanOrEqualTo(_text),
+          );
+        });
+
+        test('focus rings, edges and chart bars clear 3:1', () {
+          for (final (name, surface) in surfaces) {
+            for (final (label, color) in [
+              ('outline', scheme.outline),
+              ('primary ring', scheme.primary),
+              ('swatch ring', scheme.onSurface),
+              ('secondary', scheme.secondary),
+            ]) {
+              expect(
+                _contrast(color, surface),
+                greaterThanOrEqualTo(_nonText),
+                reason: '$label on $name',
+              );
+            }
+          }
+          expect(
+            _contrast(scheme.primaryContainer, scheme.primary),
+            greaterThanOrEqualTo(_nonText),
+            reason: 'the focus ring of a filled button on its fill',
+          );
+        });
+
+        test(
+          'the status marks and chart colours clear 3:1 on every surface',
+          () {
+            const status = AppColors.darkStatus;
+            for (final (name, surface) in surfaces) {
+              for (final (label, color) in [
+                ('watching', status.listWatching),
+                ('completed', status.listCompleted),
+                ('on hold', status.listOnHold),
+                ('dropped', status.listDropped),
+                ('plan to watch', status.listPlanToWatch),
+                ('star', status.star),
+                ('neutral chart mark', status.mark),
+                for (final color in AppColors.chartPaletteDark)
+                  ('chart palette', color),
+              ]) {
+                expect(
+                  _contrast(color, surface),
+                  greaterThanOrEqualTo(_nonText),
+                  reason: '$label on $name',
+                );
+              }
+            }
+          },
+        );
+
+        test('the star reads as text on the card and the tonal fill', () {
+          for (final surface in [
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+          ]) {
+            expect(
+              _contrast(AppColors.darkStatus.star, surface),
+              greaterThanOrEqualTo(_text),
+            );
+          }
+        });
+
+        test('the tonal chip pairs stay legible and apart from the card', () {
+          const status = AppColors.darkStatus;
+          for (final (label, foreground, background) in [
+            ('airing', status.onAiringContainer, status.airingContainer),
+            ('finished', status.onFinishedContainer, status.finishedContainer),
+            ('upcoming', status.onUpcomingContainer, status.upcomingContainer),
+            ('dropped', status.onDroppedContainer, status.droppedContainer),
+            ('plan', status.onPlanContainer, status.planContainer),
+          ]) {
+            expect(
+              _contrast(foreground, background),
+              greaterThanOrEqualTo(_enhancedText),
+              reason: label,
+            );
+            expect(
+              background.computeLuminance(),
+              greaterThan(scheme.surfaceContainerLow.computeLuminance()),
+              reason: '$label chip is lighter than the card',
+            );
+          }
+        });
+      });
+    }
+  });
+
   group('overlays on imagery', () {
     test('white controls read at AAA on the scrim over a white cover', () {
       final scrim = Color.alphaBlend(AppColors.overlayDarker, Colors.white);

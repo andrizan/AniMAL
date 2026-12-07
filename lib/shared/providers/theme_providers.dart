@@ -76,3 +76,34 @@ class AccentNotifier extends Notifier<AccentPreset> {
     await prefs.setString(_storageKey, accent.name);
   }
 }
+
+/// Pure black dark theme switch.
+final amoledProvider = NotifierProvider<AmoledNotifier, bool>(
+  AmoledNotifier.new,
+);
+
+class AmoledNotifier extends Notifier<bool> {
+  static const _storageKey = 'amoled';
+
+  @override
+  bool build() {
+    unawaited(_loadAmoled());
+    return false;
+  }
+
+  Future<void> _loadAmoled() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.get(_storageKey);
+    if (saved is bool) state = saved;
+  }
+
+  void setAmoled({required bool value}) {
+    state = value;
+    unawaited(_saveAmoled(value));
+  }
+
+  Future<void> _saveAmoled(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_storageKey, value);
+  }
+}

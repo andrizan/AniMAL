@@ -11,6 +11,7 @@ import 'package:animal/features/profile/presentation/widgets/api_status_section.
 import 'package:animal/features/profile/presentation/widgets/profile_header.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_sections.dart';
+import 'package:animal/features/profile/presentation/widgets/reminder_settings.dart';
 import 'package:animal/features/profile/providers/profile_providers.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
@@ -35,6 +36,7 @@ class AnimeProfilePage extends ConsumerWidget {
         ref.watch(authControllerProvider) == AuthStatus.authenticated;
     final themeMode = ref.watch(themeModeProvider);
     final accent = ref.watch(accentProvider);
+    final amoled = ref.watch(amoledProvider);
     final statusColors = StatusColors.of(context);
 
     return SingleChildScrollView(
@@ -110,6 +112,17 @@ class AnimeProfilePage extends ConsumerWidget {
                     onSelected: ref.read(accentProvider.notifier).setAccent,
                   ),
                 ),
+                const _SettingsDivider(),
+                _SettingsSwitchRow(
+                  icon: Icons.contrast,
+                  title: 'Pure black',
+                  subtitle: 'Darker backgrounds for OLED screens',
+                  value: amoled,
+                  onChanged: (value) =>
+                      ref.read(amoledProvider.notifier).setAmoled(value: value),
+                ),
+                const _SettingsDivider(),
+                const ReminderSettingsRows(),
                 if (defaultTargetPlatform == TargetPlatform.android) ...[
                   const _SettingsDivider(),
                   _SettingsRow(
@@ -260,6 +273,42 @@ class _SettingsRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [tile, footer!],
+    );
+  }
+}
+
+class _SettingsSwitchRow extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      horizontalTitleGap: 12,
+      minTileHeight: 64,
+      value: value,
+      onChanged: onChanged,
+      secondary: ProfileIconTile(icon: icon),
+      title: Text(title, style: theme.textTheme.titleSmall),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

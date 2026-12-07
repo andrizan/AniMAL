@@ -193,6 +193,70 @@ void main() {
     }
   });
 
+  group('pure black', () {
+    test('is off by default and the dark theme stays as it was', () {
+      expect(buildDarkTheme().colorScheme, AppColors.dark);
+      expect(buildDarkTheme().scaffoldBackgroundColor, AppColors.dark.surface);
+      expect(
+        buildDarkTheme().cardTheme.color,
+        AppColors.dark.surfaceContainerLow,
+      );
+    });
+
+    for (final accent in AccentPreset.values) {
+      test('${accent.label} puts the page, cards and fills on black', () {
+        final theme = buildDarkTheme(accent: accent, amoled: true);
+        final scheme = theme.colorScheme;
+
+        expect(
+          scheme,
+          AppColors.schemeFor(accent, Brightness.dark, amoled: true),
+        );
+        expect(theme.scaffoldBackgroundColor, const Color(0xFF000000));
+        expect(theme.appBarTheme.backgroundColor, const Color(0xFF000000));
+        expect(theme.cardTheme.color, AppColors.amoledCard);
+        expect(theme.bottomSheetTheme.backgroundColor, AppColors.amoledCard);
+        expect(theme.dialogTheme.backgroundColor, AppColors.amoledCard);
+        expect(theme.popupMenuTheme.color, AppColors.amoledCard);
+        expect(theme.chipTheme.backgroundColor, AppColors.amoledTonal);
+        expect(theme.inputDecorationTheme.fillColor, AppColors.amoledTonal);
+        expect(
+          theme.progressIndicatorTheme.linearTrackColor,
+          AppColors.amoledTonal,
+        );
+        expect(theme.dividerTheme.color, AppColors.amoledOutlineVariant);
+        expect(theme.switchTheme.trackColor!.resolve({}), AppColors.amoledHigh);
+      });
+
+      test('${accent.label} keeps the accent, status colours and shape', () {
+        final theme = buildDarkTheme(accent: accent, amoled: true);
+        final dark = buildDarkTheme(accent: accent);
+        final colors = accent.colorsFor(Brightness.dark);
+
+        expect(theme.brightness, Brightness.dark);
+        expect(theme.colorScheme.primary, colors.primary);
+        expect(theme.colorScheme.onPrimary, colors.onPrimary);
+        expect(theme.colorScheme.primaryContainer, colors.container);
+        expect(theme.extension<StatusColors>(), AppColors.darkStatus);
+        expect(theme.cardTheme.shape, dark.cardTheme.shape);
+        expect(theme.cardTheme.elevation, dark.cardTheme.elevation);
+        expect(theme.cardTheme.shadowColor, dark.cardTheme.shadowColor);
+        expect(
+          theme.textTheme.bodyLarge!.color,
+          dark.textTheme.bodyLarge!.color,
+        );
+      });
+    }
+
+    test('the light theme keeps its cream surfaces', () {
+      final theme = buildLightTheme();
+
+      expect(theme.colorScheme, AppColors.light);
+      expect(theme.scaffoldBackgroundColor, AppColors.light.surface);
+      expect(theme.cardTheme.color, AppColors.light.surfaceContainerLow);
+    });
+  });
+
   test('light cards carry a soft warm shadow, dark cards a subtler one', () {
     final light = buildLightTheme().cardTheme;
     final dark = buildDarkTheme().cardTheme;

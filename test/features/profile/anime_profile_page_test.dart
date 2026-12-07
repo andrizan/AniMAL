@@ -126,10 +126,14 @@ void main() {
         child: Consumer(
           builder: (context, ref, _) {
             final accent = ref.watch(accentProvider);
+            final amoled = ref.watch(amoledProvider);
             return MaterialApp.router(
               theme: switch (followAccent) {
                 Brightness.light => buildLightTheme(accent: accent),
-                Brightness.dark => buildDarkTheme(accent: accent),
+                Brightness.dark => buildDarkTheme(
+                  accent: accent,
+                  amoled: amoled,
+                ),
                 null => theme,
               },
               routerConfig: router,
@@ -634,6 +638,193 @@ void main() {
         (await SharedPreferences.getInstance()).getString('theme_mode'),
         isNull,
       );
+    });
+
+    Finder pureBlack() => find.widgetWithText(SwitchListTile, 'Pure black');
+
+    bool pureBlackOn(WidgetTester tester) =>
+        tester.widget<SwitchListTile>(pureBlack()).value;
+
+    Future<bool?> savedAmoled() async =>
+        (await SharedPreferences.getInstance()).getBool('amoled');
+
+    ColorScheme pageScheme(WidgetTester tester) =>
+        Theme.of(tester.element(find.byType(AnimeProfilePage))).colorScheme;
+
+    testWidgets('adds Pure black under Theme and Accent, off by default', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(pureBlack(), findsOneWidget);
+      expect(find.text('Darker backgrounds for OLED screens'), findsOneWidget);
+      expect(pureBlackOn(tester), isFalse);
+      final theme = tester.getTopLeft(find.text('Theme')).dy;
+      final accent = tester.getTopLeft(find.text('Accent')).dy;
+      final black = tester.getTopLeft(find.text('Pure black')).dy;
+      final about = tester.getTopLeft(find.text('About')).dy;
+      expect(black, greaterThan(accent));
+      expect(accent, greaterThan(theme));
+      expect(black, lessThan(about));
+      expect(await savedAmoled(), isNull);
+    });
+
+    testWidgets('the Pure black row has an icon tile like the other rows', (
+      tester,
+    ) async {
+      await open(tester);
+
+      final tile = find.ancestor(
+        of: find.byIcon(Icons.contrast),
+        matching: find.byType(ProfileIconTile),
+      );
+      expect(tile, findsOneWidget);
+      expect(tester.getSize(tile), const Size.square(40));
+      expect(
+        tester.getSize(pureBlack()).height,
+        tester.getSize(find.widgetWithText(ListTile, 'About')).height,
+      );
+    });
+
+    testWidgets('the switch turns pure black on and off and remembers it', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await tapVisible(tester, find.byType(Switch));
+      expect(pureBlackOn(tester), isTrue);
+      expect(await savedAmoled(), isTrue);
+
+      await tapVisible(tester, find.text('Pure black'));
+      expect(pureBlackOn(tester), isFalse);
+      expect(await savedAmoled(), isFalse);
+    });
+
+    testWidgets('a saved on is shown', (tester) async {
+      await open(tester, prefs: {'amoled': true});
+
+      expect(pureBlackOn(tester), isTrue);
+    });
+
+    testWidgets('the switch does not move the theme mode or the accent', (
+      tester,
+    ) async {
+      await open(tester, prefs: {'accent': 'sage'});
+
+      await tapVisible(tester, find.text('Pure black'));
+
+      expect(selectedTheme(tester), {ThemeMode.dark});
+      expect(find.text('Sage'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('theme_mode'), isNull);
+      expect(prefs.getString('accent'), 'sage');
+    });
+
+    testWidgets('the switch is one labelled toggle for assistive tech', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester);
+      await tester.ensureVisible(pureBlack());
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(pureBlack()),
+        matchesSemantics(
+          label: 'Pure black\nDarker backgrounds for OLED screens',
+          isEnabled: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          hasToggledState: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+
+      await tester.tap(pureBlack());
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(pureBlack()),
+        matchesSemantics(
+          label: 'Pure black\nDarker backgrounds for OLED screens',
+          isEnabled: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          hasToggledState: true,
+          isToggled: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('turning it on repaints the dark page on pure black', (
+      tester,
+    ) async {
+      await open(tester, followAccent: Brightness.dark);
+      expect(pageScheme(tester).surface, AppColors.dark.surface);
+      expect(
+        pageScheme(tester).surfaceContainerLow,
+        AppColors.dark.surfaceContainerLow,
+      );
+
+      await tapVisible(tester, find.text('Pure black'));
+
+      expect(pageScheme(tester).surface, const Color(0xFF000000));
+      expect(pageScheme(tester).surfaceContainerLow, AppColors.amoledCard);
+      expect(pageScheme(tester).brightness, Brightness.dark);
+
+      await tapVisible(tester, find.text('Pure black'));
+
+      expect(pageScheme(tester), AppColors.dark);
+    });
+
+    testWidgets('pure black keeps the chosen accent', (tester) async {
+      await open(tester, followAccent: Brightness.dark);
+
+      await tapVisible(tester, swatch(AccentPreset.rose));
+      await tapVisible(tester, find.text('Pure black'));
+
+      expect(
+        pageScheme(tester).primary,
+        AccentPreset.rose.colorsFor(Brightness.dark).primary,
+      );
+      expect(pageScheme(tester).surface, const Color(0xFF000000));
+    });
+
+    testWidgets('a light page ignores the switch', (tester) async {
+      await open(tester, followAccent: Brightness.light);
+
+      await tapVisible(tester, find.text('Pure black'));
+
+      expect(pureBlackOn(tester), isTrue);
+      expect(pageScheme(tester), AppColors.light);
+    });
+
+    testWidgets('the Pure black row fits a 360px phone without overflow', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester, theme: buildDarkTheme(amoled: true));
+      await tester.ensureVisible(pureBlack());
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .getTopRight(
+              find.descendant(of: pureBlack(), matching: find.byType(Switch)),
+            )
+            .dx,
+        lessThanOrEqualTo(360 - 20 - 18),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('fits a 360px wide phone in one row without overflow', (

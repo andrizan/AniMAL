@@ -164,12 +164,13 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
     final accent = ref.watch(accentProvider);
+    final amoled = ref.watch(amoledProvider);
 
     return MaterialApp.router(
       title: 'AniMAL',
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(accent: accent),
-      darkTheme: buildDarkTheme(accent: accent),
+      darkTheme: buildDarkTheme(accent: accent, amoled: amoled),
       themeMode: themeMode,
       scaffoldMessengerKey: _messengerKey,
       routerConfig: router,

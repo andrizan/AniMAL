@@ -251,6 +251,71 @@ void main() {
     });
   });
 
+  group('pure black', () {
+    MaterialApp app(WidgetTester tester) =>
+        tester.widget<MaterialApp>(find.byType(MaterialApp));
+
+    testWidgets('is off by default: the dark theme keeps its midnight', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(app(tester).darkTheme!.colorScheme, AppColors.dark);
+      expect(app(tester).theme!.colorScheme, AppColors.light);
+    });
+
+    testWidgets('a saved choice puts the dark theme on black, not the light', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'amoled': true});
+      await open(tester);
+      await tester.pumpAndSettle();
+
+      expect(app(tester).darkTheme!.colorScheme, AppColors.darkAmoled);
+      expect(
+        app(tester).darkTheme!.scaffoldBackgroundColor,
+        const Color(0xFF000000),
+      );
+      expect(app(tester).theme!.colorScheme, AppColors.light);
+      expect(
+        Theme.of(tester.element(find.text('START'))).colorScheme.surface,
+        const Color(0xFF000000),
+      );
+    });
+
+    testWidgets('rebuilds the theme when it is switched, keeping the accent', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'accent': 'rose'});
+      await open(tester);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(App)),
+      );
+      expect(
+        Theme.of(tester.element(find.text('START'))).colorScheme.surface,
+        AppColors.dark.surface,
+      );
+
+      container.read(amoledProvider.notifier).setAmoled(value: true);
+      await tester.pumpAndSettle();
+
+      final scheme = Theme.of(tester.element(find.text('START'))).colorScheme;
+      expect(scheme.surface, const Color(0xFF000000));
+      expect(scheme.surfaceContainerLow, AppColors.amoledCard);
+      expect(scheme.primary, AccentPreset.rose.dark.primary);
+      expect(find.text('START'), findsOneWidget);
+
+      container.read(amoledProvider.notifier).setAmoled(value: false);
+      await tester.pumpAndSettle();
+
+      expect(
+        Theme.of(tester.element(find.text('START'))).colorScheme.surface,
+        AppColors.dark.surface,
+      );
+    });
+  });
+
   group('update notice', () {
     Map<String, dynamic> release(String tag) => {
       'tag_name': tag,
