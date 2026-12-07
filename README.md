@@ -5,6 +5,7 @@
 [![Latest release](https://img.shields.io/github/v/release/andrizan/AniMAL?include_prereleases&label=download)](https://github.com/andrizan/AniMAL/releases/latest)
 [![Quality Checks](https://github.com/andrizan/AniMAL/actions/workflows/quality.yml/badge.svg)](https://github.com/andrizan/AniMAL/actions/workflows/quality.yml)
 [![Release APK](https://github.com/andrizan/AniMAL/actions/workflows/release-apk.yml/badge.svg)](https://github.com/andrizan/AniMAL/actions/workflows/release-apk.yml)
+[![Security Scan](https://github.com/andrizan/AniMAL/actions/workflows/security.yml/badge.svg)](https://github.com/andrizan/AniMAL/actions/workflows/security.yml)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-blue?logo=flutter)](https://flutter.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
