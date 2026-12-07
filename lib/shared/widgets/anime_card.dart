@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' show max;
 
-import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/utils/anime_labels.dart';
@@ -11,6 +10,7 @@ import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/shared/providers/airing_entry.dart';
 import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
+import 'package:animal/shared/providers/reminder_settings_providers.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/countdown_badge.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
@@ -483,6 +483,9 @@ class _UpdateListStatusModalState
     final notifEnabled = ref.watch(
       animeNotificationProvider.select((s) => s.contains(widget.anime.id)),
     );
+    final leadMinutes = ref.watch(
+      reminderSettingsProvider.select((s) => s.leadMinutes),
+    );
 
     final bottomInset = max(
       MediaQuery.viewInsetsOf(context).bottom,
@@ -690,8 +693,7 @@ class _UpdateListStatusModalState
                                 ),
                               ),
                               Text(
-                                '${ApiConstants.notificationLeadMinutes} '
-                                'minutes ahead',
+                                '$leadMinutes minutes ahead',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
@@ -716,7 +718,12 @@ class _UpdateListStatusModalState
                                   if (!result.changedState && context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(result.message(episode)),
+                                        content: Text(
+                                          result.message(
+                                            episode,
+                                            leadMinutes: leadMinutes,
+                                          ),
+                                        ),
                                       ),
                                     );
                                   }

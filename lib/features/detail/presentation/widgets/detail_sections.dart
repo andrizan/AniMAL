@@ -12,6 +12,7 @@ import 'package:animal/features/detail/presentation/widgets/detail_card.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/clock_provider.dart';
+import 'package:animal/shared/providers/reminder_settings_providers.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
@@ -370,7 +371,12 @@ class NextEpisodeCard extends ConsumerWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.message(next.episode)),
+        content: Text(
+          result.message(
+            next.episode,
+            leadMinutes: ref.read(reminderSettingsProvider).leadMinutes,
+          ),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );

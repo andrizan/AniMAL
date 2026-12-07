@@ -21,6 +21,8 @@ class AnimeNotificationService {
 
   final _notificationIds = <int>{};
   final _followed = <int, String>{};
+  final _automatic = <int>{};
+  final _optedOut = <int>{};
 
   /// The anime with a reminder pending or that the user asked to be reminded
   /// of for every episode.
@@ -30,6 +32,14 @@ class AnimeNotificationService {
   /// The anime the user wants a reminder for on every episode, with the title
   /// to put in the notification.
   Map<int, String> get followedAnime => Map.unmodifiable(_followed);
+
+  /// The anime reminded only because the user follows everything in Watching.
+  /// An anime they followed themselves is never in it.
+  Set<int> get automaticAnime => Set.unmodifiable(_automatic);
+
+  /// The anime the user switched off while following everything in Watching,
+  /// so that it is not reminded again.
+  Set<int> get optedOutAnime => Set.unmodifiable(_optedOut);
 
   /// One notification per anime and episode, so several can be pending.
   static int reminderId(int animeId, int episode) =>
@@ -56,6 +66,8 @@ class AnimeNotificationService {
 
   static const _prefsKey = 'anime_notification_ids';
   static const _followKey = 'anime_reminder_follow';
+  static const _automaticKey = 'anime_reminder_auto';
+  static const _optOutKey = 'anime_reminder_opt_out';
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings(
@@ -115,6 +127,18 @@ class AnimeNotificationService {
     } on Object {
       _followed.clear();
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _automatic.addAll(
+        (prefs.getStringList(_automaticKey) ?? const []).map(int.parse),
+      );
+      _optedOut.addAll(
+        (prefs.getStringList(_optOutKey) ?? const []).map(int.parse),
+      );
+    } on Object {
+      _automatic.clear();
+      _optedOut.clear();
+    }
   }
 
   /// A reminder scheduled before anime could be followed has no payload and
@@ -151,6 +175,14 @@ class AnimeNotificationService {
       jsonEncode({
         for (final entry in _followed.entries) '${entry.key}': entry.value,
       }),
+    );
+    await prefs.setStringList(
+      _automaticKey,
+      _automatic.map((id) => id.toString()).toList(),
+    );
+    await prefs.setStringList(
+      _optOutKey,
+      _optedOut.map((id) => id.toString()).toList(),
     );
   }
 
@@ -209,15 +241,14 @@ class AnimeNotificationService {
     required int episode,
     required DateTime airingAt,
     bool follow = true,
+    int leadMinutes = ApiConstants.notificationLeadMinutes,
   }) async {
     if (!_permissionGranted) {
       final g = await requestPermission();
       if (!g) return ScheduleResult.permissionDenied;
     }
     final scheduledDate = tz.TZDateTime.from(
-      airingAt.subtract(
-        const Duration(minutes: ApiConstants.notificationLeadMinutes),
-      ),
+      airingAt.subtract(Duration(minutes: leadMinutes)),
       tz.local,
     );
     if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) {
@@ -235,7 +266,7 @@ class AnimeNotificationService {
         id: reminderId(animeId, episode),
         payload: '$animeId',
         title: 'Episode $episode Airing Soon',
-        body: '$title - Episode $episode starts in 15 minutes!',
+        body: '$title - Episode $episode starts in $leadMinutes minutes!',
         scheduledDate: scheduledDate,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
@@ -261,7 +292,13 @@ class AnimeNotificationService {
             : AndroidScheduleMode.inexactAllowWhileIdle,
       );
       _notificationIds.add(animeId);
-      if (follow) _followed[animeId] = title;
+      if (follow) {
+        _followed[animeId] = title;
+        _automatic.remove(animeId);
+        _optedOut.remove(animeId);
+      } else if (!_followed.containsKey(animeId)) {
+        _automatic.add(animeId);
+      }
       await _saveIds();
       return ScheduleResult.scheduled;
     } on Exception catch (e) {
@@ -275,6 +312,25 @@ class AnimeNotificationService {
     await _cancelPending(animeId, keep: const {});
     _notificationIds.remove(animeId);
     _followed.remove(animeId);
+    _automatic.remove(animeId);
+    await _saveIds();
+  }
+
+  /// Keeps the anime out of the reminders made for everything in Watching,
+  /// until the user turns a reminder on for it again.
+  Future<void> optOutOfAutomatic(int animeId) async {
+    _optedOut.add(animeId);
+    await _saveIds();
+  }
+
+  /// Cancels the reminders that exist only because everything in Watching is
+  /// followed, and forgets which anime were switched off. The anime the user
+  /// followed themselves keep their reminders.
+  Future<void> cancelAutomatic() async {
+    for (final animeId in _automatic.toList()) {
+      await cancelNotification(animeId);
+    }
+    _optedOut.clear();
     await _saveIds();
   }
 
@@ -319,6 +375,7 @@ class AnimeNotificationService {
       final pending = await _plugin.pendingNotificationRequests();
       final pendingIds = {for (final n in pending) animeIdOf(n.id, n.payload)};
       _notificationIds.removeWhere((id) => !pendingIds.contains(id));
+      _automatic.removeWhere((id) => !pendingIds.contains(id));
       await _saveIds();
     } on Exception catch (e) {
       _logger.w('Stale cleanup: $e');

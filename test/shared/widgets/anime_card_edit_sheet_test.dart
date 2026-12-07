@@ -14,6 +14,7 @@ import 'package:animal/shared/widgets/score_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 typedef _Save = ({int id, WatchStatus? status, int? episodes, int? score});
 
@@ -56,6 +57,7 @@ class _Notifications extends Fake implements AnimeNotificationService {
   bool granted = true;
   ScheduleResult result = ScheduleResult.scheduled;
   final scheduled = <({int id, String title, int episode, DateTime at})>[];
+  final leads = <int>[];
   final cancelled = <int>[];
 
   @override
@@ -84,8 +86,10 @@ class _Notifications extends Fake implements AnimeNotificationService {
     required int episode,
     required DateTime airingAt,
     bool follow = true,
+    int leadMinutes = ApiConstants.notificationLeadMinutes,
   }) async {
     scheduled.add((id: animeId, title: title, episode: episode, at: airingAt));
+    leads.add(leadMinutes);
     if (result == ScheduleResult.scheduled) ids.add(animeId);
     return result;
   }
@@ -125,6 +129,7 @@ void main() {
   late _Notifications notifications;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     repo = _Repo();
     notifications = _Notifications();
   });
@@ -727,6 +732,56 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    });
+
+    testWidgets('names the lead time the user chose', (tester) async {
+      SharedPreferences.setMockInitialValues({'reminder_lead_minutes': 60});
+
+      await open(tester, _anime(), nextAiring: _next(episode: 6));
+
+      expect(find.text('60 minutes ahead'), findsOneWidget);
+      expect(find.text('15 minutes ahead'), findsNothing);
+    });
+
+    testWidgets('an unknown stored lead time names fifteen minutes', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'reminder_lead_minutes': 7});
+
+      await open(tester, _anime(), nextAiring: _next(episode: 6));
+
+      expect(find.text('15 minutes ahead'), findsOneWidget);
+    });
+
+    testWidgets('turning it on schedules with the lead time the user chose', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'reminder_lead_minutes': 30});
+      await open(tester, _anime(), nextAiring: _next(episode: 6));
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+
+      expect(notifications.leads, [30]);
+    });
+
+    testWidgets('an episode that airs too soon names the lead time chosen', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'reminder_lead_minutes': 30});
+      notifications.result = ScheduleResult.tooLate;
+      await open(tester, _anime(), nextAiring: _next(episode: 6));
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Too late to schedule: Episode 6 airs in under 30 minutes or '
+          'has aired',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('turning it on schedules that episode', (tester) async {

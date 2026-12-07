@@ -98,6 +98,7 @@ void main() {
     int animeId = 5,
     int episode = 3,
     bool follow = true,
+    int leadMinutes = 15,
     Duration airsIn = const Duration(hours: 2),
   }) => service.scheduleAnimeNotification(
     animeId: animeId,
@@ -105,6 +106,7 @@ void main() {
     episode: episode,
     airingAt: DateTime.now().add(airsIn),
     follow: follow,
+    leadMinutes: leadMinutes,
   );
 
   String? scheduleMode() {
@@ -196,6 +198,91 @@ void main() {
         await schedule(airsIn: const Duration(minutes: 14), animeId: 6),
         ScheduleResult.tooLate,
       );
+    });
+
+    test('reminds a chosen number of minutes before airing', () async {
+      final airingAt = DateTime.utc(2035, 1, 1, 12);
+
+      for (final (lead, time) in [
+        (5, '18:55:00'),
+        (15, '18:45:00'),
+        (30, '18:30:00'),
+        (60, '18:00:00'),
+      ]) {
+        native.calls.clear();
+
+        final result = await service.scheduleAnimeNotification(
+          animeId: 5,
+          title: 'Frieren',
+          episode: 3,
+          airingAt: airingAt,
+          leadMinutes: lead,
+        );
+
+        expect(result, ScheduleResult.scheduled);
+        final args = native.of('zonedSchedule').single.arguments as Map;
+        expect(args['scheduledDateTime'], '2035-01-01T$time');
+        expect(args['body'], 'Frieren - Episode 3 starts in $lead minutes!');
+      }
+    });
+
+    test('names the lead time in the notification', () async {
+      await schedule(leadMinutes: 30);
+      await schedule(episode: 4);
+
+      final bodies = [
+        for (final call in native.of('zonedSchedule'))
+          (call.arguments as Map)['body'],
+      ];
+      expect(bodies, [
+        'Frieren - Episode 3 starts in 30 minutes!',
+        'Frieren - Episode 4 starts in 15 minutes!',
+      ]);
+    });
+
+    test('is too late once the chosen lead time has passed', () async {
+      for (final lead in [5, 15, 30, 60]) {
+        expect(
+          await schedule(
+            animeId: lead,
+            leadMinutes: lead,
+            airsIn: Duration(minutes: lead + 1),
+          ),
+          ScheduleResult.scheduled,
+        );
+        expect(
+          await schedule(
+            animeId: 100 + lead,
+            leadMinutes: lead,
+            airsIn: Duration(minutes: lead - 1),
+          ),
+          ScheduleResult.tooLate,
+        );
+      }
+
+      expect(native.of('zonedSchedule'), hasLength(4));
+      expect(service.notificationIds, {5, 15, 30, 60});
+    });
+
+    test('replaces the pending reminder when the lead time changes', () async {
+      final airingAt = DateTime.now().add(const Duration(hours: 3));
+
+      for (final lead in [15, 60]) {
+        await service.scheduleAnimeNotification(
+          animeId: 5,
+          title: 'Frieren',
+          episode: 3,
+          airingAt: airingAt,
+          leadMinutes: lead,
+        );
+      }
+
+      final ids = {
+        for (final call in native.of('zonedSchedule'))
+          (call.arguments as Map)['id'],
+      };
+      expect(ids, {AnimeNotificationService.reminderId(5, 3)});
+      expect(native.of('zonedSchedule'), hasLength(2));
     });
 
     test('asks for permission once and reports a refusal', () async {
@@ -341,6 +428,119 @@ void main() {
         expect(await storedIds(), isEmpty);
       },
     );
+  });
+
+  group('automatic reminders', () {
+    int id(int animeId, int episode) =>
+        AnimeNotificationService.reminderId(animeId, episode);
+
+    Future<AnimeNotificationService> relaunch() async {
+      final restarted = AnimeNotificationService(
+        logger: Logger(level: Level.off),
+      );
+      await restarted.initialize();
+      return restarted;
+    }
+
+    test('a reminder scheduled without following is automatic', () async {
+      await schedule(animeId: 6, follow: false);
+
+      expect(service.automaticAnime, {6});
+      expect(service.followedAnime, isEmpty);
+      expect(service.notificationIds, {6});
+    });
+
+    test('a followed anime is never automatic', () async {
+      await schedule();
+      await schedule(episode: 4, follow: false);
+
+      expect(service.automaticAnime, isEmpty);
+      expect(service.followedAnime, {5: 'Frieren'});
+    });
+
+    test('following an automatic anime makes it one of the followed', () async {
+      await schedule(animeId: 6, follow: false);
+      await service.optOutOfAutomatic(6);
+
+      await schedule(animeId: 6);
+
+      expect(service.automaticAnime, isEmpty);
+      expect(service.optedOutAnime, isEmpty);
+      expect(service.followedAnime, {6: 'Frieren'});
+    });
+
+    test('are remembered across launches', () async {
+      await schedule(animeId: 6, follow: false);
+      await service.optOutOfAutomatic(7);
+      native
+        ..pending = [id(6, 3)]
+        ..payloads[id(6, 3)] = '6';
+
+      final restarted = await relaunch();
+
+      expect(restarted.automaticAnime, {6});
+      expect(restarted.optedOutAnime, {7});
+    });
+
+    test('a launch forgets the ones whose reminders have all fired', () async {
+      await schedule(animeId: 6, follow: false);
+      await schedule(animeId: 7, follow: false);
+      native
+        ..pending = [id(7, 3)]
+        ..payloads[id(7, 3)] = '7';
+
+      final restarted = await relaunch();
+
+      expect(restarted.automaticAnime, {7});
+    });
+
+    test('ignore corrupted stored lists', () async {
+      SharedPreferences.setMockInitialValues({
+        'anime_reminder_auto': ['6', 'abc'],
+        'anime_reminder_opt_out': ['7'],
+      });
+
+      await service.initialize();
+
+      expect(service.automaticAnime, isEmpty);
+      expect(service.optedOutAnime, isEmpty);
+    });
+
+    test('cancelling an anime forgets that it was automatic', () async {
+      await schedule(animeId: 6, follow: false);
+
+      await service.cancelNotification(6);
+
+      expect(service.automaticAnime, isEmpty);
+      expect(service.optedOutAnime, isEmpty);
+      expect(service.notificationIds, isEmpty);
+    });
+
+    test('cancelAutomatic keeps what the user asked for', () async {
+      await schedule();
+      await schedule(animeId: 6, follow: false);
+      await schedule(animeId: 7, follow: false);
+      await service.optOutOfAutomatic(8);
+      native
+        ..pending = [id(5, 3), id(6, 3), id(7, 3)]
+        ..payloads.addAll({id(5, 3): '5', id(6, 3): '6', id(7, 3): '7'});
+
+      await service.cancelAutomatic();
+
+      final cancelled = native
+          .of('cancel')
+          .map((c) => (c.arguments as Map)['id'])
+          .toSet();
+      expect(cancelled, containsAll([id(6, 3), id(7, 3)]));
+      expect(cancelled, isNot(contains(id(5, 3))));
+      expect(service.automaticAnime, isEmpty);
+      expect(service.optedOutAnime, isEmpty);
+      expect(service.followedAnime, {5: 'Frieren'});
+      expect(service.notificationIds, {5});
+      final restarted = await relaunch();
+      expect(restarted.automaticAnime, isEmpty);
+      expect(restarted.optedOutAnime, isEmpty);
+    });
   });
 
   group('reminders from before following existed', () {

@@ -1,3 +1,4 @@
+import 'package:animal/core/constants/mal_endpoints.dart';
 import 'package:animal/core/notification/anime_notification_service.dart';
 import 'package:animal/core/providers.dart';
 import 'package:animal/data/models/anilist/anilist_models.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/theme_fonts.dart';
 
@@ -18,6 +20,7 @@ class _FakeNotificationService extends Fake
 
   final ScheduleResult result;
   final ids = <int>{};
+  final leads = <int>[];
 
   @override
   bool get permissionGranted => true;
@@ -35,7 +38,9 @@ class _FakeNotificationService extends Fake
     required int episode,
     required DateTime airingAt,
     bool follow = true,
+    int leadMinutes = ApiConstants.notificationLeadMinutes,
   }) async {
+    leads.add(leadMinutes);
     if (result == ScheduleResult.scheduled) ids.add(animeId);
     return result;
   }
@@ -86,6 +91,55 @@ void main() {
     expect(find.text('Notification disabled'), findsNothing);
     expect(find.textContaining('Too late to schedule'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_none), findsOneWidget);
+  });
+
+  group('the lead time', () {
+    Future<void> openWithLead(WidgetTester tester, [int? minutes]) async {
+      SharedPreferences.setMockInitialValues({
+        'reminder_lead_minutes': ?minutes,
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _overrides(ScheduleResult.tooLate),
+          child: const MaterialApp(home: AnimeDetailPage(animeId: 1)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is fifteen minutes in the too-late message by default', (
+      tester,
+    ) async {
+      await openWithLead(tester);
+
+      await tester.tap(find.byIcon(Icons.notifications_none));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Too late to schedule: Episode 5 airs in under 15 minutes or has '
+          'aired',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is the one the user chose in the too-late message', (
+      tester,
+    ) async {
+      await openWithLead(tester, 60);
+
+      await tester.tap(find.byIcon(Icons.notifications_none));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Too late to schedule: Episode 5 airs in under 60 minutes or has '
+          'aired',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('enabling then disabling reports each change', (tester) async {
