@@ -255,14 +255,16 @@ ThemeData _buildTheme(ColorScheme scheme, StatusColors status) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: scheme.inverseSurface,
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      actionOverflowThreshold: 0.5,
       contentTextStyle: AppTextStyles.withWeight(
-        textTheme.bodyMedium!,
+        textTheme.bodyLarge!,
         FontWeight.w600,
       ).copyWith(color: scheme.onInverseSurface),
       actionTextColor: scheme.inversePrimary,
       disabledActionTextColor: scheme.onInverseSurface.withValues(alpha: 0.5),
       closeIconColor: scheme.onInverseSurface,
-      elevation: 3,
+      elevation: dark ? 2 : 3,
       shape: control,
     ),
     switchTheme: SwitchThemeData(

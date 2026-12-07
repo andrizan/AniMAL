@@ -14,8 +14,9 @@ import 'package:animal/features/profile/presentation/widgets/profile_sections.da
 import 'package:animal/features/profile/presentation/widgets/reminder_settings.dart';
 import 'package:animal/features/profile/providers/profile_providers.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
-import 'package:animal/shared/widgets/linked_text.dart';
+import 'package:animal/shared/widgets/markdown_body.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:animal/shared/widgets/tonal_button.dart';
 import 'package:flutter/foundation.dart'
@@ -178,9 +179,11 @@ class AnimeProfilePage extends ConsumerWidget {
                 onPressed: () async {
                   await ref.read(authControllerProvider.notifier).logout();
                   if (context.mounted) {
-                    ScaffoldMessenger.of(
+                    showAppSnackBar(
                       context,
-                    ).showSnackBar(const SnackBar(content: Text('Logged out')));
+                      'Logged out',
+                      kind: AppSnackKind.success,
+                    );
                   }
                 },
                 style: FilledButton.styleFrom(
@@ -373,9 +376,7 @@ class _SignInCard extends StatelessWidget {
 
 Future<void> _openLinkSettings(BuildContext context) async {
   if (await openLinkSettings() || !context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Could not open the link settings')),
-  );
+  showAppSnackBar(context, 'Could not open the link settings');
 }
 
 Future<void> _launchGitHub() async {
@@ -396,9 +397,7 @@ Future<void> _checkForUpdate(
     final data = await fetchRelease();
     if (!context.mounted) return;
     if (data == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not check for updates')),
-      );
+      showAppSnackBar(context, 'Could not check for updates');
       return;
     }
 
@@ -430,18 +429,23 @@ Future<void> _checkForUpdate(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Update Available'),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('v$currentVersion → v$latestVersion'),
-                if (body.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  LinkedText(body, style: Theme.of(ctx).textTheme.bodySmall),
-                ],
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('v$currentVersion → v$latestVersion'),
+              if (body.trim().isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(ctx).height * 0.6,
+                    ),
+                    child: SingleChildScrollView(child: MarkdownBody(body)),
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
           actions: [
             TextButton(
@@ -466,7 +470,6 @@ Future<void> _checkForUpdate(
     }
   } on Exception catch (e) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Failed to check update: $e')));
+    showAppSnackBar(context, 'Failed to check update: $e');
   }
 }

@@ -3,6 +3,7 @@ import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/data/models/season.dart';
 import 'package:animal/features/seasonal/providers/seasonal_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
 import 'package:animal/shared/widgets/pill_tab_bar.dart';
@@ -264,11 +265,10 @@ class _SeasonAnimeList extends ConsumerWidget {
       ));
     } on Exception catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Refresh failed, showing cached data'),
-          duration: Duration(seconds: 2),
-        ),
+      showAppSnackBar(
+        context,
+        'Refresh failed, showing cached data',
+        duration: const Duration(seconds: 2),
       );
     }
   }
@@ -355,11 +355,10 @@ class _LaterAnimeList extends ConsumerWidget {
       await ref.read(refreshUndatedAnimeProvider)();
     } on Exception catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Refresh failed, showing cached data'),
-          duration: Duration(seconds: 2),
-        ),
+      showAppSnackBar(
+        context,
+        'Refresh failed, showing cached data',
+        duration: const Duration(seconds: 2),
       );
     }
   }

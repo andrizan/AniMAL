@@ -278,6 +278,11 @@ void main() {
         'https://img.test/2l.jpg',
         'https://img.test/3l.jpg',
       ]);
+      expect(viewer.thumbnailUrls, [
+        'https://img.test/1m.jpg',
+        'https://img.test/2m.jpg',
+        'https://img.test/3m.jpg',
+      ]);
       expect(find.text('2 / 3'), findsOneWidget);
     });
 
@@ -304,6 +309,10 @@ void main() {
       expect(viewer.initialIndex, 1);
       expect(viewer.imageUrls, [
         'https://img.test/al.jpg',
+        'https://img.test/c.jpg',
+      ]);
+      expect(viewer.thumbnailUrls, [
+        'https://img.test/a.jpg',
         'https://img.test/c.jpg',
       ]);
     });

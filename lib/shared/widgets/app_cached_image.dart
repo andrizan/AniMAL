@@ -19,6 +19,7 @@ class AppCachedImage extends StatelessWidget {
     this.fallbackColor,
     this.fallbackSize,
     this.loadingWidget,
+    this.errorBuilder,
     this.memCacheWidth,
     this.memCacheHeight,
   });
@@ -32,11 +33,25 @@ class AppCachedImage extends StatelessWidget {
   final Color? fallbackColor;
   final double? fallbackSize;
   final Widget? loadingWidget;
+
+  /// Replaces the icon on a tile that is drawn when the picture fails to load.
+  final WidgetBuilder? errorBuilder;
   final int? memCacheWidth;
   final int? memCacheHeight;
 
   @visibleForTesting
   static ImageProvider Function(String url)? debugImageProvider;
+
+  /// Forgets what is stored for [url] so that the next [AppCachedImage] for it
+  /// loads again instead of reusing a failed or partial result.
+  static Future<void> evict(String url) async {
+    final debugProvider = debugImageProvider;
+    if (debugProvider != null) {
+      await debugProvider(url).evict();
+      return;
+    }
+    await CachedNetworkImage.evictFromCache(url);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +72,9 @@ class AppCachedImage extends StatelessWidget {
       ),
     );
 
+    Widget failed(BuildContext context) =>
+        errorBuilder?.call(context) ?? fallback;
+
     final debugProvider = debugImageProvider;
     var image = debugProvider != null
         ? Image(
@@ -64,7 +82,7 @@ class AppCachedImage extends StatelessWidget {
             width: width,
             height: height,
             fit: fit,
-            errorBuilder: (context, error, stackTrace) => fallback,
+            errorBuilder: (context, error, stackTrace) => failed(context),
           )
         : CachedNetworkImage(
             imageUrl: imageUrl,
@@ -74,7 +92,7 @@ class AppCachedImage extends StatelessWidget {
             memCacheWidth: memCacheWidth,
             memCacheHeight: memCacheHeight,
             placeholder: (context, url) => loadingWidget ?? fallback,
-            errorWidget: (context, url, error) => fallback,
+            errorWidget: (context, url, error) => failed(context),
           );
 
     if (borderRadius != null) {

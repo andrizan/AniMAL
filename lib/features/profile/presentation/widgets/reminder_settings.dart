@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
 import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/reminder_settings_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/menu_pill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,10 +76,6 @@ class ReminderSettingsRows extends ConsumerWidget {
         .setFollowWatching(value: value);
     if (result != NotificationToggleResult.permissionDenied) return;
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(NotificationToggleResult.permissionDeniedMessage),
-      ),
-    );
+    showAppSnackBar(context, NotificationToggleResult.permissionDeniedMessage);
   }
 }

@@ -5,6 +5,7 @@ import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/theme/app_text_styles.dart';
 import 'package:animal/features/auth/providers/auth_providers.dart';
 import 'package:animal/shared/widgets/app_mark.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/tonal_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,8 +177,10 @@ class LoginPage extends ConsumerWidget {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: url));
               if (ctx.mounted) Navigator.pop(ctx);
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Link copied')),
+              showAppSnackBarOn(
+                messenger,
+                'Link copied',
+                kind: AppSnackKind.copy,
               );
             },
             icon: const Icon(Icons.copy_rounded, size: 18),
@@ -197,13 +200,15 @@ class LoginPage extends ConsumerWidget {
     try {
       await ref.read(authControllerProvider.notifier).exchangeCode(code);
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Login successful!')));
+        showAppSnackBar(
+          context,
+          'Login successful!',
+          kind: AppSnackKind.success,
+        );
       }
     } on Exception catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Login failed: $e')));
+        showAppSnackBar(context, 'Login failed: $e');
       }
     }
   }

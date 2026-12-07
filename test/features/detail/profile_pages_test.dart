@@ -442,6 +442,7 @@ void main() {
       );
       expect(viewer.imageUrl, 'https://img.test/big.jpg');
       expect(viewer.heroTag, 'character');
+      expect(viewer.caption, 'Edward');
     });
 
     testWidgets('a character without a portrait opens nothing', (tester) async {
@@ -468,6 +469,7 @@ void main() {
       );
       expect(viewer.imageUrl, 'https://img.test/staff.jpg');
       expect(viewer.heroTag, 'staff');
+      expect(viewer.caption, 'Hiromu');
     });
 
     testWidgets('a staff member without a portrait opens nothing', (

@@ -904,6 +904,112 @@ void main() {
       );
     });
 
+    test('the barrier and the scrim are neutral midnight, not purple', () {
+      expect(AppColors.overlayDarker, const Color(0xB80C0D12));
+      expect(AppColors.barrier, const Color(0xF00C0D12));
+      for (final color in [AppColors.overlayDarker, AppColors.barrier]) {
+        expect(color.toARGB32() & 0xFFFFFF, 0x0C0D12);
+        expect(color.b * 255, lessThan(20), reason: 'no purple tint');
+      }
+      expect(AppColors.overlayDarker.a, closeTo(0.72, 0.005));
+      expect(AppColors.barrier.a, closeTo(0.94, 0.005));
+    });
+
+    test('the viewer whites are 72, 10 and 18 percent and the dashes 35', () {
+      expect(AppColors.iconMuted, const Color(0xB8FFFFFF));
+      expect(AppColors.iconMuted.a, closeTo(0.72, 0.005));
+      expect(AppColors.scrimTile.a, closeTo(0.10, 0.005));
+      expect(AppColors.scrimTrack.a, closeTo(0.18, 0.005));
+      expect(AppColors.scrimDash.a, closeTo(0.35, 0.005));
+      for (final color in [
+        AppColors.iconMuted,
+        AppColors.scrimTile,
+        AppColors.scrimTrack,
+        AppColors.scrimDash,
+      ]) {
+        expect(color.toARGB32() & 0xFFFFFF, 0xFFFFFF);
+      }
+    });
+
+    for (final (page, pageName) in [
+      (Colors.white, 'white'),
+      (Colors.black, 'black'),
+    ]) {
+      group('on the barrier over a $pageName page', () {
+        final barrier = Color.alphaBlend(AppColors.barrier, page);
+
+        test('the muted white of hints and messages reads at AAA', () {
+          expect(
+            _contrast(Color.alphaBlend(AppColors.iconMuted, barrier), barrier),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+        });
+
+        test('white reads at AAA on the counter pill and the message tile', () {
+          final pill = Color.alphaBlend(AppColors.overlayDarker, barrier);
+          final tile = Color.alphaBlend(AppColors.scrimTile, barrier);
+
+          expect(
+            _contrast(AppColors.iconLight, pill),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+          expect(
+            _contrast(AppColors.iconLight, tile),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+        });
+
+        test('the muted icon of a failed thumbnail reads at AAA', () {
+          final tile = Color.alphaBlend(AppColors.scrimTile, barrier);
+
+          expect(
+            _contrast(Color.alphaBlend(AppColors.iconMuted, tile), tile),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+        });
+
+        test('the dashed outline of a failed thumbnail holds 3:1', () {
+          expect(
+            _contrast(Color.alphaBlend(AppColors.scrimDash, barrier), barrier),
+            greaterThanOrEqualTo(_nonText),
+          );
+        });
+
+        test(
+          'the accent ring and the spinner arc hold 3:1 for every accent',
+          () {
+            for (final accent in AccentPreset.values) {
+              for (final brightness in Brightness.values) {
+                final scheme = AppColors.schemeFor(accent, brightness);
+
+                expect(
+                  _contrast(AppColors.primaryOnBarrier(scheme), barrier),
+                  greaterThanOrEqualTo(_nonText),
+                  reason: '${accent.label} ${brightness.name}',
+                );
+              }
+            }
+          },
+        );
+      });
+    }
+
+    test('a light theme borrows the dark primary of the same accent', () {
+      for (final accent in AccentPreset.values) {
+        final light = AppColors.schemeFor(accent, Brightness.light);
+        final dark = AppColors.schemeFor(accent, Brightness.dark);
+
+        expect(AppColors.primaryOnBarrier(dark), accent.dark.primary);
+        expect(AppColors.primaryOnBarrier(light), accent.dark.primary);
+      }
+    });
+
+    test('a scheme that is not one of the accents keeps its own primary', () {
+      final custom = AppColors.light.copyWith(primary: const Color(0xFF123456));
+
+      expect(AppColors.primaryOnBarrier(custom), const Color(0xFF123456));
+    });
+
     test(
       'the brand mark keeps its white glyph visible at both gradient ends',
       () {
@@ -942,5 +1048,43 @@ void main() {
         greaterThanOrEqualTo(_nonText),
       );
     });
+  });
+
+  group('the snack bar is the page with its colours inverted', () {
+    for (final (name, scheme) in [
+      ('light', AppColors.light),
+      ('dark', AppColors.dark),
+    ]) {
+      test('$name: the ink is the fill and the page colour the text', () {
+        expect(scheme.inverseSurface, scheme.onSurface);
+        expect(scheme.onInverseSurface, scheme.surface);
+      });
+    }
+
+    for (final accent in AccentPreset.values) {
+      for (final (label, brightness, amoled) in [
+        ('light', Brightness.light, false),
+        ('dark', Brightness.dark, false),
+        ('pure black', Brightness.dark, true),
+      ]) {
+        test('${accent.label} $label: message, action and close icon read', () {
+          final scheme = AppColors.schemeFor(
+            accent,
+            brightness,
+            amoled: amoled,
+          );
+
+          expect(scheme.inverseSurface, scheme.onSurface);
+          expect(
+            _contrast(scheme.onInverseSurface, scheme.inverseSurface),
+            greaterThanOrEqualTo(_enhancedText),
+          );
+          expect(
+            _contrast(scheme.inversePrimary, scheme.inverseSurface),
+            greaterThanOrEqualTo(_text),
+          );
+        });
+      }
+    }
   });
 }

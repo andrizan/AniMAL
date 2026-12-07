@@ -423,6 +423,49 @@ void main() {
       );
     });
 
+    testWidgets('a completed entry opens with every episode', (tester) async {
+      await open(
+        tester,
+        _anime(
+          status: 'finished_airing',
+          list: const MyListStatus(
+            status: WatchStatus.completed,
+            numEpisodesWatched: 5,
+          ),
+        ),
+      );
+
+      expect(episodesText(tester), '12');
+    });
+
+    testWidgets(
+      'completing with an unknown total leaves the count to the repository',
+      (tester) async {
+        await open(tester, _anime(status: 'finished_airing', episodes: 0));
+
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Completed'));
+        await tester.pump();
+        await save(tester);
+
+        expect(repo.saves.single.status, WatchStatus.completed);
+        expect(repo.saves.single.episodes, isNull);
+      },
+    );
+
+    testWidgets('an unknown total keeps a count the user typed', (
+      tester,
+    ) async {
+      await open(tester, _anime(status: 'finished_airing', episodes: 0));
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Completed'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('One episode more'));
+      await tester.pump();
+      await save(tester);
+
+      expect(repo.saves.single.episodes, 6);
+    });
+
     testWidgets('Completed leaves the count alone when the total is unknown', (
       tester,
     ) async {

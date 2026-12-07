@@ -7,6 +7,7 @@ import 'package:animal/core/providers.dart';
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/features/profile/presentation/widgets/profile_icon_tile.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -264,8 +265,10 @@ void _showDetails(BuildContext context, ApiHealth health, ApiStatus status) {
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: report));
             if (ctx.mounted) Navigator.pop(ctx);
-            messenger.showSnackBar(
-              const SnackBar(content: Text('Details copied')),
+            showAppSnackBarOn(
+              messenger,
+              'Details copied',
+              kind: AppSnackKind.copy,
             );
           },
           child: const Text('Copy'),

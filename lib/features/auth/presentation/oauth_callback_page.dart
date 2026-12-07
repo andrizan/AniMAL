@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:animal/core/providers.dart';
 import 'package:animal/core/storage/secure_token_storage.dart';
 import 'package:animal/core/theme/app_spacing.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,8 +51,11 @@ class _OAuthCallbackPageState extends ConsumerState<OAuthCallbackPage> {
       await tokenStorage.clearOAuthState();
 
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Login successful!')));
+        showAppSnackBar(
+          context,
+          'Login successful!',
+          kind: AppSnackKind.success,
+        );
         context.go('/home');
       }
     } on Exception catch (e) {
@@ -68,8 +72,7 @@ class _OAuthCallbackPageState extends ConsumerState<OAuthCallbackPage> {
   }
 
   void _showErrorAndReturn(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showAppSnackBar(context, message);
     context.go('/login');
   }
 

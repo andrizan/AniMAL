@@ -4,10 +4,17 @@ import 'package:animal/core/router/deep_links.dart';
 import 'package:animal/core/utils/link_utils.dart';
 import 'package:animal/core/utils/markup_utils.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// [style] set in the platform monospace font, at the same size.
+TextStyle monospaceOf(TextStyle style) => style.copyWith(
+  fontFamily: 'monospace',
+  fontFamilyFallback: const ['Menlo', 'Courier New'],
+);
 
 typedef _Piece = ({
   String text,
@@ -15,11 +22,18 @@ typedef _Piece = ({
   bool bold,
   bool italic,
   bool strike,
+  bool code,
 });
 
 /// Selectable body text whose web links open in the external browser. With
-/// [markdown] the bold, italic and struck-through runs of the inline markdown
-/// AniList uses are drawn as such.
+/// [markdown] the bold, italic, struck-through and `code` runs of the inline
+/// markdown AniList and GitHub use are drawn as such.
+///
+/// [selectable] false leaves the selection to an ancestor `SelectionArea`.
+/// [aniListLinks] false opens every link in the browser, where it would
+/// otherwise open an AniList character, staff member, studio or anime in the
+/// app. [boldStyle] is the style of the bold runs, for text whose font does
+/// not get its bold from the weight alone.
 class LinkedText extends StatefulWidget {
   const new(
     this.text, {
@@ -27,12 +41,18 @@ class LinkedText extends StatefulWidget {
     this.style,
     this.maxLines,
     this.markdown = false,
+    this.selectable = true,
+    this.aniListLinks = true,
+    this.boldStyle,
   });
 
   final String text;
   final TextStyle? style;
   final int? maxLines;
   final bool markdown;
+  final bool selectable;
+  final bool aniListLinks;
+  final TextStyle? boldStyle;
 
   @override
   State<LinkedText> createState() => _LinkedTextState();
@@ -74,6 +94,7 @@ class _LinkedTextState extends State<LinkedText> {
                 bold: false,
                 italic: false,
                 strike: false,
+                code: false,
               ),
           ];
     return [
@@ -86,6 +107,7 @@ class _LinkedTextState extends State<LinkedText> {
           bold: span.bold,
           italic: span.italic,
           strike: span.strike,
+          code: span.code,
         ),
     ];
   }
@@ -99,12 +121,12 @@ class _LinkedTextState extends State<LinkedText> {
   Future<void> _open(String url) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final uri = Uri.tryParse(url);
-    final link = uri == null ? null : aniListLink(uri);
+    final link = uri == null || !widget.aniListLinks ? null : aniListLink(uri);
     if (link != null && await _openInApp(link)) return;
     if (!await openExternalUrl(url)) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Could not open the link')),
-      );
+      if (messenger != null) {
+        showAppSnackBarOn(messenger, 'Could not open the link');
+      }
     }
   }
 
@@ -146,13 +168,23 @@ class _LinkedTextState extends State<LinkedText> {
         if (link) TextDecoration.underline,
         if (piece.strike) TextDecoration.lineThrough,
       ];
-      if (!link && !piece.bold && !piece.italic && decorations.isEmpty) {
+      if (!link &&
+          !piece.bold &&
+          !piece.italic &&
+          !piece.code &&
+          decorations.isEmpty) {
         return null;
       }
-      return TextStyle(
+      final base = piece.bold
+          ? widget.boldStyle ?? const TextStyle(fontWeight: FontWeight.w700)
+          : const TextStyle();
+      final styled = piece.code ? monospaceOf(base) : base;
+      return styled.copyWith(
         color: link ? scheme.primary : null,
-        fontWeight: piece.bold ? FontWeight.w700 : null,
         fontStyle: piece.italic ? FontStyle.italic : null,
+        backgroundColor: piece.code && !link
+            ? scheme.surfaceContainerHigh
+            : null,
         decoration: decorations.isEmpty
             ? null
             : TextDecoration.combine(decorations),
@@ -160,21 +192,20 @@ class _LinkedTextState extends State<LinkedText> {
       );
     }
 
-    return SelectionArea(
-      child: Text.rich(
-        TextSpan(
-          children: [
-            for (final piece in _pieces)
-              TextSpan(
-                text: piece.text,
-                recognizer: piece.tap,
-                style: styleOf(piece),
-              ),
-          ],
-        ),
-        style: widget.style,
-        maxLines: widget.maxLines,
+    final text = Text.rich(
+      TextSpan(
+        children: [
+          for (final piece in _pieces)
+            TextSpan(
+              text: piece.text,
+              recognizer: piece.tap,
+              style: styleOf(piece),
+            ),
+        ],
       ),
+      style: widget.style,
+      maxLines: widget.maxLines,
     );
+    return widget.selectable ? SelectionArea(child: text) : text;
   }
 }

@@ -135,6 +135,66 @@ void main() {
     });
   });
 
+  group('completing without an episode count', () {
+    Future<void> store(Anime anime) =>
+        cache.saveUserAnimeList('watching', limit, 0, [anime]);
+
+    test('fills in the stored total of the anime', () async {
+      await store(
+        const Anime(
+          id: 1,
+          title: 'Anime 1',
+          numEpisodes: 12,
+          myListStatus: MyListStatus(
+            status: WatchStatus.watching,
+            numEpisodesWatched: 5,
+          ),
+        ),
+      );
+
+      final updated = await repo.updateAnimeListStatus(
+        1,
+        status: WatchStatus.completed,
+      );
+
+      expect(updated.status, WatchStatus.completed);
+      expect(updated.numEpisodesWatched, 12);
+    });
+
+    test('an explicit count wins over the total', () async {
+      await store(const Anime(id: 1, title: 'Anime 1', numEpisodes: 12));
+
+      final updated = await repo.updateAnimeListStatus(
+        1,
+        status: WatchStatus.completed,
+        numWatchedEpisodes: 10,
+      );
+
+      expect(updated.numEpisodesWatched, 10);
+    });
+
+    test('other statuses never get the total', () async {
+      await store(const Anime(id: 1, title: 'Anime 1', numEpisodes: 12));
+
+      final updated = await repo.updateAnimeListStatus(
+        1,
+        status: WatchStatus.onHold,
+      );
+
+      expect(updated.numEpisodesWatched, 0);
+    });
+
+    test('an unknown total still completes and leaves the count', () async {
+      final updated = await repo.updateAnimeListStatus(
+        99,
+        status: WatchStatus.completed,
+      );
+
+      expect(updated.status, WatchStatus.completed);
+      expect(updated.numEpisodesWatched, 0);
+    });
+  });
+
   group('AnimeRepository list mutation', () {
     test('moving to a never-fetched status does not fake its list', () async {
       await cache.saveUserAnimeList('watching', limit, 0, [

@@ -14,6 +14,7 @@ import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/clock_provider.dart';
 import 'package:animal/shared/providers/reminder_settings_providers.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/linked_text.dart';
 import 'package:animal/shared/widgets/section_header.dart';
@@ -369,16 +370,14 @@ class NextEpisodeCard extends ConsumerWidget {
           airingAt: next.airingAt,
         );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.message(
-            next.episode,
-            leadMinutes: ref.read(reminderSettingsProvider).leadMinutes,
-          ),
-        ),
-        duration: const Duration(seconds: 2),
+    showAppSnackBar(
+      context,
+      result.message(
+        next.episode,
+        leadMinutes: ref.read(reminderSettingsProvider).leadMinutes,
       ),
+      kind: result.changedState ? AppSnackKind.success : AppSnackKind.info,
+      duration: const Duration(seconds: 2),
     );
   }
 

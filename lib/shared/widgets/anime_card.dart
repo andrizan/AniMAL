@@ -5,6 +5,7 @@ import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/utils/anime_labels.dart';
 import 'package:animal/core/utils/date_utils.dart';
+import 'package:animal/core/utils/list_progress.dart';
 import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/shared/providers/airing_entry.dart';
@@ -12,6 +13,7 @@ import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/providers/reminder_settings_providers.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/countdown_badge.dart';
 import 'package:animal/shared/widgets/info_chip.dart';
 import 'package:animal/shared/widgets/score_picker.dart';
@@ -98,7 +100,7 @@ class AnimeCard extends ConsumerWidget {
     final jaTitle = anime.alternativeTitles?.ja;
     final list = anime.myListStatus;
     final total = (anime.numEpisodes ?? 0) > 0 ? anime.numEpisodes : null;
-    final watched = list?.numEpisodesWatched;
+    final watched = displayedWatched(list, total);
     final personalScore = list?.score ?? 0;
     final time = _broadcastTime();
     final notifEnabled = ref.watch(
@@ -409,6 +411,7 @@ class _UpdateListStatusModalState
   late WatchStatus _selectedStatus;
   late int _selectedScore;
   late int _selectedEps;
+  late int _initialEps;
   var _saving = false;
 
   @override
@@ -416,7 +419,13 @@ class _UpdateListStatusModalState
     super.initState();
     _selectedStatus = widget.anime.myListStatus?.status ?? WatchStatus.watching;
     _selectedScore = widget.anime.myListStatus?.score ?? 0;
-    _selectedEps = widget.anime.myListStatus?.numEpisodesWatched ?? 0;
+    _selectedEps =
+        displayedWatched(
+          widget.anime.myListStatus,
+          (widget.anime.numEpisodes ?? 0) > 0 ? widget.anime.numEpisodes : null,
+        ) ??
+        0;
+    _initialEps = _selectedEps;
     _epsController = TextEditingController(text: '$_selectedEps');
 
     if (widget.anime.status == 'finished_airing') {
@@ -442,6 +451,11 @@ class _UpdateListStatusModalState
     super.dispose();
   }
 
+  bool get _unknownTotalCompleted =>
+      _selectedStatus == WatchStatus.completed &&
+      (widget.anime.numEpisodes ?? 0) <= 0 &&
+      _selectedEps == _initialEps;
+
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
@@ -449,7 +463,7 @@ class _UpdateListStatusModalState
       await repo.updateAnimeListStatus(
         widget.anime.id,
         status: _selectedStatus,
-        numWatchedEpisodes: _selectedEps,
+        numWatchedEpisodes: _unknownTotalCompleted ? null : _selectedEps,
         score: _selectedScore,
       );
       if (_selectedStatus != WatchStatus.watching) {
@@ -459,15 +473,16 @@ class _UpdateListStatusModalState
       }
       if (mounted) Navigator.pop(context);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${widget.anime.title} updated')),
+        showAppSnackBar(
+          context,
+          '${widget.anime.title} updated',
+          kind: AppSnackKind.success,
         );
       }
     } on Exception catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Failed to update: $e')));
+        showAppSnackBar(context, 'Failed to update: $e');
       }
     }
   }
@@ -561,15 +576,9 @@ class _UpdateListStatusModalState
                                 airingAt: widget.nextAiring!.airingAt,
                               );
                           if (!result.changedState && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  result.message(
-                                    episode,
-                                    leadMinutes: leadMinutes,
-                                  ),
-                                ),
-                              ),
+                            showAppSnackBar(
+                              context,
+                              result.message(episode, leadMinutes: leadMinutes),
                             );
                           }
                         },

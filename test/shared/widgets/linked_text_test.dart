@@ -13,10 +13,18 @@ Future<void> _show(
   String text, {
   int? maxLines,
   bool markdown = false,
+  bool selectable = true,
+  TextStyle? boldStyle,
 }) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
-      body: LinkedText(text, maxLines: maxLines, markdown: markdown),
+      body: LinkedText(
+        text,
+        maxLines: maxLines,
+        markdown: markdown,
+        selectable: selectable,
+        boldStyle: boldStyle,
+      ),
     ),
   ),
 );
@@ -149,6 +157,53 @@ void main() {
       expect(_spans(tester).single.text, '__Height:__ 164 cm');
     });
 
+    testWidgets('draws an inline code run in monospace on a tonal fill', (
+      tester,
+    ) async {
+      await _show(tester, 'Run `flutter test` now', markdown: true);
+      final scheme = Theme.of(tester.element(find.byType(LinkedText)))
+          .colorScheme;
+
+      final spans = _spans(tester);
+
+      expect(spans.map((s) => s.text), ['Run ', 'flutter test', ' now']);
+      expect(spans[1].style?.fontFamily, 'monospace');
+      expect(spans[1].style?.fontFamilyFallback, contains('Menlo'));
+      expect(spans[1].style?.backgroundColor, scheme.surfaceContainerHigh);
+      expect(spans[0].style, isNull);
+    });
+
+    testWidgets('code keeps bold and has no fill inside a link', (
+      tester,
+    ) async {
+      await _show(tester, '**`a`** [`b`](https://x.test/b)', markdown: true);
+
+      final spans = _spans(tester);
+
+      expect(spans[0].text, 'a');
+      expect(spans[0].style?.fontWeight, FontWeight.w700);
+      expect(spans[0].style?.fontFamily, 'monospace');
+      expect(spans[2].text, 'b');
+      expect(spans[2].recognizer, isA<TapGestureRecognizer>());
+      expect(spans[2].style?.backgroundColor, isNull);
+    });
+
+    testWidgets('a bold run takes the bold style it is given', (tester) async {
+      const bold = TextStyle(fontSize: 14, fontWeight: FontWeight.w800);
+      await _show(tester, 'a **b**', markdown: true, boldStyle: bold);
+
+      final spans = _spans(tester);
+
+      expect(spans[1].style?.fontWeight, FontWeight.w800);
+      expect(spans[1].style?.fontSize, 14);
+    });
+
+    testWidgets('code without markdown stays as written', (tester) async {
+      await _show(tester, 'Run `x`');
+
+      expect(_spans(tester).single.text, 'Run `x`');
+    });
+
     testWidgets('follows a switch to markdown', (tester) async {
       await _show(tester, '__a__');
       await _show(tester, '__a__', markdown: true);
@@ -156,6 +211,15 @@ void main() {
       expect(_spans(tester).single.text, 'a');
       expect(_spans(tester).single.style?.fontWeight, FontWeight.w700);
     });
+  });
+
+  testWidgets('is selectable unless the caller selects', (tester) async {
+    await _show(tester, 'text');
+    expect(find.byType(SelectionArea), findsOneWidget);
+
+    await _show(tester, 'text', selectable: false);
+    expect(find.byType(SelectionArea), findsNothing);
+    expect(find.text('text'), findsOneWidget);
   });
 
   group('AniList links open in the app', () {
@@ -172,6 +236,7 @@ void main() {
       WidgetTester tester,
       String text, {
       bool withScope = true,
+      bool aniListLinks = true,
     }) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (
         call,
@@ -189,8 +254,13 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (context, _) =>
-                Scaffold(body: LinkedText(text, markdown: true)),
+            builder: (context, _) => Scaffold(
+              body: LinkedText(
+                text,
+                markdown: true,
+                aniListLinks: aniListLinks,
+              ),
+            ),
           ),
           GoRoute(
             path: '/character/:id',
@@ -323,6 +393,24 @@ void main() {
       expect(
         (launched.single.arguments as Map)['url'],
         'https://example.com/character/30',
+      );
+    });
+
+    testWidgets('aniListLinks off sends an AniList link to the browser', (
+      tester,
+    ) async {
+      await openRouted(
+        tester,
+        '[Gon](https://anilist.co/character/30/Gon-Freecss)',
+        aniListLinks: false,
+      );
+
+      await tapLink(tester);
+
+      expect(find.textContaining('CHARACTER'), findsNothing);
+      expect(
+        (launched.single.arguments as Map)['url'],
+        'https://anilist.co/character/30/Gon-Freecss',
       );
     });
 

@@ -402,6 +402,33 @@ void main() {
           );
         });
 
+        test('snack bars are the inverted page, raised like menus', () {
+          final bar = theme.snackBarTheme;
+          final text = bar.contentTextStyle!;
+
+          expect(bar.backgroundColor, scheme.inverseSurface);
+          expect(scheme.inverseSurface, scheme.onSurface);
+          expect(scheme.onInverseSurface, scheme.surface);
+          expect(bar.closeIconColor, scheme.onInverseSurface);
+          expect(bar.insetPadding, const EdgeInsets.all(AppSpacing.lg));
+          expect(bar.behavior, SnackBarBehavior.floating);
+          expect(bar.elevation, greaterThan(0));
+          expect(
+            bar.elevation,
+            inInclusiveRange(
+              theme.popupMenuTheme.elevation! - 1,
+              theme.dialogTheme.elevation!,
+            ),
+          );
+          expect(text.fontSize, theme.textTheme.bodyLarge!.fontSize);
+          expect(text.height, theme.textTheme.bodyLarge!.height);
+          expect(text.fontWeight, FontWeight.w600);
+          expect(
+            _contrast(bar.closeIconColor!, bar.backgroundColor!),
+            greaterThanOrEqualTo(4.5),
+          );
+        });
+
         test('nothing is tinted by surface elevation', () {
           expect(theme.bottomSheetTheme.surfaceTintColor, Colors.transparent);
           expect(theme.dialogTheme.surfaceTintColor, Colors.transparent);

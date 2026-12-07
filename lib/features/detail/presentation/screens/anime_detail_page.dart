@@ -11,6 +11,7 @@ import 'package:animal/features/detail/presentation/widgets/detail_sections.dart
 import 'package:animal/features/detail/presentation/widgets/my_list_card.dart';
 import 'package:animal/shared/providers/anilist_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
 import 'package:animal/shared/widgets/full_screen_image.dart';
@@ -59,11 +60,10 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
       ref.invalidate(anilistAnimeExtraProvider(animeId));
     } on Exception catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Refresh failed, showing cached data'),
-          duration: Duration(seconds: 2),
-        ),
+      showAppSnackBar(
+        context,
+        'Refresh failed, showing cached data',
+        duration: const Duration(seconds: 2),
       );
     }
   }
@@ -187,6 +187,7 @@ class _AnimeDetailPageState extends ConsumerState<AnimeDetailPage> {
                       context,
                       imageUrl: cover,
                       heroTag: 'anime_cover',
+                      caption: detail.title,
                     );
                   }
                 },

@@ -5,6 +5,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pictures.dart';
+
 const _url = 'https://img.test/cover.jpg';
 
 Future<void> _show(WidgetTester tester, Widget image) async {
@@ -140,6 +142,25 @@ void main() {
 
       expect(failed, isA<ColoredBox>());
       expect((await _iconIn(tester, failed)).icon, Icons.broken_image);
+    });
+
+    testWidgets('an error builder takes the place of the fallback', (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        AppCachedImage(
+          imageUrl: _url,
+          loadingWidget: const Text('LOADING'),
+          errorBuilder: (context) => const Text('FAILED'),
+        ),
+      );
+
+      final failed = _error(tester);
+
+      expect(failed, isA<Text>());
+      expect((failed as Text).data, 'FAILED');
+      expect((_placeholder(tester) as Text).data, 'LOADING');
     });
 
     testWidgets('the fallback sits on the theme surface', (tester) async {
@@ -358,6 +379,39 @@ void main() {
       await tester.pump();
 
       expect(find.byIcon(Icons.broken_image), findsOneWidget);
+    });
+
+    testWidgets('an error builder is shown when the image cannot be read', (
+      tester,
+    ) async {
+      AppCachedImage.debugImageProvider = (_) => brokenPicture;
+
+      await _show(
+        tester,
+        AppCachedImage(
+          imageUrl: _url,
+          errorBuilder: (context) => const Text('FAILED'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('FAILED'), findsOneWidget);
+      expect(find.byIcon(Icons.movie), findsNothing);
+    });
+
+    testWidgets('evict asks the provider for the address and finishes', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      AppCachedImage.debugImageProvider = (url) {
+        asked.add(url);
+        return MemoryImage(pixelPng);
+      };
+
+      await tester.runAsync(() => AppCachedImage.evict(_url));
+
+      expect(asked, [_url]);
     });
 
     testWidgets('is off by default', (tester) async {

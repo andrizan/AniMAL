@@ -618,6 +618,24 @@ void main() {
       expect(minus.onPressed, isNull);
     });
 
+    testWidgets('a completed entry reads as every episode watched', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        detail: () => _detail(
+          list: const MyListStatus(
+            status: WatchStatus.completed,
+            numEpisodesWatched: 5,
+          ),
+        ),
+      );
+
+      expect(find.text('12 / 12'), findsOneWidget);
+      expect(find.text('All episodes watched'), findsOneWidget);
+      expect(find.textContaining('Mark episode'), findsNothing);
+    });
+
     testWidgets('+ is disabled once every episode is watched', (tester) async {
       await open(
         tester,
@@ -1125,6 +1143,7 @@ void main() {
       );
       expect(viewer.imageUrl, 'https://img.test/l.jpg');
       expect(viewer.heroTag, 'anime_cover');
+      expect(viewer.caption, 'Sousou no Frieren');
     });
 
     testWidgets('the full-screen cover can be closed again', (tester) async {

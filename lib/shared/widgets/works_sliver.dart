@@ -7,6 +7,7 @@ import 'package:animal/data/models/anime.dart';
 import 'package:animal/shared/providers/anilist_works_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/section_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,11 +148,10 @@ class _WorkTile extends ConsumerWidget {
         ),
         note: _unsupportedNote(media),
         onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('This app does not support this media type'),
-              duration: Duration(seconds: 2),
-            ),
+          showAppSnackBar(
+            context,
+            'This app does not support this media type',
+            duration: const Duration(seconds: 2),
           );
         },
       );

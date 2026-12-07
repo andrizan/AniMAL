@@ -17,6 +17,8 @@ class ScrimIconButton extends StatelessWidget {
     this.raised = false,
   });
 
+  static const double size = 48;
+
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
@@ -28,8 +30,8 @@ class ScrimIconButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Center(
       child: SizedBox(
-        width: 48,
-        height: 48,
+        width: size,
+        height: size,
         child: DecoratedBox(
           decoration: raised
               ? BoxDecoration(

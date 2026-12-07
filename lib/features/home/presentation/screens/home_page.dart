@@ -1,6 +1,7 @@
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/features/home/presentation/widgets/home_nav_bar.dart';
 import 'package:animal/shared/providers/airing_refresh_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,9 +48,7 @@ class HomePage extends ConsumerWidget {
     final result = await ref.read(airingRefreshProvider.notifier).refresh();
     final message = airingRefreshMessage(result);
     if (message == null || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-    );
+    showAppSnackBar(context, message, duration: const Duration(seconds: 2));
   }
 
   @override

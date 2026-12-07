@@ -243,6 +243,28 @@ void main() {
       expect(bar.semanticsLabel, '12 of 28 episodes watched');
     });
 
+    testWidgets('a completed entry shows every episode watched', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        anime(
+          episodes: 12,
+          list: const MyListStatus(
+            status: WatchStatus.completed,
+            numEpisodesWatched: 5,
+          ),
+        ),
+      );
+
+      expect(find.text('12 / 12'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.value, 1);
+      expect(bar.semanticsLabel, '12 of 12 episodes watched');
+    });
+
     testWidgets('the bar is 10px, in the colour of the list status', (
       tester,
     ) async {

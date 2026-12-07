@@ -6,6 +6,7 @@ import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/features/airing/providers/airing_providers.dart';
 import 'package:animal/shared/providers/airing_refresh_providers.dart';
 import 'package:animal/shared/widgets/anime_card.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/countdown_badge.dart';
 import 'package:animal/shared/widgets/empty_view.dart';
 import 'package:animal/shared/widgets/error_view.dart';
@@ -65,9 +66,7 @@ class _AnimeAiringPageState extends ConsumerState<AnimeAiringPage>
     final result = await ref.read(airingRefreshProvider.notifier).refresh();
     final message = airingRefreshMessage(result);
     if (message == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-    );
+    showAppSnackBar(context, message, duration: const Duration(seconds: 2));
   }
 
   Future<void> _retry() => ref.read(airingRefreshProvider.notifier).refresh();
@@ -207,11 +206,10 @@ class _AiringCardState extends ConsumerState<_AiringCard> {
     _onTap = widget.entry.malId != null
         ? null
         : () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Details only available through MyAnimeList'),
-                duration: Duration(seconds: 2),
-              ),
+            showAppSnackBar(
+              context,
+              'Details only available through MyAnimeList',
+              duration: const Duration(seconds: 2),
             );
           };
   }

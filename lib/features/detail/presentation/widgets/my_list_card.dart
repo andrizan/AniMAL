@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/core/theme/app_text_styles.dart';
+import 'package:animal/core/utils/list_progress.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/data/models/my_list_status.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_card.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/score_picker.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:animal/shared/widgets/status_chip.dart';
@@ -46,16 +48,15 @@ class _MyListCardState extends ConsumerState<MyListCard> {
       final updated = await update(ref.read(animeRepositoryProvider));
       if (!mounted) return;
       widget.onUpdated(updated);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message()),
-          duration: const Duration(seconds: 2),
-        ),
+      showAppSnackBar(
+        context,
+        message(),
+        kind: AppSnackKind.success,
+        duration: const Duration(seconds: 2),
       );
     } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Failed: $e')));
+      showAppSnackBar(context, 'Failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -118,13 +119,15 @@ class _MyListCardState extends ConsumerState<MyListCard> {
           .deleteAnimeFromList(widget.detail.id);
       widget.onRemoved();
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Removed from list')));
+        showAppSnackBar(
+          context,
+          'Removed from list',
+          kind: AppSnackKind.success,
+        );
       }
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Failed to remove: $e')));
+        showAppSnackBar(context, 'Failed to remove: $e');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -250,8 +253,8 @@ class _MyListCardState extends ConsumerState<MyListCard> {
     final scheme = theme.colorScheme;
     final detail = widget.detail;
     final status = detail.myListStatus!;
-    final watched = status.numEpisodesWatched ?? 0;
     final total = detail.numEpisodes != 0 ? detail.numEpisodes : null;
+    final watched = displayedWatched(status, total) ?? 0;
     final score = status.score ?? 0;
     final statusColors = listStatusColors(context, status.status);
     final canAdvance = total == null || watched < total;
@@ -517,13 +520,15 @@ class _AddToListButtonState extends ConsumerState<AddToListButton> {
           .updateAnimeListStatus(widget.animeId, status: target);
       widget.onAdded(updated);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Added to ${target.label}')));
+        showAppSnackBar(
+          context,
+          'Added to ${target.label}',
+          kind: AppSnackKind.success,
+        );
       }
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Failed to add: $e')));
+        showAppSnackBar(context, 'Failed to add: $e');
       }
     } finally {
       if (mounted) setState(() => _busy = false);

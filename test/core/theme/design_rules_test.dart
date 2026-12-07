@@ -44,4 +44,13 @@ void main() {
 
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
+
+  test('snack bars are shown through the shared helper', () {
+    final offenders = _offenders(
+      RegExp(r'\bshowSnackBar\(|\bSnackBar\('),
+      allowed: {'app_snack_bar.dart'},
+    );
+
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
 }

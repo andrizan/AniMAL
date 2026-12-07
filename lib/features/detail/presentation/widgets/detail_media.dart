@@ -4,6 +4,7 @@ import 'package:animal/data/models/anime.dart';
 import 'package:animal/data/models/anime_detail.dart';
 import 'package:animal/features/detail/presentation/widgets/detail_sub_heading.dart';
 import 'package:animal/shared/widgets/app_cached_image.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:animal/shared/widgets/full_screen_gallery.dart';
 import 'package:animal/shared/widgets/section_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,11 +142,10 @@ class _VideoTile extends StatelessWidget {
       opened = false;
     }
     if (opened) return;
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Could not open the video'),
-        duration: Duration(seconds: 2),
-      ),
+    showAppSnackBarOn(
+      messenger,
+      'Could not open the video',
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -232,6 +232,7 @@ class _GalleryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final full = [for (final p in pictures) (p.large ?? p.medium)!];
+    final small = [for (final p in pictures) (p.medium ?? p.large)!];
 
     return _MediaRow(
       title: 'Gallery',
@@ -246,6 +247,7 @@ class _GalleryRow extends StatelessWidget {
           context,
           imageUrls: full,
           initialIndex: index,
+          thumbnailUrls: small,
         ),
         child: SizedBox(
           width: _pictureWidth,
@@ -268,6 +270,7 @@ class _GalleryRow extends StatelessWidget {
                         context,
                         imageUrls: full,
                         initialIndex: index,
+                        thumbnailUrls: small,
                       ),
                     ),
                   ),

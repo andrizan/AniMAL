@@ -328,10 +328,15 @@ class AnimeRepository {
     String? comments,
   }) async {
     try {
+      final episodes =
+          numWatchedEpisodes ??
+          (status == WatchStatus.completed
+              ? await _totalEpisodes(animeId)
+              : null);
       final updated = await _api.updateAnimeListStatus(
         animeId,
         status: status,
-        numWatchedEpisodes: numWatchedEpisodes,
+        numWatchedEpisodes: episodes,
         score: score,
         isRewatching: isRewatching,
         priority: priority,
@@ -344,6 +349,21 @@ class AnimeRepository {
     } on DioException catch (e) {
       _logger?.e('updateAnimeListStatus failed', error: e);
       throw _mapDioException(e);
+    }
+  }
+
+  /// The episode count of an anime, from what is stored or, failing that,
+  /// from its detail. Null when MAL does not know it.
+  Future<int?> _totalEpisodes(int animeId) async {
+    try {
+      final stored = (await _cache.getCachedAnime(animeId))?.numEpisodes;
+      if (stored != null && stored > 0) return stored;
+      final detail = await getAnimeDetail(animeId);
+      final total = detail?.numEpisodes;
+      return total != null && total > 0 ? total : null;
+    } on Object catch (e) {
+      _logger?.w('Could not read the episode count of $animeId', error: e);
+      return null;
     }
   }
 

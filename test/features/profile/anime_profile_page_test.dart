@@ -17,6 +17,7 @@ import 'package:animal/features/profile/presentation/widgets/profile_sections.da
 import 'package:animal/features/profile/providers/profile_providers.dart';
 import 'package:animal/shared/providers/anime_providers.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
+import 'package:animal/shared/widgets/markdown_body.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
@@ -997,6 +998,189 @@ void main() {
       expect(find.text('v2.9.0 → v2.10.0'), findsOneWidget);
       expect(find.text('What changed'), findsOneWidget);
       expect(find.text('Download'), findsOneWidget);
+    });
+
+    Map<String, dynamic> releaseWith(String body) => {
+      ...release('v2.10.0'),
+      'body': body,
+    };
+
+    const notes = '''
+## [2.10.0] - 2026-12-07
+
+### Features
+
+- Find in the list and sort by your **score**
+  - Works on every tab
+- Read the [release page](https://example.com/notes) or `flutter test`
+
+1. First step
+2. Second step
+
+> Be careful with the first sync.
+
+```sh
+flutter build apk --release --split-per-abi --dart-define=MAL_CLIENT_ID=abc123
+```
+
+**Full Changelog**: https://github.com/andrizan/AniMAL/compare/v2.9.0...v2.10.0
+''';
+
+    testWidgets('draws the notes as markdown', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, release: () async => releaseWith(notes));
+
+      await tapVisible(tester, find.text('Check for Update'));
+
+      expect(find.text('Update Available'), findsOneWidget);
+      expect(find.text('v2.9.0 → v2.10.0'), findsOneWidget);
+      expect(find.text('[2.10.0] - 2026-12-07'), findsOneWidget);
+      expect(find.text('Features'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('Features')).flagsCollection.isHeader,
+        isTrue,
+      );
+      expect(find.text('Works on every tab'), findsOneWidget);
+      expect(find.text('First step'), findsOneWidget);
+      expect(find.text('1.'), findsOneWidget);
+      expect(find.textContaining('##'), findsNothing);
+      expect(find.textContaining('**'), findsNothing);
+      expect(find.text('Be careful with the first sync.'), findsOneWidget);
+      expect(find.textContaining('flutter build apk'), findsOneWidget);
+      expect(find.text('Later'), findsOneWidget);
+      expect(find.text('Download'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a link in the notes opens in the browser', (tester) async {
+      await open(tester, release: () async => releaseWith(notes));
+      await tapVisible(tester, find.text('Check for Update'));
+
+      await tester.tapOnText(find.textRange.ofSubstring('release page'));
+      await tester.pump();
+
+      expect(find.text('Update Available'), findsOneWidget);
+      final call = launched.single;
+      expect(call.method, 'launch');
+      final args = call.arguments as Map;
+      expect(args['url'], 'https://example.com/notes');
+      expect(args['useWebView'], isFalse);
+    });
+
+    testWidgets('a javascript link in the notes does not open', (tester) async {
+      await open(
+        tester,
+        release: () async => releaseWith('[run it](javascript:alert(1))'),
+      );
+      await tapVisible(tester, find.text('Check for Update'));
+
+      await tester.tapOnText(find.textRange.ofSubstring('run it'));
+      await tester.pump();
+
+      expect(find.text('run it'), findsOneWidget);
+      expect(launched, isEmpty);
+    });
+
+    testWidgets('long notes scroll inside about 60% of the screen', (
+      tester,
+    ) async {
+      final lines = [
+        for (var i = 1; i <= 120; i++) '- change number $i',
+        '- the very last change',
+      ];
+      await open(
+        tester,
+        release: () async => releaseWith('### Many\n\n${lines.join('\n')}'),
+      );
+      await tapVisible(tester, find.text('Check for Update'));
+
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final scroll = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(scroll).height,
+        lessThanOrEqualTo(screen.height * 0.6 + 0.01),
+      );
+      expect(find.text('Download'), findsOneWidget);
+      expect(find.text('Later'), findsOneWidget);
+      expect(find.text('v2.9.0 → v2.10.0'), findsOneWidget);
+      expect(find.text('the very last change'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('the very last change')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Download')).dy),
+      );
+
+      await tester.drag(scroll, const Offset(0, -20000));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getBottomLeft(find.text('the very last change')).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text('Download')).dy),
+      );
+      expect(find.text('Download'), findsOneWidget);
+    });
+
+    testWidgets('keeps its buttons on a compact phone', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester, release: () async => releaseWith(notes));
+
+      await tapVisible(tester, find.text('Check for Update'));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Download'), findsOneWidget);
+      expect(find.text('Later'), findsOneWidget);
+      final dialog = tester.getRect(find.byType(AlertDialog));
+      expect(dialog.bottom, lessThanOrEqualTo(800));
+      expect(
+        tester.getRect(find.text('Download')).bottom,
+        lessThanOrEqualTo(dialog.bottom),
+      );
+    });
+
+    testWidgets('the notes can be selected', (tester) async {
+      await open(tester, release: () async => releaseWith(notes));
+      await tapVisible(tester, find.text('Check for Update'));
+
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(SelectionArea),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    for (final (name, body) in [('empty', ''), ('blank', '  \n\t ')]) {
+      testWidgets('$name notes leave no notes area', (tester) async {
+        await open(tester, release: () async => releaseWith(body));
+
+        await tapVisible(tester, find.text('Check for Update'));
+
+        expect(find.text('Update Available'), findsOneWidget);
+        expect(find.text('v2.9.0 → v2.10.0'), findsOneWidget);
+        expect(find.byType(MarkdownBody), findsNothing);
+        expect(find.text('Download'), findsOneWidget);
+      });
+    }
+
+    testWidgets('notes with unfinished markdown do not break the dialog', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        release: () async => releaseWith('**open\n```\n[a](b\n<!--\n| x |'),
+      );
+
+      await tapVisible(tester, find.text('Check for Update'));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Update Available'), findsOneWidget);
     });
 
     testWidgets('Later dismisses the offer', (tester) async {

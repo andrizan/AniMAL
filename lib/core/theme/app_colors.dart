@@ -328,10 +328,25 @@ abstract final class AppColors {
 
   // ── Overlays on imagery (same in both themes) ──
   static const transparent = Color(0x00000000);
-  static const overlayDarker = Color(0xB814121F);
-  static const barrier = Color(0xCC14121F);
+  static const overlayDarker = Color(0xB80C0D12);
+  static const barrier = Color(0xF00C0D12);
   static const iconLight = Color(0xFFFFFFFF);
   static const iconSubtle = Color(0x8AFFFFFF);
+  static const iconMuted = Color(0xB8FFFFFF);
+  static const scrimTile = Color(0x1AFFFFFF);
+  static const scrimTrack = Color(0x2EFFFFFF);
+  static const scrimDash = Color(0x59FFFFFF);
+
+  /// The primary of [scheme] as it reads on [barrier]. A light theme takes
+  /// the dark set of the same accent, because a light primary falls under 3:1
+  /// on the barrier over a white page.
+  static Color primaryOnBarrier(ColorScheme scheme) {
+    if (scheme.brightness == Brightness.dark) return scheme.primary;
+    for (final accent in AccentPreset.values) {
+      if (accent.light.primary == scheme.primary) return accent.dark.primary;
+    }
+    return scheme.primary;
+  }
 
   /// The Sky scheme of [brightness] with its primary family swapped for
   /// [accent]. `surfaceTint` follows the primary and `inversePrimary` (the

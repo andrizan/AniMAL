@@ -7,6 +7,7 @@ import 'package:animal/core/theme/app_theme.dart';
 import 'package:animal/core/utils/update_check.dart';
 import 'package:animal/shared/providers/anime_notification_providers.dart';
 import 'package:animal/shared/providers/theme_providers.dart';
+import 'package:animal/shared/widgets/app_snack_bar.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,19 +74,20 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       currentVersion: ref.read(appVersionProvider),
     );
     if (update == null || !mounted) return;
-    _messengerKey.currentState?.showSnackBar(
-      SnackBar(
-        content: Text('AniMAL v${update.version} is available'),
-        duration: const Duration(seconds: 12),
-        persist: false,
-        showCloseIcon: true,
-        action: SnackBarAction(
-          label: 'Download',
-          onPressed: () => unawaited(
-            launchUrl(
-              Uri.parse(update.url),
-              mode: LaunchMode.externalApplication,
-            ),
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    showAppSnackBarOn(
+      messenger,
+      'AniMAL v${update.version} is available',
+      kind: AppSnackKind.download,
+      duration: const Duration(seconds: 12),
+      showCloseIcon: true,
+      action: AppSnackBarAction(
+        label: 'Download',
+        onPressed: () => unawaited(
+          launchUrl(
+            Uri.parse(update.url),
+            mode: LaunchMode.externalApplication,
           ),
         ),
       ),

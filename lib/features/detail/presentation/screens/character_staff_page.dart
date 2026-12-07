@@ -167,6 +167,7 @@ class _PersonScaffold extends StatelessWidget {
                   context,
                   imageUrl: imageUrl!,
                   heroTag: heroTag,
+                  caption: name,
                 );
               }
             },
