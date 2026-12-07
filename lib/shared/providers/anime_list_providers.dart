@@ -13,10 +13,19 @@ enum ListSort {
   name('Title'),
   score('Score'),
   episodes('Episodes'),
-  airing('Airing');
+  airing('Airing'),
+  myScore('My score'),
+  updated('Updated');
 
   new(this.label);
   final String label;
+
+  /// Reads a stored [index]: new options are only ever appended, so every
+  /// value saved so far keeps its meaning; anything else is [name].
+  static ListSort fromStored(Object? index) =>
+      index is int && index >= 0 && index < values.length
+      ? values[index]
+      : name;
 }
 
 /// Airing status filter.
@@ -44,6 +53,17 @@ typedef SortedUserAnimeList = ({
   Map<int, AiringEntry> airingMap,
 });
 
+int? _myScore(Anime anime) {
+  final score = anime.myListStatus?.score;
+  return score == null || score == 0 ? null : score;
+}
+
+DateTime? _updatedAt(Anime anime) =>
+    DateTime.tryParse(anime.myListStatus?.updatedAt ?? '');
+
+int _byTitle(Anime a, Anime b) =>
+    a.title.toLowerCase().compareTo(b.title.toLowerCase());
+
 List<Anime> _sortAnimeList(
   List<Anime> list,
   Map<int, AiringEntry> airingMap,
@@ -51,38 +71,31 @@ List<Anime> _sortAnimeList(
   bool ascending,
 ) {
   final now = DateTime.now().toUtc();
+  final updated = sortBy == ListSort.updated
+      ? {for (final a in list) a.id: _updatedAt(a)}
+      : const <int, DateTime?>{};
+  int directed(int cmp) => ascending ? cmp : -cmp;
+  int missingLast<T extends Comparable<T>>(T? a, T? b) {
+    if (a == null || b == null) return a == b ? 0 : (a == null ? 1 : -1);
+    return directed(a.compareTo(b));
+  }
+
   final sorted = List<Anime>.from(list)
     ..sort((a, b) {
-      int cmp;
-      switch (sortBy) {
-        case ListSort.name:
-          cmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
-        case ListSort.score:
-          final aScore = a.mean ?? 0;
-          final bScore = b.mean ?? 0;
-          cmp = aScore.compareTo(bScore);
-        case ListSort.episodes:
-          final aEps = a.numEpisodes ?? 0;
-          final bEps = b.numEpisodes ?? 0;
-          cmp = aEps.compareTo(bEps);
-        case ListSort.airing:
-          final aEntry = airingMap[a.id];
-          final bEntry = airingMap[b.id];
-          final aHas = aEntry != null;
-          final bHas = bEntry != null;
-          if (!aHas && !bHas) {
-            cmp = 0;
-          } else if (!aHas) {
-            return 1;
-          } else if (!bHas) {
-            return -1;
-          } else {
-            final aTime = aEntry.airingAt.toUtc().difference(now).inSeconds;
-            final bTime = bEntry.airingAt.toUtc().difference(now).inSeconds;
-            cmp = aTime.compareTo(bTime);
-          }
-      }
-      return ascending ? cmp : -cmp;
+      final cmp = switch (sortBy) {
+        ListSort.name => directed(_byTitle(a, b)),
+        ListSort.score => directed((a.mean ?? 0).compareTo(b.mean ?? 0)),
+        ListSort.episodes => directed(
+          (a.numEpisodes ?? 0).compareTo(b.numEpisodes ?? 0),
+        ),
+        ListSort.airing => missingLast(
+          airingMap[a.id]?.airingAt.toUtc().difference(now).inSeconds,
+          airingMap[b.id]?.airingAt.toUtc().difference(now).inSeconds,
+        ),
+        ListSort.myScore => missingLast(_myScore(a), _myScore(b)),
+        ListSort.updated => missingLast(updated[a.id], updated[b.id]),
+      };
+      return cmp != 0 ? cmp : _byTitle(a, b);
     });
   return sorted;
 }

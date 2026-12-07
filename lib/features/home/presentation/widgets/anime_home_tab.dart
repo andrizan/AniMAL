@@ -4,6 +4,7 @@ import 'package:animal/core/theme/app_colors.dart';
 import 'package:animal/core/theme/app_spacing.dart';
 import 'package:animal/data/models/watch_status.dart';
 import 'package:animal/features/home/presentation/widgets/anime_list_tab.dart';
+import 'package:animal/features/home/presentation/widgets/list_find_bar.dart';
 import 'package:animal/shared/providers/anime_list_providers.dart'
     show AiringFilter, ListSort, refreshUserAnimeListProvider;
 import 'package:animal/shared/widgets/pill_tab_bar.dart';
@@ -22,6 +23,8 @@ class AnimeHomeTab extends ConsumerStatefulWidget {
 class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  final _findController = TextEditingController();
+  final _findFocus = FocusNode();
 
   ListSort _sortBy = ListSort.name;
   bool _ascending = true;
@@ -46,21 +49,57 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
   ];
 
   bool _isRefreshing = false;
+  bool _finding = false;
+  String _query = '';
+  int _findTab = 0;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabLabels.length, vsync: this);
+    _tabController = TabController(length: _tabLabels.length, vsync: this)
+      ..addListener(_onTabChanged);
     unawaited(_loadPrefs());
+  }
+
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging || _tabController.index == _findTab) {
+      return;
+    }
+    _findController.clear();
+    setState(() {
+      _findTab = _tabController.index;
+      _query = '';
+    });
+  }
+
+  void _openFind() {
+    if (_finding) {
+      _findFocus.requestFocus();
+    } else {
+      setState(() => _finding = true);
+    }
+  }
+
+  void _setQuery(String query) => setState(() => _query = query);
+
+  void _clearQuery() {
+    _findController.clear();
+    _setQuery('');
+    _findFocus.requestFocus();
+  }
+
+  void _closeFind() {
+    _findController.clear();
+    setState(() {
+      _finding = false;
+      _query = '';
+    });
   }
 
   Future<void> _loadPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     _prefs = prefs;
-    final sortIndex = (prefs.getInt('list_sort') ?? 0).clamp(
-      0,
-      ListSort.values.length - 1,
-    );
+    final sort = ListSort.fromStored(prefs.get('list_sort'));
     final ascending = prefs.getBool('list_ascending') ?? true;
     final filterIndex = (prefs.getInt('airing_filter') ?? 0).clamp(
       0,
@@ -68,7 +107,7 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
     );
     if (!mounted) return;
     setState(() {
-      _sortBy = ListSort.values[sortIndex];
+      _sortBy = sort;
       _ascending = ascending;
       _airingFilter = AiringFilter.values[filterIndex];
       _loaded = true;
@@ -92,7 +131,11 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
+    _findController.dispose();
+    _findFocus.dispose();
     super.dispose();
   }
 
@@ -144,21 +187,36 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
           ),
           child: Row(
             children: [
-              _SortPill(
-                sortBy: _sortBy,
-                ascending: _ascending,
-                onSort: _saveSort,
-                onDirection: _saveAscending,
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: _SortPill(
+                        sortBy: _sortBy,
+                        ascending: _ascending,
+                        onSort: _saveSort,
+                        onDirection: _saveAscending,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: _MenuPill<AiringFilter>(
+                        tooltip: 'Filter by airing status',
+                        value: _airingFilter,
+                        values: AiringFilter.values,
+                        labelOf: (f) => f.label,
+                        onSelected: _saveAiringFilter,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              _MenuPill<AiringFilter>(
-                tooltip: 'Filter by airing status',
-                value: _airingFilter,
-                values: AiringFilter.values,
-                labelOf: (f) => f.label,
-                onSelected: _saveAiringFilter,
+              IconButton(
+                icon: const Icon(Icons.find_in_page_outlined),
+                tooltip: 'Find in list',
+                isSelected: _finding,
+                onPressed: _openFind,
               ),
-              const Spacer(),
               IconButton(
                 icon: _isRefreshing
                     ? const SizedBox(
@@ -174,18 +232,29 @@ class _AnimeHomeTabState extends ConsumerState<AnimeHomeTab>
           ),
         ),
 
+        if (_finding)
+          ListFindBar(
+            controller: _findController,
+            focusNode: _findFocus,
+            hint: 'Find in ${_tabLabels[_findTab]}',
+            onChanged: _setQuery,
+            onClose: _closeFind,
+          ),
+
         // Tab content
         if (_loaded)
           Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
-                for (final status in _statuses)
+                for (final (index, status) in _statuses.indexed)
                   AnimeListTab(
                     status: status,
                     sortBy: _sortBy,
                     ascending: _ascending,
                     airingFilter: _airingFilter,
+                    query: index == _findTab ? _query : '',
+                    onClearQuery: _clearQuery,
                   ),
               ],
             ),
@@ -222,7 +291,14 @@ class _PillBody extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label, style: theme.textTheme.labelLarge),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 Icon(icon, size: 18, color: scheme.onSurfaceVariant),
               ],
