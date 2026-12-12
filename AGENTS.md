@@ -237,9 +237,11 @@ If two features need the same data, lift the provider to `core/providers.dart` o
 
 ## CI
 
-- `quality.yml` (format check, strict `flutter analyze`, tests) runs on pushes to `main` and on pull requests only. It never builds APKs: do not add a build to the per-push or per-PR workflows.
-- `release-apk.yml` builds and publishes the APKs on a `v*` tag (or by hand). It does not re-run the tests: it refuses a commit whose `quality.yml` run already failed, and `main` is tested before anyone tags it. Generated files (`*.freezed.dart`, `*.g.dart`) are committed, so CI does not run `build_runner`.
-- `security.yml` runs Trivy on `pubspec.lock` and for secrets: weekly, by hand, and when `pubspec.lock` changes. Dependabot (`.github/dependabot.yml`) opens at most one grouped weekly PR for pub packages and one for GitHub Actions.
+- `quality.yml` (format check, strict `flutter analyze`, tests) runs on pushes to `main` and on pull requests only. A new push cancels a running PR check, never a run on `main`. It never builds APKs: do not add a build to the per-push or per-PR workflows.
+- `release-apk.yml` builds and publishes the APKs on a `v*` tag (or by hand). It does not re-run the tests: a tag is released only when the tagged commit has a successful `quality.yml` run and none that failed, was cancelled or is still running, so wait for the checks on `main` before tagging. Generated files (`*.freezed.dart`, `*.g.dart`) are committed, so CI does not run `build_runner`.
+- Release tags are `vX.Y.Z` or `vX.Y.Z-prerelease` (dot-separated letters, digits and hyphens, e.g. `v2.21.0-beta.1`); the workflow writes the tag into `pubspec.yaml`, and any other form is not a valid pub version. A run by hand builds `0.0.0-manual.<run>`.
+- `security.yml` runs Trivy on `pubspec.lock`: weekly, by hand, and when `pubspec.lock` changes. `secret-scan.yml` runs Trivy's secret scan on every pull request and push to `main`. Dependabot (`.github/dependabot.yml`) opens at most one grouped weekly PR for pub packages and one for GitHub Actions.
+- Third-party actions are pinned to a commit SHA with the version in a comment (Dependabot keeps them current); `actions/*` stay on their major tag. Secrets reach `run:` scripts only through `env:`, never as `${{ secrets.* }}` inside the script.
 - Every job has a `timeout-minutes`. CodeQL is not used: it does not support Dart.
 
 ## Environment

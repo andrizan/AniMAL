@@ -7,11 +7,11 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apk-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: "3.50.3"
@@ -25,27 +25,33 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g"
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Refuse a commit whose quality run failed
+      - name: Require a successful quality run
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          failed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quality.yml \
+          counts=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quality.yml \
             --commit "$GITHUB_SHA" --json conclusion \
-            --jq '[.[] | select(.conclusion == "failure")] | length')
-          if [ "${failed:-0}" -gt 0 ]; then
-            echo "The Quality Checks run for $GITHUB_SHA failed. Fix main before releasing."
+            --jq '"\([.[] | select(.conclusion == "success")] | length) \([.[] | select(.conclusion != "success" and .conclusion != "skipped")] | length)"')
+          read -r passed other <<< "$counts"
+          if [ "$passed" -eq 0 ] || [ "$other" -gt 0 ]; then
+            echo "Quality Checks for $GITHUB_SHA: $passed successful, $other failed, cancelled or still running."
+            echo "Release only a commit whose Quality Checks finished successfully; wait for or re-run them."
             exit 1
           fi
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
@@ -57,26 +63,16 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - name: Cache pub dependencies
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.pub-cache
-            .dart_tool/pub
-          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-pub-
-
       - name: Bump pubspec version to match tag
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([A-Za-z][0-9A-Za-z._]*|[-_][0-9A-Za-z][0-9A-Za-z._-]*)?$'; then
+          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
             if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
-              echo "Invalid tag: $GITHUB_REF_NAME. Expected vX.Y.Z, vX.Y.Zsuffix, vX.Y.Z_suffix, or vX.Y.Z-suffix."
+              echo "Invalid tag: $GITHUB_REF_NAME. Expected vX.Y.Z or vX.Y.Z-prerelease (dot-separated letters, digits and hyphens, e.g. v2.21.0-beta.1)."
               exit 1
             fi
-            VERSION="manual-${GITHUB_RUN_NUMBER}"
+            VERSION="0.0.0-manual.${GITHUB_RUN_NUMBER}"
           fi
           BUILD=$(grep '^version:' pubspec.yaml | sed 's/.*+\([0-9]*\).*/\1/')
           NEW_BUILD=$((BUILD + 1))
@@ -87,18 +83,26 @@ jobs:
         run: flutter pub get
 
       - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release-keystore.jks
-          cat <<EOF > android/key.properties
-          storePassword=${{ secrets.STORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          storeFile=release-keystore.jks
-          EOF
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+          {
+            printf 'storePassword=%s\n' "$STORE_PASSWORD"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'storeFile=release-keystore.jks\n'
+          } > android/key.properties
 
       - name: Build split APKs
         env:
-          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true -Dorg.gradle.jvmargs=-Xmx4g"
+          MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
+          MAL_CLIENT_SECRET: ${{ secrets.MAL_CLIENT_SECRET }}
+          MAL_REDIRECT_URI: ${{ secrets.MAL_REDIRECT_URI }}
         run: |
           set -euo pipefail
           # Same versionCode for every APK so users can switch between the
@@ -106,26 +110,28 @@ jobs:
           flutter build apk --release --split-per-abi \
             --target-platform android-arm,android-arm64 --no-pub \
             --android-project-arg=force-version-code-ignoring-abi=true \
-            --dart-define=MAL_CLIENT_ID="${{ secrets.MAL_CLIENT_ID }}" \
-            --dart-define=MAL_CLIENT_SECRET="${{ secrets.MAL_CLIENT_SECRET }}" \
-            --dart-define=MAL_REDIRECT_URI="${{ secrets.MAL_REDIRECT_URI }}"
+            --dart-define=MAL_CLIENT_ID="$MAL_CLIENT_ID" \
+            --dart-define=MAL_CLIENT_SECRET="$MAL_CLIENT_SECRET" \
+            --dart-define=MAL_REDIRECT_URI="$MAL_REDIRECT_URI"
           mkdir -p dist-apk
           for abi in arm64-v8a armeabi-v7a; do
             mv "build/app/outputs/flutter-apk/app-${abi}-release.apk" \
-              "dist-apk/animal-${{ github.ref_name }}-${abi}.apk"
+              "dist-apk/animal-${GITHUB_REF_NAME}-${abi}.apk"
           done
 
       - name: Build universal APK
         env:
-          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true -Dorg.gradle.jvmargs=-Xmx4g"
+          MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
+          MAL_CLIENT_SECRET: ${{ secrets.MAL_CLIENT_SECRET }}
+          MAL_REDIRECT_URI: ${{ secrets.MAL_REDIRECT_URI }}
         run: |
           set -euo pipefail
           flutter build apk --release --no-pub \
-            --dart-define=MAL_CLIENT_ID="${{ secrets.MAL_CLIENT_ID }}" \
-            --dart-define=MAL_CLIENT_SECRET="${{ secrets.MAL_CLIENT_SECRET }}" \
-            --dart-define=MAL_REDIRECT_URI="${{ secrets.MAL_REDIRECT_URI }}"
+            --dart-define=MAL_CLIENT_ID="$MAL_CLIENT_ID" \
+            --dart-define=MAL_CLIENT_SECRET="$MAL_CLIENT_SECRET" \
+            --dart-define=MAL_REDIRECT_URI="$MAL_REDIRECT_URI"
           mv build/app/outputs/flutter-apk/app-release.apk \
-            "dist-apk/animal-${{ github.ref_name }}-universal.apk"
+            "dist-apk/animal-${GITHUB_REF_NAME}-universal.apk"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v7
@@ -174,7 +180,7 @@ jobs:
           fi
 
       - name: Generate release notes with git-cliff
-        uses: orhun/git-cliff-action@v4
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
           args: --latest --strip all
@@ -182,7 +188,7 @@ jobs:
           OUTPUT: CHANGES.md
 
       - name: Regenerate CHANGELOG.md
-        uses: orhun/git-cliff-action@v4
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
           args: --strip all
@@ -190,7 +196,7 @@ jobs:
           OUTPUT: CHANGELOG.md
 
       - name: Create release and upload APKs
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           name: AniMAL ${{ github.ref_name }}
           files: dist/animal-*.apk
