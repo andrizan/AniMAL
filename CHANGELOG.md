@@ -1,3 +1,17 @@
+## [2.20.1] - 2026-12-22
+
+### Build
+
+- Update packages, actions and flutter to 3.50.4
+
+### CI
+
+- Harden the release gate, versions and secrets
+
+### Chores
+
+- Bump version to 2.20.0+28 [skip ci]
+- Upgrade packages and pin CI to Flutter 3.50.3
 ## [2.20.0] - 2026-12-07
 
 ### Bug Fixes
