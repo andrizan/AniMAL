@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FLUTTER_VERSION: "3.50.3"
+  FLUTTER_VERSION: "3.50.4"
 
 jobs:
   build:
@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
@@ -196,7 +196,7 @@ jobs:
           OUTPUT: CHANGELOG.md
 
       - name: Create release and upload APKs
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           name: AniMAL ${{ github.ref_name }}
           files: dist/animal-*.apk
